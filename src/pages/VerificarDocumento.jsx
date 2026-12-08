@@ -94,15 +94,24 @@ export default function VerificarDocumento() {
                 )}
               </div>
 
+              {/*
+                * Los datos van dentro de «documento». Se leen con cuidado
+                * porque esta página la abre un cliente con la cámara del
+                * móvil: si la respuesta viniera sin ese bloque (una versión
+                * antigua de la función en el panel, por ejemplo), antes se
+                * caía entera y salía «La página no se cargó correctamente».
+                * Más vale enseñar el sello de auténtico con los huecos a
+                * rayas que una pantalla de error.
+                */}
               <div style={{ border: '1px solid #e2e8f0', borderRadius: 10, overflow: 'hidden', fontSize: 14 }}>
                 {[
-                  ['Tipo', (data.documento.tipo || '').toUpperCase()],
-                  ['Número', data.documento.numero || '—'],
-                  ['Fecha', data.documento.fecha || '—'],
-                  ['Cliente', data.documento.cliente || '—'],
-                  ['Importe', money(data.documento.total)],
-                  ['Estado', data.documento.estado || '—'],
-                  ['Firmado', data.documento.firmado ? `Sí${data.documento.firma_fecha ? ' · ' + data.documento.firma_fecha : ''}` : 'No'],
+                  ['Tipo', (data.documento?.tipo || '').toUpperCase()],
+                  ['Número', data.documento?.numero || '—'],
+                  ['Fecha', data.documento?.fecha || '—'],
+                  ['Cliente', data.documento?.cliente || '—'],
+                  ['Importe', money(data.documento?.total)],
+                  ['Estado', data.documento?.estado || '—'],
+                  ['Firmado', data.documento?.firmado ? `Sí${data.documento.firma_fecha ? ' · ' + data.documento.firma_fecha : ''}` : 'No'],
                 ].map(([k, v], i) => (
                   <div key={k} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: i % 2 ? '#f8fafc' : '#fff' }}>
                     <span style={{ color: '#64748b' }}>{k}</span>
