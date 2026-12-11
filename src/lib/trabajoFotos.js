@@ -10,7 +10,10 @@ import { nombreBase } from '@/lib/imagenesProducto';
 import { buscarImagenArticulo, datosDeCandidata } from '@/lib/imagenesProductoApp';
 
 const PARALELO = 12;
-const TIEMPO_MAX_ARTICULO = 20000; // ms
+// Antes 20 s y se saltaba el artículo con «Tardó demasiado». Ahora se espera mucho más
+// y, si aun así una búsqueda se queda colgada, se vuelve a intentar: nunca se salta por tiempo.
+const TIEMPO_MAX_ARTICULO = 180000; // ms por intento
+const INTENTOS_ARTICULO = 3;
 const MAX_PASOS = 40;
 
 const vacio = { activa: false, total: 0, hechos: 0, encontradas: 0, sinFoto: 0, conPrecio: 0, porElegir: [], enCurso: [], pasos: [], inicio: 0, fin: 0, detenido: false, aviso: '' };
@@ -78,11 +81,14 @@ export function iniciarTrabajoFotos({ precios, idProveedor = 'all', proveedores 
       try {
         if (conFotoDe.has(k)) { await poner(lista, conFotoDe.get(k)); encontrada = true; compartida = true; }
         else {
-          const res = await conTiempo(buscarImagenArticulo(web(lista[0]), { revisar: true }), TIEMPO_MAX_ARTICULO);
+          let res = null;
+          for (let intento = 0; intento < INTENTOS_ARTICULO && !cancelar; intento++) {
+            res = await conTiempo(buscarImagenArticulo(web(lista[0]), { revisar: true }), TIEMPO_MAX_ARTICULO);
+            if (res?.motivo !== 'tiempo') break;
+          }
           if (res?.motivo === 'sin_conexion' || res?.motivo === 'sin_motor') { estado = { ...estado, aviso: res.mensaje || 'No hay conexión para buscar fotos.' }; paso(estado.aviso, 'error'); cancelar = true; }
           else if (res?.motivo === 'varias') { estado = { ...estado, porElegir: [...estado.porElegir, { k, lista, nombre, candidatas: res.candidatas }] }; porElegirAhora = true; paso(`Varios resultados, lo decides al final: ${nombre}`, 'aviso'); }
           else if (res?.ok) { await poner(lista, res.url, { precio: res.precio, titulo: res.por === 'web' ? res.titulo : '' }); encontrada = true; conFotoDe.set(k, res.url); }
-          else if (res?.motivo === 'tiempo') paso(`Tardó demasiado, la salto: ${nombre}`, 'aviso');
         }
       } catch { /* seguir con el siguiente */ }
       const n = lista.length;

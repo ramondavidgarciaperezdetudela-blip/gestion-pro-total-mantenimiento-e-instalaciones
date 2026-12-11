@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.171.3] — 2026-12-11
+
+### Corregido
+- **La búsqueda de imágenes de los catálogos ya no se rinde por tiempo.** Antes, a los 20 segundos saltaba el artículo con el aviso «Tardó demasiado». Ahora espera hasta 3 minutos por intento y reintenta hasta 3 veces; el aviso ya no existe. La búsqueda sigue mirando en internet en general (cualquier página), no solo en la del proveedor, y descarga la imagen cuando coincide la referencia o el nombre.
+
 ## [1.171.2] — 2026-12-11
 
 ### Corregido
