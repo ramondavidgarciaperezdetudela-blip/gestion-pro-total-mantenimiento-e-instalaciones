@@ -1,0 +1,76 @@
+// Simulador solar (sol, sombras, producción) y revisión de normativa.
+import assert from 'node:assert/strict';
+import * as S from '../src/lib/solarSim.js';
+import * as N from '../src/lib/normativa.js';
+import * as Q from '../src/lib/cuadroElectrico.js';
+import { memoriaHtml } from '../src/lib/memoriaSolar.js';
+import { svgPlano } from '../src/lib/solarPlano.js';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+const cerca = (a, b, t, m) => ok(Math.abs(a - b) <= t, `${m} (${a.toFixed(2)} vs ${b})`);
+
+// Posición del Sol (Madrid, 40,4° N)
+cerca(S.posicionSol(40.4, 172, 12).el, 73, 0.6, 'elevación al mediodía del solsticio de verano');
+cerca(S.posicionSol(40.4, 355, 12).el, 26.2, 0.6, 'elevación al mediodía del solsticio de invierno');
+cerca(S.posicionSol(40.4, 80, 12).az, 180, 0.5, 'mediodía solar: el Sol está al sur');
+ok(S.posicionSol(40.4, 172, 7).az < 180 && S.posicionSol(40.4, 172, 17).az > 180, 'por la mañana al este y por la tarde al oeste');
+ok(S.posicionSol(40.4, 172, 0).el < 0, 'de noche el Sol está bajo el horizonte');
+cerca(S.solarAReloj(12, -3.7, 172), 14.27, 0.12, 'hora del reloj en verano en Madrid (≈14:16)');
+
+// Producción anual sin obstáculos
+const sim = S.SIM_DEF(); const base = S.simularAnual(sim, 1, 10, 5);
+ok(base.kwhPorKwp > 1400 && base.kwhPorKwp < 1750, `rendimiento en Madrid razonable (${Math.round(base.kwhPorKwp)} kWh/kWp)`);
+ok(base.meses[5].kwh > base.meses[11].kwh * 1.8, 'verano produce mucho más que invierno');
+ok(base.perdidaSombrasPct < 0.01 && !base.desborda, 'sin obstáculos no hay pérdidas por sombras y las placas caben');
+const norte = S.simularAnual({ ...sim, azimut: 0 }, 1, 10, 5); ok(norte.kwh < base.kwh * 0.6, 'placas al norte producen mucho menos');
+cerca(S.perdidasOrientacion(40.4, 30, 180).pct, 0, 0.5, 'orientación sur 30°: sin pérdidas');
+ok(S.perdidasOrientacion(40.4, 30, 90).pct > 20, 'orientación este: pérdidas altas');
+
+// Sombras: la casa está en (0,0), las placas miran al sur (y negativo)
+const delSur = { ...sim, obstaculos: [{ id: 'e', tipo: 'edificio', x: 0, y: -13, w: 14, d: 8, h: 9, rot: 0 }] };
+const delNorte = { ...sim, obstaculos: [{ id: 'e', tipo: 'edificio', x: 0, y: 13, w: 14, d: 8, h: 9, rot: 0 }] };
+const invS = S.evaluarInstante(delSur, 1, 10, 5, 355, 12); const invN = S.evaluarInstante(delNorte, 1, 10, 5, 355, 12);
+ok(invS.acW < invS.acSinSombrasW * 0.6, 'un edificio al sur da sombra a mediodía en invierno');
+ok(Math.abs(invN.acW - invN.acSinSombrasW) < 1, 'un edificio al norte no da sombra a las placas');
+ok(S.evaluarInstante(delSur, 1, 10, 5, 172, 12).acW > S.evaluarInstante(delSur, 1, 10, 5, 172, 12).acSinSombrasW * 0.99, 'en verano al mediodía el mismo edificio no sombrea');
+ok(S.simularAnual(delSur, 1, 10, 5).perdidaSombrasPct > 3, 'las sombras bajan la producción anual');
+const conOpt = S.simularAnual({ ...delSur, optimizadores: true }, 1, 10, 5); ok(conOpt.perdidaSombrasPct <= S.simularAnual(delSur, 1, 10, 5).perdidaSombrasPct + 1e-9, 'los optimizadores no empeoran las sombras');
+// Árbol: sombra parcial por la copa
+const arbol = { ...sim, obstaculos: [{ id: 'a', tipo: 'arbol', x: 0, y: -9, h: 8, r: 2.5, opac: 0.75 }] };
+const iA = S.evaluarInstante(arbol, 1, 10, 5, 355, 12); ok(iA.acW < iA.acSinSombrasW, 'un árbol grande al sur resta potencia en invierno');
+const iA2 = S.evaluarInstante({ ...arbol, obstaculos: [{ ...arbol.obstaculos[0], opac: 0.2 }] }, 1, 10, 5, 355, 12); ok(iA2.acW > iA.acW, 'un árbol más transparente sombrea menos');
+// Filas en suelo: la fila de atrás recibe sombra de la de delante y se respeta la separación
+const suelo = { ...sim, montaje: 'suelo', inclinacion: 30 }; const gs = S.generarPaneles(suelo, 3, 8);
+ok(gs.paneles.length === 24 && gs.separacionFilas > 1, `3 filas en suelo, separación ${gs.separacionFilas.toFixed(1)} m`);
+const apretado = { ...suelo, sepFilas: 0.2 }; ok(S.simularAnual(apretado, 3, 8, 8).perdidaSombrasPct > S.simularAnual(suelo, 3, 8, 8).perdidaSombrasPct, 'filas pegadas pierden más por sombras');
+ok(S.sombrasSuelo(delSur, 1, 10, 200, 20).some((p) => p.id === 'e' && p.puntos.length >= 4) && S.sombrasSuelo(delSur, 1, 10, 200, -5).length === 0, 'polígonos de sombra en el suelo (y ninguno de noche)');
+const noCaben = S.generarPaneles({ ...sim, casa: { ancho: 4, fondo: 4, alto: 3 } }, 2, 10); ok(noCaben.desborda && /no caben/.test(noCaben.aviso), 'avisa si las placas no caben en el tejado');
+const ev = S.evaluarInstante(sim, 1, 10, 5); ok(svgPlano(sim, ev, S.sombrasSuelo(sim, 1, 10, ev.az, ev.el)).includes('data-panel'), 'plano SVG con placas');
+ok(S.normalizarSim({ lat: 10 }).panel.wp === 450 && S.normalizarSim(null).casa.ancho > 0, 'datos antiguos se completan');
+
+// Normativa
+const viv = Q.cuadroDeCircuitos(Q.circuitosDeTexto(Q.EJEMPLO_VIVIENDA)); const rv = N.revisarNormativa(viv);
+ok(rv.items.some((i) => i.ref === 'ITC-BT-24' && i.estado === 'ok'), 'todos los circuitos con diferencial');
+ok(rv.items.some((i) => i.estado === 'aviso' && /ITC-BT-25/.test(i.ref) && /Calibre superior/.test(i.titulo)), 'calibre mayor que el previsto (C20 en tomas de cocina)');
+const sinDif = Q.cuadroDeCircuitos(Q.circuitosDeTexto('Alumbrado C10 800W\nEnchufes C16 2000W'), { modo: 'grupos' }); sinDif.filas.forEach((f) => { f.modulos = f.modulos.filter((m) => m.tipo !== 'diferencial'); });
+ok(N.revisarNormativa(sinDif).items.some((i) => i.estado === 'error' && /sin protección diferencial/.test(i.titulo)), 'circuitos sin diferencial = error');
+const corto = Q.cuadroDeCircuitos(Q.circuitosDeTexto('Horno C10 5000W')); ok(N.revisarNormativa(corto).items.some((i) => i.estado === 'error' && /Calibre menor/.test(i.titulo)), 'calibre menor que la corriente = error');
+const cable = Q.cuadroDeCircuitos(Q.circuitosDeTexto('Alumbrado salón C10 1000W')); const m0 = cable.filas.flatMap((f) => f.modulos).find((m) => m.tipo === 'magneto_dif'); m0.seccion = 1.5; m0.longitud = 80;
+ok(N.revisarNormativa(cable).items.some((i) => i.estado === 'error' && /Caída de tensión/.test(i.titulo)), 'caída de tensión excesiva (80 m con 1,5 mm²)');
+m0.longitud = 10; ok(N.revisarNormativa(cable).items.some((i) => i.estado === 'ok' && /Caída de tensión/.test(i.titulo)), 'caída de tensión correcta con 10 m');
+ok(N.caidaPct({ i: 10, l: 20, s: 2.5, tri: false }) > 1 && N.seccionPorCaida(20, 30, false, 3) >= 4, 'cálculo de caída y sección');
+ok(N.izDe(2.5, false) === 24 && N.tipoCircuito('Horno')?.id === 'C3' && N.tipoCircuito('Enchufes cocina')?.id === 'C5' && N.tipoCircuito('Alumbrado')?.id === 'C1', 'tipos de circuito ITC-BT-25');
+
+const solar = Q.cuadroSolar({ cadenas: [{ paneles: 10, wp: 450 }, { paneles: 10, wp: 450 }], inversorKw: 5, sim: S.SIM_DEF() }); const rs = N.revisarNormativa(solar);
+ok(rs.cumple && rs.solar.dim.nStr === 2, 'instalación solar de ejemplo sin errores');
+ok(rs.items.some((i) => i.estado === 'aviso' && /plano de situación/i.test(i.titulo)), 'avisa si falta el plano de situación');
+const alta = Q.cuadroSolar({ cadenas: [{ paneles: 16, wp: 450 }], inversorKw: 5, sim: S.SIM_DEF() }); ok(N.revisarNormativa(alta).items.some((i) => i.estado === 'error' && /circuito abierto/.test(i.titulo)), '16 placas en serie superan los 600 V = error');
+const poca = Q.cuadroSolar({ cadenas: [{ paneles: 3, wp: 450 }], inversorKw: 5, sim: S.SIM_DEF() }); ok(N.revisarNormativa(poca).items.some((i) => i.estado === 'error' && /por debajo del mínimo MPPT/.test(i.titulo)), '3 placas por cadena = por debajo del MPPT');
+const mono = Q.cuadroSolar({ cadenas: [{ paneles: 14, wp: 450 }], inversorKw: 6, trifasico: false, sim: S.SIM_DEF() }); ok(N.revisarNormativa(mono).items.some((i) => i.estado === 'error' && /monofásico de 6 kW/.test(i.titulo)), 'monofásico de más de 5 kW = error (RD 1699/2011)');
+const sombreada = Q.cuadroSolar({ cadenas: [{ paneles: 10, wp: 450 }], inversorKw: 5, sim: { ...S.SIM_DEF(), obstaculos: delSur.obstaculos } }); ok(N.revisarNormativa(sombreada).items.some((i) => i.estado === 'aviso' && /sombras/.test(i.titulo)), 'sombras por encima del 10 % = aviso');
+const conMapa = Q.cuadroSolar({ cadenas: [{ paneles: 10, wp: 450 }], inversorKw: 5, sim: { ...S.SIM_DEF(), mapa: { img: 'data:image/jpeg;base64,AAAA', ref: '1234', coord: 'X', nota: '' } } });
+ok(N.revisarNormativa(conMapa).items.some((i) => i.estado === 'ok' && /Plano de situación adjunto/.test(i.titulo)), 'plano de situación adjunto = correcto');
+const memo = memoriaHtml(conMapa);
+ok(memo.includes('Plano de situación') && memo.includes('data:image/jpeg') && memo.includes('esquema de conexionado') && memo.includes('Estudio de sombras') && memo.includes('Revisión de normativa'), 'la memoria incluye mapa, esquema, sombras y normativa');
+const eq = Q.equiposSolar({ cadenas: [{ paneles: 10, wp: 450 }], inversorKw: 5, bateria: true }); ok(eq.length === 14 && eq.every((e, i) => e.n === i + 1) && eq.some((e) => e.id === 'bateria'), 'lista de equipos numerada con batería');
+ok(Q.rumbo(180) === 'Sur' && Q.rumbo(90) === 'Este' && Q.rumbo(0) === 'Norte', 'rumbos');
+console.log(`test:solar OK (${n} comprobaciones)`);
