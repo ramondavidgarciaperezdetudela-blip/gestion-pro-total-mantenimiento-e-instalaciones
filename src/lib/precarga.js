@@ -19,6 +19,7 @@ const CARGADORES = {
   BatteryCalc: () => import('../pages/BatteryCalc'),
   BusinessCards: () => import('../pages/BusinessCards'),
   CADCraft: () => import('../pages/CADCraft'),
+  CuadroElectrico: () => import('../pages/CuadroElectrico'),
   CalculoCamaraGPT: () => import('../pages/CalculoCamaraGPT'),
   CapillaryCalc: () => import('../pages/CapillaryCalc'),
   Catalogs: () => import('../pages/Catalogs'),

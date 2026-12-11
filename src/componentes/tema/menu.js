@@ -58,6 +58,7 @@ export const AREAS = [
       ap('PlanoFrigorifico', 'Plano frigorífico', 'plano'),
       ap('PlanoIA', 'Plano y presupuesto', 'plano'),
       ap('CADCraft', 'CADCraft (dibujo CAD)', 'plano', { detalle: 'CAD' }),
+      ap('CuadroElectrico', 'Cuadro eléctrico y solar', 'plano'),
       ap('BusinessCards', 'Tarjeta de visita', 'cliente'),
       ap('Catalogs', 'Catálogos', 'plantilla')
     ]
@@ -203,6 +204,6 @@ export const FONDO_POR_PAGINA = {
   InstrumentosTaller: 'medidas', DiagnosticoCarga: 'medidas', PresionesGas: 'medidas', TablasRefrigerantes: 'medidas',
   GaleriaImagenes: 'fotos',
   CalculoCamaraGPT: 'calculo', Visor3DGPT: 'calculo', ColdRoomCalc: 'calculo', PlanoFrigorifico: 'calculo', PlanoIA: 'calculo',
-  CADCraft: 'calculo', ThermalCalc: 'calculo', MultiAreaCalc: 'calculo', ACPotenciaCalc: 'calculo', ACPlanAnalysis: 'calculo',
+  CADCraft: 'calculo', CuadroElectrico: 'calculo', ThermalCalc: 'calculo', MultiAreaCalc: 'calculo', ACPotenciaCalc: 'calculo', ACPlanAnalysis: 'calculo',
   Home: 'logo'
 };

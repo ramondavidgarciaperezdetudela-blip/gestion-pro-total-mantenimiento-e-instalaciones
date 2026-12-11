@@ -1,0 +1,434 @@
+// «Cuadro eléctrico»: dibujo realista de cuadros (carril DIN, módulos, bornes, cables de colores por fase),
+// con la parte solar (protecciones de continua, inversor, contador bidireccional). Todo se calcula aquí, sin
+// internet: el dibujo sale como SVG, se exporta a DXF (para CADCraft o cualquier CAD) y la IA es opcional.
+//
+// Los módulos se dibujan con aspecto genérico (sin logotipos de fabricantes).
+
+export const U = 44;          // ancho de una unidad (un polo / 17,5 mm) en el dibujo
+export const ALTO = 236;      // alto de un módulo
+export const ZONA = 190;      // espacio de cables sobre cada fila
+export const MM_POR_U = 17.5; // para el DXF: 1 unidad = 17,5 mm reales
+export const U_POR_FILA = 24; // módulos por fila de un carril típico
+
+export const COLOR_FASE = { L1: '#8d9399', L2: '#111111', L3: '#e3262e', N: '#1d6fd6', PE: '#2e9c40', '+': '#e3262e', '-': '#111111' };
+const ACI = { L1: 8, L2: 7, L3: 1, N: 5, PE: 3, '+': 1, '-': 7 };
+
+export const TIPOS = {
+  general:       { nombre: 'Interruptor general', polos: ['2P', '4P'], defecto: { polos: '4P', amp: 40 }, grupo: 'proteccion' },
+  magneto:       { nombre: 'Magnetotérmico', polos: ['1P', '1P+N', '2P', '3P', '4P'], defecto: { polos: '1P+N', amp: 16, curva: 'C' }, grupo: 'proteccion' },
+  diferencial:   { nombre: 'Diferencial', polos: ['2P', '4P'], defecto: { polos: '2P', amp: 40, sens: 30 }, grupo: 'proteccion' },
+  magneto_dif:   { nombre: 'Magnetotérmico + diferencial', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N', amp: 16, curva: 'C', sens: 30 }, grupo: 'proteccion' },
+  contactor:     { nombre: 'Contactor', polos: ['2P', '4P'], defecto: { polos: '2P', amp: 20 }, grupo: 'maniobra' },
+  spd:           { nombre: 'Protector de sobretensiones', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N' }, grupo: 'proteccion' },
+  rele_tension:  { nombre: 'Relé de tensión', polos: ['1P+N'], defecto: { polos: '1P+N', amp: 63 }, grupo: 'proteccion' },
+  contador:      { nombre: 'Contador de energía', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N' }, grupo: 'medida' },
+  reloj:         { nombre: 'Reloj programador', polos: ['1P+N'], defecto: { polos: '1P+N', amp: 16 }, grupo: 'maniobra' },
+  borna:         { nombre: 'Bloque de distribución', polos: ['4P'], defecto: { polos: '4P', amp: 125 }, grupo: 'distribucion' },
+  fusible_dc:    { nombre: 'Portafusibles DC (solar)', polos: ['2P'], defecto: { polos: '2P', amp: 15, tension: 1000 }, grupo: 'solar' },
+  seccionador_dc:{ nombre: 'Seccionador DC (solar)', polos: ['2P', '4P'], defecto: { polos: '2P', amp: 32, tension: 1000 }, grupo: 'solar' },
+  spd_dc:        { nombre: 'Protector sobretensiones DC', polos: ['2P'], defecto: { polos: '2P', tension: 1000 }, grupo: 'solar' },
+  inversor:      { nombre: 'Inversor solar', polos: ['4P'], defecto: { polos: '4P', kw: 5 }, grupo: 'solar' },
+  contador_bidi: { nombre: 'Contador bidireccional', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N' }, grupo: 'solar' },
+};
+const UNIDADES_FIJAS = { rele_tension: 3, contador: 4, reloj: 2, borna: 7, inversor: 8, contador_bidi: 4 };
+
+/** Terminales de un módulo según sus polos: nombre de cada columna (L1, L2, L3, N, + y -). */
+export function terminales(m) {
+  const p = String(m.polos || TIPOS[m.tipo]?.defecto?.polos || '1P+N').toUpperCase();
+  const dc = /_dc$/.test(m.tipo);
+  if (dc) return p === '4P' ? ['+', '-', '+', '-'] : ['+', '-'];
+  if (m.tipo === 'inversor') return ['L1', 'L2', 'L3', 'N'];
+  if (p === '1P') return [m.fase || 'L1'];
+  if (p === '1P+N' || p === '2P') return [m.fase || 'L1', 'N'];
+  if (p === '3P') return ['L1', 'L2', 'L3'];
+  return ['L1', 'L2', 'L3', 'N'];
+}
+export const unidadesDe = (m) => UNIDADES_FIJAS[m.tipo] || terminales(m).length;
+
+let _id = 0;
+const nuevoId = () => `m${Date.now().toString(36)}${(++_id).toString(36)}`;
+
+export function nuevoModulo(tipo, extra = {}) {
+  const t = TIPOS[tipo];
+  if (!t) throw new Error(`Tipo de módulo desconocido: ${tipo}`);
+  return { id: nuevoId(), tipo, ...t.defecto, etiqueta: '', ...extra };
+}
+export const nuevaFila = (nombre = '', modulos = []) => ({ id: nuevoId(), nombre, modulos });
+export const nuevoCuadro = (nombre = 'Cuadro') => ({ nombre, tension: '230/400V', filas: [nuevaFila('Fila 1')] });
+
+const limpio = (t) => String(t ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+const recorta = (t, n) => (String(t).length > n ? String(t).slice(0, Math.max(1, n - 1)) + '…' : String(t));
+
+// ── Dibujo ──────────────────────────────────────────────────────────────────
+function tornillo(cx, cy) {
+  let s = `<circle cx="${cx}" cy="${cy}" r="13" fill="#cfd3d8" stroke="#222" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="8" fill="#e9ecef" stroke="#555" stroke-width="1"/>`;
+  for (let a = 0; a < 4; a++) { const r = a * Math.PI / 4; s += `<line x1="${(cx - 7 * Math.cos(r)).toFixed(1)}" y1="${(cy - 7 * Math.sin(r)).toFixed(1)}" x2="${(cx + 7 * Math.cos(r)).toFixed(1)}" y2="${(cy + 7 * Math.sin(r)).toFixed(1)}" stroke="#333" stroke-width="2"/>`; }
+  return s;
+}
+
+function numerosTerminales(ts) {
+  const arriba = []; const abajo = [];
+  ts.forEach((t, i) => {
+    if (t === 'N') { arriba.push('N'); abajo.push('N'); } else { arriba.push(String(1 + 2 * i)); abajo.push(String(2 + 2 * i)); }
+  });
+  return { arriba, abajo };
+}
+
+function svgModulo(m, x, y) {
+  const ts = terminales(m); const u = unidadesDe(m); const w = u * U;
+  const esRcd = m.tipo === 'diferencial' || m.tipo === 'magneto_dif';
+  const dc = /_dc$/.test(m.tipo);
+  let s = `<g data-modulo="${limpio(m.id)}" data-tipo="${m.tipo}">`;
+  if (m.tipo === 'borna') {
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${ALTO}" fill="#2f9e44" stroke="#1b5e20" stroke-width="2"/>`;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) s += `<rect x="${x + 10 + j * ((w - 20) / 7)}" y="${y + 20 + i * 52}" width="${(w - 20) / 7 - 8}" height="40" fill="#1b6e2e"/>`;
+    s += `<text x="${x + w / 2}" y="${y + ALTO / 2}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${limpio(m.etiqueta || 'DISTRIBUCIÓN')} ${m.amp || ''}A</text></g>`;
+    return s;
+  }
+  s += `<rect x="${x}" y="${y}" width="${w}" height="${ALTO}" fill="#fff" stroke="#111" stroke-width="1.5"/>`;
+  // tornillos y numeración
+  const { arriba, abajo } = numerosTerminales(ts);
+  const cols = m.tipo === 'inversor' ? 4 : ts.length;
+  const cw = w / cols;
+  for (let i = 0; i < cols; i++) {
+    const cx = x + cw * i + cw / 2;
+    s += tornillo(cx, y + 24) + tornillo(cx, y + ALTO - 24);
+    s += `<text x="${cx}" y="${y + 52}" text-anchor="middle" font-size="14" fill="#111">${limpio(dc ? ts[i] : arriba[i])}</text>`;
+    s += `<text x="${cx}" y="${y + ALTO - 44}" text-anchor="middle" font-size="14" fill="#111">${limpio(dc ? ts[i] : abajo[i])}</text>`;
+  }
+  // etiqueta naranja del circuito
+  const et = m.etiqueta || '';
+  if (et) {
+    s += `<rect x="${x + 3}" y="${y + 56}" width="${w - 6}" height="15" fill="#f08a24"/>`;
+    s += `<text x="${x + w / 2}" y="${y + 68}" text-anchor="middle" font-size="${w > 90 ? 11 : 9}" font-weight="700" fill="#fff">${limpio(recorta(et.toUpperCase(), Math.max(4, Math.floor(w / 8.2))))}</text>`;
+  }
+  if (m.tipo === 'rele_tension') {
+    s += `<rect x="${x + 6}" y="${y + 80}" width="${w - 12}" height="52" rx="4" fill="#1a1a1a"/><text x="${x + w / 2}" y="${y + 120}" text-anchor="middle" font-size="34" font-weight="700" fill="#ff2a2a" font-family="monospace">230</text>`;
+    for (let i = 0; i < 3; i++) s += `<circle cx="${x + 24 + i * ((w - 48) / 2)}" cy="${y + 160}" r="11" fill="#222" stroke="#000"/>`;
+  } else if (m.tipo === 'contador' || m.tipo === 'contador_bidi') {
+    s += `<rect x="${x + 8}" y="${y + 84}" width="${w - 16}" height="60" rx="4" fill="#2c3e50"/><text x="${x + w / 2}" y="${y + 123}" text-anchor="middle" font-size="22" fill="#9be7ff" font-family="monospace">kWh</text>`;
+    s += `<text x="${x + w / 2}" y="${y + 170}" text-anchor="middle" font-size="12" fill="#111">${m.tipo === 'contador_bidi' ? 'BIDIRECCIONAL' : 'CONTADOR'}</text>`;
+  } else if (m.tipo === 'reloj') {
+    s += `<circle cx="${x + w / 2}" cy="${y + 120}" r="${Math.min(30, w / 2 - 6)}" fill="#f4f4f4" stroke="#111" stroke-width="2"/><line x1="${x + w / 2}" y1="${y + 120}" x2="${x + w / 2}" y2="${y + 98}" stroke="#111" stroke-width="2"/><line x1="${x + w / 2}" y1="${y + 120}" x2="${x + w / 2 + 14}" y2="${y + 126}" stroke="#111" stroke-width="2"/>`;
+  } else if (m.tipo === 'inversor') {
+    s += `<rect x="${x + 10}" y="${y + 80}" width="${w - 20}" height="110" rx="6" fill="#e8f1fb" stroke="#1d6fd6" stroke-width="2"/><text x="${x + w / 2}" y="${y + 125}" text-anchor="middle" font-size="18" font-weight="700" fill="#0b4a99">INVERSOR</text><text x="${x + w / 2}" y="${y + 150}" text-anchor="middle" font-size="16" fill="#0b4a99">${limpio(m.kw || '')} kW</text>`;
+  } else if (m.tipo === 'spd' || m.tipo === 'spd_dc') {
+    s += `<rect x="${x + 8}" y="${y + 90}" width="${w - 16}" height="70" fill="#fff3cd" stroke="#b58900" stroke-width="1.5"/><text x="${x + w / 2}" y="${y + 132}" text-anchor="middle" font-size="22" font-weight="700" fill="#b58900">⚡</text>`;
+    s += `<text x="${x + w / 2}" y="${y + 178}" text-anchor="middle" font-size="12" fill="#111">${m.tipo === 'spd_dc' ? 'SPD DC' : 'SPD'}${m.tension ? ' ' + m.tension + 'V' : ''}</text>`;
+  } else {
+    // magnetotérmico / diferencial / general / contactor / portafusibles / seccionador
+    const rotulo = m.tipo === 'fusible_dc' ? `${m.amp || ''}A gPV` : m.tipo === 'diferencial' ? `${m.amp || ''}A ${m.sens || 30}mA` : (m.tipo === 'contactor' || m.tipo === 'general' || m.tipo === 'seccionador_dc') ? `${m.amp || ''}A` : `${m.curva || ''}${m.amp || ''}`;
+    s += `<text x="${x + 6}" y="${y + 92}" font-size="${w > 70 ? 17 : 14}" font-weight="700" fill="#111">${limpio(rotulo)}</text>`;
+    s += `<text x="${x + 6}" y="${y + 108}" font-size="9" fill="#444">${limpio(dc ? `DC ${m.tension || 1000}V` : '230/400V~ 50Hz')}</text>`;
+    if (esRcd) {
+      s += `<circle cx="${x + w - 20}" cy="${y + 84}" r="10" fill="#f08a24" stroke="#a45a10"/><text x="${x + w - 20}" y="${y + 88}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">T</text>`;
+      s += `<rect x="${x + 8}" y="${y + 112}" width="10" height="8" fill="#2fb344"/>`;
+    }
+    // manetas azules
+    const asas = m.tipo === 'contactor' ? 1 : (m.tipo === 'diferencial' || m.tipo === 'magneto_dif' ? 1 : Math.max(1, Math.floor(u / 1)));
+    const anchoAsa = m.tipo === 'diferencial' || m.tipo === 'magneto_dif' || m.tipo === 'contactor' ? (u > 2 ? 2 : u) * U - 16 : U - 14;
+    for (let i = 0; i < asas; i++) {
+      const ax = m.tipo === 'diferencial' || m.tipo === 'magneto_dif' || m.tipo === 'contactor' ? x + 8 : x + 7 + i * U;
+      s += `<rect x="${ax}" y="${y + 140}" width="${anchoAsa}" height="22" fill="#1f5fc7" stroke="#0d3a85" stroke-width="2"/><rect x="${ax + 4}" y="${y + 162}" width="${anchoAsa - 8}" height="26" fill="#2f78e8" stroke="#0d3a85" stroke-width="2"/>`;
+    }
+    s += `<text x="${x + 8}" y="${y + 134}" font-size="9" font-weight="700" fill="#1f5fc7">O-OFF</text>`;
+  }
+  return s + '</g>';
+}
+
+/** Posición de cada fila y de cada módulo (en unidades de dibujo). */
+export function disposicion(cuadro) {
+  const filas = []; let y = ZONA;
+  for (const f of cuadro.filas) {
+    let x = 0; const mods = [];
+    for (const m of f.modulos) { const u = unidadesDe(m); mods.push({ m, x, u }); x += u * U; }
+    filas.push({ f, y, ancho: x, mods }); y += ALTO + ZONA;
+  }
+  return { filas, alto: y };
+}
+
+const yRail = (fila, t) => fila.y - ({ L1: 150, L2: 136, L3: 122, N: 108, PE: 94, '+': 150, '-': 136 }[t] ?? 110);
+
+function svgCables(fila, idx, todas) {
+  let s = '';
+  const colorDe = (t) => COLOR_FASE[t] || '#444';
+  // cables de cada módulo hacia su rail, y el rail de la fila
+  const usados = new Map();
+  for (const { m, x, u } of fila.mods) {
+    if (m.tipo === 'borna') continue;
+    const ts = terminales(m); const cw = (u * U) / (m.tipo === 'inversor' ? 4 : ts.length);
+    ts.forEach((t, i) => {
+      if (u !== ts.length && m.tipo !== 'inversor') return;
+      const cx = x + cw * i + cw / 2; const yr = yRail(fila, t); const c = colorDe(t);
+      const yt = fila.y + 24 - 13;
+      s += `<path d="M${cx} ${yt - 22} V${yr + 14} Q${cx} ${yr} ${cx - 14} ${yr}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+      s += `<rect x="${cx - 8}" y="${yt - 24}" width="16" height="22" fill="#111"/><rect x="${cx - 9}" y="${yt - 62}" width="18" height="40" rx="2" fill="#f2c200" stroke="#7a6100"/>`;
+      s += `<text transform="translate(${cx + 4},${yt - 24}) rotate(-90)" font-size="11" font-weight="700" fill="#111">${limpio(t)}</text>`;
+      const prev = usados.get(t); usados.set(t, Math.max(prev ?? 0, cx));
+    });
+  }
+  for (const [t, xmax] of usados) {
+    const yr = yRail(fila, t);
+    s += `<line x1="-30" y1="${yr}" x2="${xmax}" y2="${yr}" stroke="${colorDe(t)}" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  // acometida entre filas (por el lado izquierdo)
+  if (idx > 0) {
+    const ant = todas[idx - 1]; let k = 0;
+    const previos = new Set(ant.mods.flatMap(({ m }) => (m.tipo === 'borna' ? [] : terminales(m))));
+    for (const t of ['L1', 'L2', 'L3', 'N']) {
+      if (!usados.has(t) || !previos.has(t)) continue;
+      const xv = -30 - k * 9; k++;
+      const y0 = yRail(ant, t) ; const y1 = yRail(fila, t);
+      s += `<path d="M${-30} ${y0} H${xv} V${y1} H${-30}" fill="none" stroke="${colorDe(t)}" stroke-width="5" stroke-linejoin="round"/>`;
+    }
+  }
+  return s;
+}
+
+/** El cuadro como SVG (texto), con carril DIN, módulos, cables de colores y rótulos. */
+export function svgCuadro(cuadro, { conCables = true, titulo = true } = {}) {
+  const lay = disposicion(cuadro);
+  const ancho = Math.max(U_POR_FILA * U, ...lay.filas.map((f) => f.ancho)) + 140;
+  const alto = lay.alto + 20;
+  const ox = 70;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-ox} ${-30} ${ancho} ${alto + 40}" width="${ancho}" height="${alto + 40}" font-family="Arial, Helvetica, sans-serif" data-cuadro="1">`;
+  s += `<rect x="${-ox}" y="-30" width="${ancho}" height="${alto + 40}" fill="#fff"/>`;
+  if (titulo) s += `<text x="0" y="-8" font-size="20" font-weight="700" fill="#111">${limpio(cuadro.nombre || 'Cuadro eléctrico')} — ${limpio(cuadro.tension || '')}</text>`;
+  lay.filas.forEach((fila, i) => {
+    s += `<g data-fila="${limpio(fila.f.id)}">`;
+    s += `<rect x="-6" y="${fila.y + 6}" width="${Math.max(fila.ancho, U * 8) + 12}" height="${ALTO - 12}" fill="#d9dde1" opacity="0.55"/>`; // carril DIN
+    if (conCables) s += svgCables(fila, i, lay.filas);
+    for (const { m, x } of fila.mods) s += svgModulo(m, x, fila.y);
+    s += `<text x="0" y="${fila.y + ALTO + 18}" font-size="13" fill="#555">${limpio(fila.f.nombre || `Fila ${i + 1}`)} · ${fila.mods.reduce((a, q) => a + q.u, 0)} / ${U_POR_FILA} módulos</text>`;
+    s += '</g>';
+  });
+  return s + '</svg>';
+}
+
+// ── Cálculos ────────────────────────────────────────────────────────────────
+export function resumenCuadro(cuadro) {
+  const porTipo = {}; const potencia = { L1: 0, L2: 0, L3: 0 }; const avisos = [];
+  cuadro.filas.forEach((f, i) => {
+    const u = f.modulos.reduce((a, m) => a + unidadesDe(m), 0);
+    if (u > U_POR_FILA) avisos.push(`La fila ${i + 1} (${f.nombre || ''}) tiene ${u} módulos y en un carril caben ${U_POR_FILA}: pasa alguno a otra fila.`);
+    for (const m of f.modulos) {
+      porTipo[m.tipo] = (porTipo[m.tipo] || 0) + 1;
+      const w = Number(m.potencia) || 0;
+      if (w > 0 && ['magneto', 'magneto_dif', 'contactor'].includes(m.tipo)) {
+        const ts = terminales(m).filter((t) => t !== 'N');
+        if (ts.length === 1) potencia[ts[0]] = (potencia[ts[0]] || 0) + w;
+        else ts.forEach((t) => { potencia[t] += w / ts.length; });
+      }
+    }
+  });
+  const v = Object.values(potencia); const max = Math.max(...v); const min = Math.min(...v);
+  if (max > 0 && (max - min) / max > 0.25) avisos.push(`Las fases están desequilibradas (${Math.round(potencia.L1)} / ${Math.round(potencia.L2)} / ${Math.round(potencia.L3)} W). Usa «Equilibrar fases».`);
+  return { porTipo, potencia, total: v.reduce((a, b) => a + b, 0), avisos };
+}
+
+/** Reparte los circuitos monofásicos entre L1, L2 y L3 para igualar la potencia (los más grandes primero). */
+export function equilibrarFases(cuadro) {
+  const mono = [];
+  for (const f of cuadro.filas) for (const m of f.modulos) if (['magneto', 'magneto_dif'].includes(m.tipo) && terminales({ ...m, fase: 'L1' }).filter((t) => t !== 'N').length === 1) mono.push(m);
+  const carga = { L1: 0, L2: 0, L3: 0 };
+  mono.sort((a, b) => (Number(b.potencia) || Number(b.amp) * 230 || 0) - (Number(a.potencia) || Number(a.amp) * 230 || 0));
+  for (const m of mono) {
+    const f = Object.keys(carga).sort((a, b) => carga[a] - carga[b])[0];
+    m.fase = f; carga[f] += Number(m.potencia) || Number(m.amp) * 230 || 0;
+  }
+  return carga;
+}
+
+// ── Creación a partir de una lista de circuitos (sin IA) ─────────────────────
+/** «Alumbrado C10 1200W», «Horno 20A», «Aire trifásico C25 3P»… → circuitos. */
+export function circuitosDeTexto(texto) {
+  const out = [];
+  for (const crudo of String(texto || '').split(/\r?\n|;/)) {
+    let l = crudo.trim(); if (!l) continue;
+    let amp = null; let curva = 'C'; let polos = '1P+N'; let potencia = null;
+    let m = l.match(/\b([BCD])\s?(\d{1,3})\b/i); if (m) { curva = m[1].toUpperCase(); amp = Number(m[2]); l = l.replace(m[0], ' '); }
+    if (!amp) { m = l.match(/(\d{1,3})\s?A\b/i); if (m) { amp = Number(m[1]); l = l.replace(m[0], ' '); } }
+    m = l.match(/(\d{2,6}(?:[.,]\d+)?)\s?(kW|W)\b/i); if (m) { const v = Number(m[1].replace(',', '.')); potencia = /kw/i.test(m[2]) ? v * 1000 : v; l = l.replace(m[0], ' '); }
+    m = l.match(/\b([1-4])\s?P(\s?\+\s?N)?\b/i); if (m) { polos = m[1] === '3' ? (m[2] ? '3P+N' : '3P') : (m[1] === '4' ? '4P' : (m[1] === '1' ? '1P+N' : '2P')); l = l.replace(m[0], ' '); }
+    if (/tri[fp]|380|400\s?V/i.test(l) && !/[1-4]P/i.test(crudo)) polos = '3P';
+    const etiqueta = l.replace(/trif[aá]sic[oa]?|monof[aá]sic[oa]?/gi, ' ').replace(/[-–,·]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 28);
+    if (!amp && potencia) amp = [6, 10, 16, 20, 25, 32, 40, 50, 63].find((a) => a * (polos.startsWith('3') ? 690 : 230) * 0.8 >= potencia) || 63;
+    if (!amp) amp = /alumbr|luz|ilumin/i.test(etiqueta) ? 10 : 16;
+    out.push({ etiqueta: etiqueta || 'Circuito', amp, curva, polos, potencia });
+  }
+  return out;
+}
+
+export function cuadroDeCircuitos(circuitos, { nombre = 'Cuadro de vivienda', modo = 'rcbo', general = true, spd = true, porFila = U_POR_FILA } = {}) {
+  const q = nuevoCuadro(nombre);
+  const cabecera = [];
+  if (general) cabecera.push(nuevoModulo('general', { polos: circuitos.some((c) => c.polos.startsWith('3')) ? '4P' : '2P', amp: 40, etiqueta: 'General' }));
+  if (spd) cabecera.push(nuevoModulo('spd', { polos: circuitos.some((c) => c.polos.startsWith('3')) ? '3P+N' : '1P+N' }));
+  const mods = [];
+  if (modo === 'rcbo') {
+    for (const c of circuitos) mods.push(nuevoModulo(c.polos.startsWith('3') ? 'magneto_dif' : 'magneto_dif', { polos: c.polos.startsWith('3') ? '3P+N' : '1P+N', amp: c.amp, curva: c.curva, etiqueta: c.etiqueta, potencia: c.potencia }));
+  } else {
+    let grupo = 0;
+    for (const c of circuitos) {
+      if (grupo % 5 === 0) mods.push(nuevoModulo('diferencial', { polos: circuitos.some((x) => x.polos.startsWith('3')) ? '4P' : '2P', amp: 40, sens: 30, etiqueta: `Grupo ${grupo / 5 + 1}` }));
+      mods.push(nuevoModulo('magneto', { polos: c.polos, amp: c.amp, curva: c.curva, etiqueta: c.etiqueta, potencia: c.potencia }));
+      grupo++;
+    }
+  }
+  q.filas = [];
+  let actual = nuevaFila('Fila 1', cabecera); let u = cabecera.reduce((a, m) => a + unidadesDe(m), 0);
+  for (const m of mods) {
+    const w = unidadesDe(m);
+    if (u + w > porFila) { q.filas.push(actual); actual = nuevaFila(`Fila ${q.filas.length + 1}`); u = 0; }
+    actual.modulos.push(m); u += w;
+  }
+  q.filas.push(actual);
+  equilibrarFases(q);
+  return q;
+}
+
+// ── Solar ───────────────────────────────────────────────────────────────────
+/**
+ * Cuadro solar: protecciones de continua por cadena, inversor y protecciones de alterna con contador.
+ * spec = { cadenas: [{ paneles, wp, voc?, isc? }], inversorKw, trifasico }
+ */
+export function cuadroSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversorKw = 5, trifasico = false, nombre = 'Instalación fotovoltaica', bateria = false } = {}) {
+  const q = nuevoCuadro(nombre);
+  const dc = nuevaFila('Continua (DC)');
+  cadenas.forEach((c, i) => {
+    const isc = Number(c.isc) || 12;
+    dc.modulos.push(nuevoModulo('fusible_dc', { amp: Math.max(10, Math.ceil(isc * 1.25)), etiqueta: `Cadena ${i + 1}` }));
+  });
+  dc.modulos.push(nuevoModulo('seccionador_dc', { polos: cadenas.length > 1 ? '4P' : '2P', amp: 32, etiqueta: 'Seccionador DC' }));
+  dc.modulos.push(nuevoModulo('spd_dc', { etiqueta: 'SPD DC' }));
+  const inv = nuevaFila('Inversor');
+  inv.modulos.push(nuevoModulo('inversor', { kw: inversorKw, etiqueta: 'Inversor' }));
+  const ac = nuevaFila('Alterna (AC)');
+  const iac = Math.ceil((inversorKw * 1000) / (trifasico ? 400 * 1.732 : 230) * 1.25);
+  const calibre = [10, 16, 20, 25, 32, 40, 50, 63].find((a) => a >= iac) || 63;
+  ac.modulos.push(nuevoModulo('magneto', { polos: trifasico ? '4P' : '2P', amp: calibre, curva: 'C', etiqueta: 'Salida inversor' }));
+  ac.modulos.push(nuevoModulo('diferencial', { polos: trifasico ? '4P' : '2P', amp: Math.max(25, calibre), sens: 30, etiqueta: 'Diferencial AC' }));
+  ac.modulos.push(nuevoModulo('spd', { polos: trifasico ? '3P+N' : '1P+N', etiqueta: 'SPD AC' }));
+  ac.modulos.push(nuevoModulo('contador_bidi', { polos: trifasico ? '3P+N' : '1P+N', etiqueta: 'Red' }));
+  q.filas = [dc, inv, ac];
+  q.solar = { cadenas, inversorKw, trifasico, bateria };
+  return q;
+}
+
+/** Esquema de bloques de la instalación solar: paneles → protecciones DC → inversor → protecciones AC → red. */
+export function svgEsquemaSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversorKw = 5, trifasico = false, bateria = false, nombre = 'Instalación fotovoltaica' } = {}) {
+  const hCad = 70; const H = Math.max(260, cadenas.length * (hCad + 20) + 80);
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 ${H}" width="1000" height="${H}" font-family="Arial, Helvetica, sans-serif" data-solar="1"><rect width="1000" height="${H}" fill="#fff"/>`;
+  s += `<text x="20" y="28" font-size="20" font-weight="700" fill="#111">${limpio(nombre)}</text>`;
+  const yIn = H / 2;
+  cadenas.forEach((c, i) => {
+    const y = 56 + i * (hCad + 20);
+    const n = Math.min(12, Number(c.paneles) || 1);
+    s += `<g data-cadena="${i + 1}">`;
+    for (let k = 0; k < n; k++) s += `<rect x="${20 + k * (180 / n)}" y="${y}" width="${Math.max(6, 180 / n - 3)}" height="${hCad - 18}" fill="#1b3a6b" stroke="#8fb4e8"/>`;
+    s += `<text x="20" y="${y + hCad - 2}" font-size="12" fill="#111">Cadena ${i + 1}: ${c.paneles}×${c.wp} Wp = ${((c.paneles * c.wp) / 1000).toFixed(2)} kWp</text>`;
+    s += `<path d="M200 ${y + 20} H280 V${yIn - 8 + (i % 2) * 8}" fill="none" stroke="${COLOR_FASE['+']}" stroke-width="3"/><path d="M200 ${y + 32} H292 V${yIn + 2 + (i % 2) * 8}" fill="none" stroke="#111" stroke-width="3"/></g>`;
+  });
+  s += `<rect x="300" y="${yIn - 60}" width="150" height="120" fill="#fff3cd" stroke="#b58900" stroke-width="2"/><text x="375" y="${yIn - 14}" text-anchor="middle" font-size="14" font-weight="700">PROTECCIONES DC</text><text x="375" y="${yIn + 8}" text-anchor="middle" font-size="12">Fusibles · Seccionador · SPD</text>`;
+  s += `<line x1="450" y1="${yIn}" x2="520" y2="${yIn}" stroke="#e3262e" stroke-width="3"/>`;
+  s += `<rect x="520" y="${yIn - 70}" width="150" height="140" rx="8" fill="#e8f1fb" stroke="#1d6fd6" stroke-width="3"/><text x="595" y="${yIn - 8}" text-anchor="middle" font-size="18" font-weight="700" fill="#0b4a99">INVERSOR</text><text x="595" y="${yIn + 18}" text-anchor="middle" font-size="16" fill="#0b4a99">${inversorKw} kW ${trifasico ? 'trifásico' : 'monofásico'}</text>`;
+  if (bateria) s += `<rect x="540" y="${yIn + 90}" width="110" height="46" fill="#e6f4ea" stroke="#2e9c40" stroke-width="2"/><text x="595" y="${yIn + 118}" text-anchor="middle" font-size="13" font-weight="700" fill="#1b5e20">BATERÍA</text><line x1="595" y1="${yIn + 70}" x2="595" y2="${yIn + 90}" stroke="#e3262e" stroke-width="3"/>`;
+  s += `<line x1="670" y1="${yIn}" x2="740" y2="${yIn}" stroke="${COLOR_FASE.L1}" stroke-width="3"/>`;
+  s += `<rect x="740" y="${yIn - 60}" width="120" height="120" fill="#fff" stroke="#111" stroke-width="2"/><text x="800" y="${yIn - 14}" text-anchor="middle" font-size="14" font-weight="700">CUADRO AC</text><text x="800" y="${yIn + 8}" text-anchor="middle" font-size="12">Magneto · Dif. · SPD</text>`;
+  s += `<line x1="860" y1="${yIn}" x2="900" y2="${yIn}" stroke="${COLOR_FASE.N}" stroke-width="3"/><rect x="900" y="${yIn - 40}" width="80" height="80" fill="#2c3e50"/><text x="940" y="${yIn - 4}" text-anchor="middle" font-size="14" fill="#9be7ff">kWh</text><text x="940" y="${yIn + 18}" text-anchor="middle" font-size="11" fill="#fff">RED</text>`;
+  return s + '</svg>';
+}
+
+// ── DXF (CADCraft y cualquier CAD) ──────────────────────────────────────────
+/** DXF en milímetros reales: módulos, carriles, cables por fase y textos, en capas con color. */
+export function cuadroADxf(cuadro) {
+  const k = MM_POR_U / U; // dibujo → mm
+  const lay = disposicion(cuadro);
+  const ent = []; const capas = new Set(['0']);
+  const p = (g, v) => `${g}\n${v}`;
+  const Y = (y) => -y * k;
+  const linea = (capa, x1, y1, x2, y2) => { capas.add(capa); ent.push(['0', 'LINE', '8', capa, '10', (x1 * k).toFixed(2), '20', Y(y1).toFixed(2), '30', '0', '11', (x2 * k).toFixed(2), '21', Y(y2).toFixed(2), '31', '0'].join('\n')); };
+  const rect = (capa, x, y, w, h) => { linea(capa, x, y, x + w, y); linea(capa, x + w, y, x + w, y + h); linea(capa, x + w, y + h, x, y + h); linea(capa, x, y + h, x, y); };
+  const circulo = (capa, cx, cy, r) => { capas.add(capa); ent.push(['0', 'CIRCLE', '8', capa, '10', (cx * k).toFixed(2), '20', Y(cy).toFixed(2), '30', '0', '40', (r * k).toFixed(2)].join('\n')); };
+  const texto = (capa, x, y, alto, t) => { capas.add(capa); ent.push(['0', 'TEXT', '8', capa, '10', (x * k).toFixed(2), '20', Y(y).toFixed(2), '30', '0', '40', (alto * k).toFixed(2), '1', String(t).replace(/[\r\n]+/g, ' ')].join('\n')); };
+  texto('CUADRO-TEXTO', 0, -14, 16, `${cuadro.nombre || 'Cuadro eléctrico'} ${cuadro.tension || ''}`);
+  lay.filas.forEach((fila, i) => {
+    rect('CUADRO-CARRIL', -6, fila.y + 6, Math.max(fila.ancho, U * 8) + 12, ALTO - 12);
+    texto('CUADRO-TEXTO', 0, fila.y + ALTO + 18, 11, fila.f.nombre || `Fila ${i + 1}`);
+    for (const { m, x, u } of fila.mods) {
+      rect('CUADRO-MODULOS', x, fila.y, u * U, ALTO);
+      const ts = terminales(m); const n = m.tipo === 'inversor' ? 4 : ts.length; const cw = (u * U) / n;
+      for (let c = 0; c < n; c++) { circulo('CUADRO-BORNES', x + cw * c + cw / 2, fila.y + 24, 11); circulo('CUADRO-BORNES', x + cw * c + cw / 2, fila.y + ALTO - 24, 11); }
+      texto('CUADRO-TEXTO', x + 4, fila.y + 92, 12, `${TIPOS[m.tipo]?.nombre || m.tipo} ${m.curva || ''}${m.amp || ''}${m.tipo === 'inversor' ? ' ' + (m.kw || '') + 'kW' : ''}`.trim());
+      if (m.etiqueta) texto('CUADRO-TEXTO', x + 4, fila.y + 68, 10, m.etiqueta);
+      if (m.tipo !== 'borna' && u === ts.length) ts.forEach((t, c) => { const cx = x + cw * c + cw / 2; linea(`CUADRO-CABLE-${t === '+' ? 'DCP' : t === '-' ? 'DCN' : t}`, cx, fila.y + 11, cx, yRail(fila, t)); });
+    }
+  });
+  const colorCapas = { '0': 7, 'CUADRO-MODULOS': 7, 'CUADRO-CARRIL': 8, 'CUADRO-BORNES': 8, 'CUADRO-TEXTO': 2, 'CUADRO-CABLE-L1': ACI.L1, 'CUADRO-CABLE-L2': ACI.L2, 'CUADRO-CABLE-L3': ACI.L3, 'CUADRO-CABLE-N': ACI.N, 'CUADRO-CABLE-PE': ACI.PE, 'CUADRO-CABLE-DCP': 1, 'CUADRO-CABLE-DCN': 7 };
+  const tabla = [...capas].map((c) => ['0', 'LAYER', '2', c, '70', '0', '62', String(colorCapas[c] || 7), '6', 'CONTINUOUS'].join('\n')).join('\n');
+  return ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC',
+    '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', String(capas.size), tabla, '0', 'ENDTAB', '0', 'ENDSEC',
+    '0', 'SECTION', '2', 'ENTITIES', ent.join('\n'), '0', 'ENDSEC', '0', 'EOF'].join('\n') + '\n';
+}
+
+// ── IA (opcional) ───────────────────────────────────────────────────────────
+export const ESQUEMA_CUADRO = {
+  type: 'object',
+  properties: {
+    nombre: { type: 'string' }, tension: { type: 'string' },
+    filas: { type: 'array', items: { type: 'object', properties: { nombre: { type: 'string' }, modulos: { type: 'array', items: { type: 'object', properties: {
+      tipo: { type: 'string', enum: Object.keys(TIPOS) }, polos: { type: 'string' }, amp: { type: 'number' }, curva: { type: 'string' }, sens: { type: 'number' },
+      etiqueta: { type: 'string' }, fase: { type: 'string' }, potencia: { type: 'number' }, kw: { type: 'number' } }, required: ['tipo'] } } }, required: ['modulos'] } },
+  },
+  required: ['filas'],
+};
+
+export function construirPromptCuadro({ notas = '', hayBoceto = false } = {}) {
+  const tipos = Object.entries(TIPOS).map(([id, t]) => `- ${id}: ${t.nombre} (polos posibles: ${t.polos.join(', ')})`).join('\n');
+  return [
+    'Eres un electricista proyectista español. Dibuja un cuadro eléctrico a partir de ' + (hayBoceto ? 'la imagen (boceto, foto o esquema) y ' : '') + 'las notas.',
+    'Devuelve SOLO JSON con filas de carril DIN (máximo 24 unidades por fila; 1 polo = 1 unidad) y sus módulos, de izquierda a derecha.',
+    'Tipos permitidos:', tipos,
+    'Reglas: cada circuito lleva etiqueta corta (ALUMBRADO, ENCHUFES, HORNO…); curva B/C/D; calibre normalizado (6,10,16,20,25,32,40,50,63);',
+    'diferencial 30 mA para circuitos de vivienda; reparte los monofásicos entre L1, L2 y L3; en solar usa fusible_dc por cadena, seccionador_dc, spd_dc, inversor y contador_bidi.',
+    'No inventes marcas ni referencias. Si falta un dato, usa un valor típico y no lo comentes.',
+    notas ? `Notas del usuario: ${notas}` : '',
+  ].filter(Boolean).join('\n');
+}
+
+/** Valida lo que devuelve la IA y lo convierte en un cuadro seguro. */
+export function normalizarCuadro(bruto) {
+  let o = bruto;
+  if (typeof o === 'string') { const m = o.match(/\{[\s\S]*\}/); try { o = JSON.parse(m ? m[0] : o); } catch { throw new Error('La IA no devolvió un cuadro válido.'); } }
+  if (!o || !Array.isArray(o.filas) || !o.filas.length) throw new Error('La IA no devolvió filas de módulos.');
+  const q = nuevoCuadro(String(o.nombre || 'Cuadro').slice(0, 60)); q.tension = String(o.tension || '230/400V').slice(0, 20); q.filas = [];
+  let total = 0;
+  for (const f of o.filas.slice(0, 12)) {
+    const fila = nuevaFila(String(f.nombre || `Fila ${q.filas.length + 1}`).slice(0, 40));
+    for (const m of (Array.isArray(f.modulos) ? f.modulos : []).slice(0, 60)) {
+      if (!TIPOS[m?.tipo] || ++total > 400) continue;
+      const t = TIPOS[m.tipo]; const polos = t.polos.includes(String(m.polos || '').toUpperCase()) ? String(m.polos).toUpperCase() : t.defecto.polos;
+      const num = (v, d) => (Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) < 5000 ? Number(v) : d);
+      fila.modulos.push(nuevoModulo(m.tipo, {
+        polos, amp: num(m.amp, t.defecto.amp), curva: ['B', 'C', 'D'].includes(String(m.curva || '').toUpperCase()) ? String(m.curva).toUpperCase() : t.defecto.curva,
+        sens: num(m.sens, t.defecto.sens), kw: num(m.kw, t.defecto.kw), etiqueta: String(m.etiqueta || '').slice(0, 28),
+        fase: ['L1', 'L2', 'L3'].includes(m.fase) ? m.fase : undefined, potencia: num(m.potencia, undefined),
+      }));
+    }
+    if (fila.modulos.length) q.filas.push(fila);
+  }
+  if (!q.filas.length) throw new Error('La IA no devolvió módulos reconocibles.');
+  return q;
+}
+
+export async function dibujarCuadroIA({ invocar, notas = '', imagenes = [], archivos = [] }) {
+  if (typeof invocar !== 'function') throw new Error('No hay IA disponible.');
+  if (!notas.trim() && !imagenes.length && !archivos.length) throw new Error('Escribe qué cuadro quieres o pon una foto del boceto.');
+  const salida = await invocar({
+    prompt: construirPromptCuadro({ notas, hayBoceto: imagenes.length + archivos.length > 0 }),
+    response_json_schema: ESQUEMA_CUADRO, ...(archivos.length ? { file_urls: archivos } : {}), ...(imagenes.length ? { imagenes } : {}), maxTokens: 12000,
+  });
+  return normalizarCuadro(salida);
+}
+
+export const EJEMPLO_VIVIENDA = 'Alumbrado salón C10 1200W\nAlumbrado dormitorios C10 900W\nEnchufes salón C16 3000W\nEnchufes cocina C20 3500W\nHorno C20 3500W\nLavadora C16 2500W\nTermo eléctrico C16 1500W\nAire acondicionado C20 2200W\nCalefacción C25 4000W';
