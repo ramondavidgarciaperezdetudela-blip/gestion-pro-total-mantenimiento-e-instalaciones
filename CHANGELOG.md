@@ -15,6 +15,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.177.0] — 2026-12-12
+
+### Cambiado
+- **Cuadro eléctrico e instalación solar separados, y ahora en «Cálculo y diagnóstico».** Salen dos entradas en el menú de Cálculo: «Cuadro eléctrico (dibujo y normativa)» con solo sus opciones (lista de circuitos, IA, cuadro 2D y 3D, normativa REBT) e «Instalación solar (esquema y sombras)» con solo las suyas (placas e inversor, cuadro solar, conexionado, 3D, simulador de sombras y normativa solar). Cada uno guarda su propio trabajo. Se han quitado del menú Comercial.
+
+---
+
 ## [1.176.0] — 2026-12-12
 
 ### Añadido

@@ -58,7 +58,6 @@ export const AREAS = [
       ap('PlanoFrigorifico', 'Plano frigorífico', 'plano'),
       ap('PlanoIA', 'Plano y presupuesto', 'plano'),
       ap('CADCraft', 'CADCraft (dibujo CAD)', 'plano', { detalle: 'CAD' }),
-      ap('CuadroElectrico', 'Cuadro eléctrico y solar', 'plano'),
       ap('BusinessCards', 'Tarjeta de visita', 'cliente'),
       ap('Catalogs', 'Catálogos', 'plantilla')
     ]
@@ -82,7 +81,9 @@ export const AREAS = [
       ap('ElectricalCalc', 'Cálculo eléctrico', 'calculo'),
       ap('BatteryCalc', 'Baterías', 'calculo'),
       ap('SolarCalc', 'Cálculo solar', 'calculo'),
-      ap('SolarBatteryCalc', 'Solar con batería', 'calculo')
+      ap('SolarBatteryCalc', 'Solar con batería', 'calculo'),
+      ap('CuadroElectrico?tipo=cuadro', 'Cuadro eléctrico (dibujo y normativa)', 'plano', { id: 'CuadroElectrico' }),
+      ap('CuadroElectrico?tipo=solar', 'Instalación solar (esquema y sombras)', 'cubo3d', { id: 'InstalacionSolar' })
     ]
   },
   {
