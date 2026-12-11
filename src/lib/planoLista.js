@@ -7,7 +7,7 @@ import { esHueco, anchoHueco, altoHueco } from './planoHuecos.js';
 
 const fmt = (n, d = 2) => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: d });
 const redondea = (n, d = 2) => Math.round((Number(n) || 0) * 10 ** d) / 10 ** d;
-const SIN_DIBUJO = new Set(['cota', 'trazo', 'texto', 'nota']);
+const SIN_DIBUJO = new Set(['cota', 'trazo', 'cad', 'texto', 'nota']);
 
 export const nombreElemento = (e) => e?.label || elementoDe(e?.type || e?.id)?.label || e?.type || 'Elemento';
 

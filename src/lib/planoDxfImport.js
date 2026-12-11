@@ -15,7 +15,7 @@ const UNIDADES = { 1: ['in', 0.0254], 2: ['ft', 0.3048], 4: ['mm', 0.001], 5: ['
 export const UNIDADES_MANUALES = [['auto', 'Detectar'], ['mm', 'Milímetros'], ['cm', 'Centímetros'], ['m', 'Metros']];
 const A_METROS = { mm: 0.001, cm: 0.01, m: 1, in: 0.0254, ft: 0.3048, yd: 0.9144 };
 const MAX_PAREDES = 4000;
-const NOMBRES_MURO = /muro|pared|wall|tabique|cerr|fachada|obra|estruct|arq/i;
+const NOMBRES_MURO = /muro|camara|pared|wall|tabique|cerr|fachada|obra|estruct|arq/i;
 const NOMBRES_RUIDO = /cota|dim|texto|text|hatch|sombra|rayado|eje|mobil|mueble|furn|anot|marco|cajet|defpoints/i;
 
 export function esDWG(nombre = '', cabecera = '') {
@@ -52,7 +52,7 @@ export function parsearDXF(texto) {
   const ents = []; let cur = null;
   for (let i = ini; i < fin; i++) { const [c, v] = p[i]; if (c === 0) { cur = { tipo: v, g: [] }; ents.push(cur); } else if (cur) cur.g.push([c, v]); }
 
-  const segmentos = []; const equipos = []; const capas = {}; const resumen = { ...vacio };
+  const segmentos = []; const equipos = []; const formas = []; const capas = {}; const resumen = { ...vacio };
   const capa = (e) => (e.g.find((x) => x[0] === 8)?.[1]) || '0';
   const marca = (c, clave) => { (capas[c] ||= { lineas: 0, otros: 0 })[clave]++; };
   const seg = (c, x1, y1, x2, y2, extra) => { if ([x1, y1, x2, y2].every(Number.isFinite) && (x1 !== x2 || y1 !== y2)) { segmentos.push({ capa: c, x1, y1, x2, y2, ...(extra || {}) }); marca(c, 'lineas'); } };
@@ -71,8 +71,8 @@ export function parsearDXF(texto) {
       const cerrada = (parseInt(e.g.find((q) => q[0] === 70)?.[1] ?? '0', 10) & 1) === 1; const pts = [];
       while (ents[i + 1] && ents[i + 1].tipo === 'VERTEX') { i++; const x = num(ents[i], 10), y = num(ents[i], 20); if (Number.isFinite(x) && Number.isFinite(y)) pts.push([x, y]); }
       cadena(c, pts, cerrada);
-    } else if (e.tipo === 'CIRCLE') { resumen.circulos++; marca(c, 'otros'); }
-    else if (e.tipo === 'ARC') { resumen.arcos++; marca(c, 'otros'); }
+    } else if (e.tipo === 'CIRCLE') { resumen.circulos++; marca(c, 'otros'); const cx = num(e, 10), cy = num(e, 20), r = num(e, 40); if ([cx, cy, r].every(Number.isFinite) && r > 0) formas.push({ capa: c, tipo: 'circulo', cx, cy, r }); }
+    else if (e.tipo === 'ARC') { resumen.arcos++; marca(c, 'otros'); const cx = num(e, 10), cy = num(e, 20), r = num(e, 40), a0 = num(e, 50), a1 = num(e, 51); if ([cx, cy, r, a0, a1].every(Number.isFinite) && r > 0) formas.push({ capa: c, tipo: 'arco', cx, cy, r, a0, a1 }); }
     else if (e.tipo === 'TEXT' || e.tipo === 'MTEXT') { resumen.textos++; marca(c, 'otros'); }
     else if (e.tipo === 'INSERT') {
       resumen.bloques++; marca(c, 'otros');
@@ -81,7 +81,7 @@ export function parsearDXF(texto) {
     }
     else if (!['VERTEX', 'SEQEND'].includes(e.tipo)) { resumen.otros++; }
   }
-  return { valido: true, unidadDxf, capas, segmentos, equipos, resumen };
+  return { valido: true, unidadDxf, capas, segmentos, equipos, formas, resumen };
 }
 
 /** Capas que parecen muros; si ninguna lo parece, todas las que tienen líneas salvo las de cotas/textos. */
@@ -137,7 +137,27 @@ export function dxfAParedes(parsed, { capas, unidad = 'auto', escala = 50, alto_
   });
   // Equipos colocados en CADCraft (bloques EQ-…): vuelven como elementos del plano.
   const elementos = (parsed.equipos || []).map((q) => elementoDeBloque(q, factor, px, py, uid)).filter(Boolean);
-  return { paredes, elementos, unidad: u, ancho_m: maxX - minX, alto_plano_m: maxY - minY, recortado, descartadas: m.length - unicos.length };
+  // Arcos y círculos del dibujo: vuelven como formas CAD editables (capa «estructura»).
+  const formas = (parsed.formas || []).filter((f) => elegidas.has(f.capa)).slice(0, 2000).map((f) => formaCadDeDxf(f, factor, px, py, uid));
+  return { paredes, elementos, formas, unidad: u, ancho_m: maxX - minX, alto_plano_m: maxY - minY, recortado, descartadas: m.length - unicos.length };
+}
+
+/** Arco o círculo del DXF → forma CAD del plano (puntos en píxeles). */
+export function formaCadDeDxf(f, factor, px, py, uid) {
+  const P = (x, y) => ({ x: px(x * factor), y: py(y * factor) });
+  const rad = (g) => (g * Math.PI) / 180;
+  let forma, points;
+  if (f.tipo === 'circulo') { forma = 'circulo'; points = [P(f.cx, f.cy), P(f.cx + f.r, f.cy)]; }
+  else {
+    let a1 = f.a1; if (a1 <= f.a0) a1 += 360;
+    const am = (f.a0 + a1) / 2;
+    forma = 'arco';
+    points = [P(f.cx + f.r * Math.cos(rad(f.a0)), f.cy + f.r * Math.sin(rad(f.a0))), P(f.cx + f.r * Math.cos(rad(am)), f.cy + f.r * Math.sin(rad(am))), P(f.cx + f.r * Math.cos(rad(a1)), f.cy + f.r * Math.sin(rad(a1)))];
+  }
+  return {
+    id: uid(), type: 'cad', cat: 'estructura', label: forma === 'arco' ? 'Arco' : 'Círculo', glyph: '', color: '#7C3AED',
+    datos: { forma, points, capa_cad: f.capa }, x: points[0].x, y: points[0].y, w_m: 0.2, h_m: 0.2, qty: 1, origen: 'cad',
+  };
 }
 
 const MATERIAL_POR_CAPA = { LADRILLO: 'ladrillo', BLOQUE: 'bloque_hormigon', HORMIGON: 'hormigon', CEMENTO: 'cemento', YESO: 'yeso', PLADUR: 'pladur', PANEL: 'panel_sandwich', MADERA: 'madera', CRISTAL: 'cristal', OTRO: 'otro' };
