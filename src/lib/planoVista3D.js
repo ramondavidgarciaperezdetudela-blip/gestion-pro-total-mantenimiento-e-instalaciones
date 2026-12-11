@@ -55,6 +55,11 @@ export function alturaDe(el) {
     case 'uvt': return 1.5;
     case 'evaporador': return 0.6;
     case 'cuadro_electrico': return 1.8;
+    case 'panel_solar': return 0.9;
+    case 'inversor_solar': return 0.55;
+    case 'bateria_solar': return 0.9;
+    case 'cuadro_solar': return 0.5;
+    case 'contador_bidireccional': return 0.35;
     case 'vitrina':
     case 'mural':
     case 'botellero': return 0.9;
@@ -379,6 +384,7 @@ const TIPOS_REJILLA = new Set([
 export function claseDe(type) {
   if (TIPOS_CONDENSADORA.has(type)) return 'condensadora';
   if (TIPOS_REJILLA.has(type)) return 'rejilla';
+  if (type === 'panel_solar') return 'panel';
   switch (type) {
     case 'evaporador': return 'evaporador';
     case 'camara_frigorifica': return 'camara';
@@ -410,6 +416,7 @@ export function pintura(type, clase, catColor) {
   if (clase === 'camara') return '#f8fafc';
   if (clase === 'central') return '#2563eb';
   if (clase === 'cuadro') return '#9ca3af';
+  if (clase === 'panel') return '#1e3a8a';
   if (clase === 'vitrina') return '#94a3b8';
   if (clase === 'arcon') return '#f1f5f9';
   if (type === 'pilar') return '#a8a29e';

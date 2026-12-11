@@ -122,6 +122,26 @@ function modeloEquipo(el, clase, ancho, fondo, alto, catColor) {
       g.add(cilindro(0.14, 0.14, alto * 0.45, '#475569', ancho * 0.3, alto * 0.22, fondo * 0.15, { metal: 0.5 }));
       break;
     }
+    case 'panel': {
+      // Panel fotovoltaico inclinado hacia el sur (+Z) sobre su estructura; la inclinación sale de la ficha.
+      const inc = Math.min(60, Math.max(0, Number(el.datos?.inclinacion_grados) || 30)) * Math.PI / 180;
+      const marco = new THREE.Group();
+      marco.add(caja(ancho, 0.04, fondo, '#cbd5e1', 0, 0, 0, { metal: 0.5 }));
+      marco.add(caja(ancho * 0.96, 0.012, fondo * 0.96, '#1e3a8a', 0, 0.026, 0, { metal: 0.6, rugoso: 0.25 }));
+      for (let i = 1; i < 6; i++) marco.add(caja(0.006, 0.004, fondo * 0.96, '#93c5fd', -ancho * 0.48 + (ancho * 0.96 * i) / 6, 0.034, 0));
+      for (let j = 1; j < 10; j++) marco.add(caja(ancho * 0.96, 0.004, 0.005, '#93c5fd', 0, 0.034, -fondo * 0.48 + (fondo * 0.96 * j) / 10));
+      marco.rotation.x = inc;
+      const mitad = Math.sin(inc) * fondo / 2;
+      const alz = mitad + 0.3;
+      marco.position.y = alz;
+      g.add(marco);
+      const zf = (fondo / 2) * Math.cos(inc);
+      for (const sx of [-1, 1]) {
+        C(0.04, alz - mitad, 0.04, '#64748b', sx * ancho * 0.38, (alz - mitad) / 2, zf);          // pata delantera (baja)
+        C(0.04, alz + mitad, 0.04, '#64748b', sx * ancho * 0.38, (alz + mitad) / 2, -zf);         // pata trasera (alta)
+      }
+      break;
+    }
     case 'cuadro': {
       const cu = C(ancho, alto, fondo, '#9ca3af', 0, alto / 2, 0, { metal: 0.3 }); conAristas(cu);
       C(ancho * 0.88, alto * 0.9, 0.012, '#d1d5db', 0, alto / 2, fondo / 2 + 0.004);
