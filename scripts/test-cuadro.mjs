@@ -57,4 +57,16 @@ assert.throws(() => Q.normalizarCuadro('nada'), /válido/); n++;
 const res = await Q.dibujarCuadroIA({ invocar: async (a) => { ok(a.prompt.includes('magneto_dif') && a.response_json_schema, 'prompt con catálogo'); return { filas: [{ modulos: [{ tipo: 'general' }] }] }; }, notas: 'vivienda' });
 ok(res.filas[0].modulos[0].tipo === 'general', 'IA: cuadro creado');
 await assert.rejects(() => Q.dibujarCuadroIA({ invocar: async () => ({}) }), /Escribe/); n++;
+// 3D
+const E = await import('../src/lib/cuadro3D.js');
+const e3 = E.construirEscenaCuadro(q);
+const sz = e3.caja.getSize(new (e3.caja.min.constructor)());
+ok(e3.modulos === todos.length && e3.cables > 20, '3D: un bloque por módulo y cables');
+ok(sz.x > 0.3 && sz.x < 0.8 && sz.y > 0.05 && sz.y < 1, `3D: tamaño real del cuadro (${sz.x.toFixed(2)} × ${sz.y.toFixed(2)} m)`);
+const s3 = E.construirEscenaSolar({ cadenas: [{ paneles: 10, wp: 450 }, { paneles: 8, wp: 450 }], inversorKw: 5, bateria: true });
+ok(s3.paneles === 18 && Math.abs(s3.kwp - 8.1) < 1e-6, '3D solar: 18 paneles, 8,1 kWp');
+let ysPan = [];
+s3.grupo.children.forEach((c) => { if (c.children?.length >= 7) ysPan.push(c.position.y); });
+ok(ysPan.length === 18 && ysPan.every((y) => Number.isFinite(y) && y > 3 && y < 8), '3D solar: placas sobre el tejado');
+ok([s3.caja.min.x, s3.caja.max.y, s3.centro.z].every(Number.isFinite), '3D solar: caja finita');
 console.log(`test:cuadro OK (${n} comprobaciones)`);
