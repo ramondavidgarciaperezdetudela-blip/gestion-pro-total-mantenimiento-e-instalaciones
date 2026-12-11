@@ -1,4 +1,5 @@
 import { uploadImage } from './uploadImage';
+import { mejorarFotoSiProcede } from './mejorarFoto';
 import { compressImageToDataURL, limiteFotoSegunCantidad } from './compressImage';
 
 /**
@@ -27,7 +28,9 @@ export async function uploadPhotosSequential(files, { onPhoto, onProgress, fotos
   const failed = [];
   const total = files.length;
   for (let i = 0; i < files.length; i++) {
-    const file = files[i];
+    const original = files[i];
+    // Mejora automática (luz, color, enfoque, ruido) sin internet; si falla se usa la original.
+    const file = await mejorarFotoSiProcede(original);
     if (onProgress) onProgress(i + 1, total);
     // Cuantas más fotos acumule la ficha, más se aprieta cada una: con un tope
     // fijo, una ficha de 30 fotos volvía a superar el tamaño admitido.
@@ -43,7 +46,7 @@ export async function uploadPhotosSequential(files, { onPhoto, onProgress, fotos
       await onPhoto?.(url, file);
     } catch {
       // Error irrecuperable para esta foto (formato no compatible...).
-      failed.push(file);
+      failed.push(original);
     }
   }
   return { failed };
