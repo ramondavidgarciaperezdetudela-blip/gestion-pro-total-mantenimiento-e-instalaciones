@@ -349,10 +349,14 @@ export async function exportarPdf(htmlOriginal, nombre = 'documento') {
   const html = conColores(htmlOriginal);
   try {
     if (hayPuenteImpresion() && window.gptImpresion?.guardarPdf) {
-      return await window.gptImpresion.guardarPdf({ html, nombre });
+      const r = await window.gptImpresion.guardarPdf({ html, nombre });
+      if (r && (r.ok || r.cancelado)) return r;
+      // Si guardar directo falla, no dejamos al usuario tirado: se abre el
+      // diálogo de impresión normal, desde el que también se puede "Guardar como PDF".
+      console.warn('guardarPdf falló, uso el diálogo de impresión:', r && r.error);
     }
   } catch (e) {
-    return { ok: false, error: String(e?.message || e) };
+    console.warn('guardarPdf lanzó error, uso el diálogo de impresión:', e);
   }
   const ok = await printDocument(htmlOriginal, nombre);
   return { ok, viaImpresion: true };
