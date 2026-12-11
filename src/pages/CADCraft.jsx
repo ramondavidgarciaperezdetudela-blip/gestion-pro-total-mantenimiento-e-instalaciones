@@ -2,8 +2,11 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import NavBar from '@/components/NavBar';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Loader2, PenTool, RefreshCw, Maximize2, X, FolderOpen, Share2, Trash2 } from 'lucide-react';
+import { Loader2, PenTool, RefreshCw, Maximize2, X, FolderOpen, Share2, Trash2, Wand2, Box } from 'lucide-react';
 import { guardarPlano, compartirPlano, listarPlanos, borrarPlano } from '@/lib/planosCadcraft';
+import DialogoBocetoIA from '@/components/plano_frigorifico/DialogoBocetoIA';
+import DialogoImportarCAD from '@/components/plano_frigorifico/DialogoImportarCAD';
+import Vista3DSegura from '@/components/plano_frigorifico/Vista3DSegura';
 
 // CADCraft (CAD libre) para cualquier tipo de plano, sin depender del plano frigorífico.
 // Escritorio: programa completo instalado. Móvil y tableta (APK/web): versión web incluida.
@@ -23,6 +26,9 @@ export default function CADCraft() {
   const marco = useRef(null);
   const pendiente = useRef(null);
   const selector = useRef(null);
+  const [boceto, setBoceto] = useState(false);
+  const [importar3d, setImportar3d] = useState(false);
+  const [vista3d, setVista3d] = useState(null);
 
   const refrescarPlanos = useCallback(() => { listarPlanos().then(setPlanos); }, []);
   useEffect(() => { refrescarPlanos(); }, [refrescarPlanos]);
@@ -72,6 +78,18 @@ export default function CADCraft() {
     e.target.value = '';
     if (f) abrirPlano(f.name, await f.arrayBuffer());
   };
+  // El plano que ha dibujado la IA desde el boceto se abre en CADCraft: en el ordenador, en su ventana; en móvil y tableta, en la versión web.
+  const abrirResultadoIA = async (dxf, nombre) => {
+    setBoceto(false);
+    if (escritorio && puente?.abrirLibre) {
+      const r = await puente.abrirLibre({ dxf, nombre });
+      if (!r?.ok) toast.error(r?.error || 'No se pudo abrir CADCraft');
+      else toast.success('Plano abierto en CADCraft', { description: 'Lo ha dibujado la IA desde tu boceto. Corrígelo y guárdalo como siempre.' });
+      return;
+    }
+    if (!webOk) { toast.error('CADCraft web no está incluido en esta compilación', { description: 'Descarga el DXF y ábrelo donde prefieras.' }); return; }
+    abrirPlano(`${nombre}.dxf`, new TextEncoder().encode(dxf).buffer);
+  };
   const cerrarWeb = () => {
     if (sinGuardar && !window.confirm('Hay cambios sin guardar en el plano. ¿Cerrar CADCraft igualmente?')) return;
     setSinGuardar(false);
@@ -105,9 +123,13 @@ export default function CADCraft() {
       <div className="fixed inset-0 z-50 bg-[#22282f] flex flex-col">
         <div className="flex items-center justify-between px-3 py-2 bg-slate-900 text-white text-sm">
           <span className="flex items-center gap-2"><PenTool className="w-4 h-4" /> CADCraft</span>
-          <Button size="sm" variant="secondary" onClick={cerrarWeb}><X className="w-4 h-4 mr-1" />Cerrar</Button>
+          <span className="flex items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setBoceto(true)} data-prueba="cad-boceto-visor"><Wand2 className="w-4 h-4 mr-1" />Boceto → plano (IA)</Button>
+            <Button size="sm" variant="secondary" onClick={cerrarWeb}><X className="w-4 h-4 mr-1" />Cerrar</Button>
+          </span>
         </div>
         <iframe ref={marco} title="CADCraft" src={RUTA_IFRAME} className="flex-1 w-full border-0 touch-none" allow="fullscreen; clipboard-read; clipboard-write" />
+        <DialogoBocetoIA abierto={boceto} onCerrar={() => setBoceto(false)} onAbrirCad={abrirResultadoIA} />
       </div>
     );
   }
@@ -120,6 +142,12 @@ export default function CADCraft() {
           CADCraft es un programa de dibujo CAD libre y gratuito. Úsalo para cualquier tipo de plano: arquitectura, instalaciones eléctricas, solar, frigoríficos…
           No necesitas abrir antes un plano frigorífico.
         </p>
+        <div className="rounded-xl border border-violet-300 bg-white p-4 space-y-3" data-prueba="cad-ia">
+          <h2 className="font-semibold">Dibujar con IA desde un boceto</h2>
+          <p className="text-xs text-slate-600">Haz una foto a tu boceto o descríbelo: la IA dibuja el plano (planos, placas solares, electricidad, clima y refrigeración) y lo abre aquí en CADCraft, o lo ves en 3D para enseñárselo al cliente.</p>
+          <Button onClick={() => setBoceto(true)} className="w-full" data-prueba="cad-boceto"><Wand2 className="w-4 h-4 mr-2" />Boceto → plano con IA</Button>
+          <Button variant="outline" onClick={() => setImportar3d(true)} className="w-full" data-prueba="cad-ver3d"><Box className="w-4 h-4 mr-2" />Ver un plano DXF o DWG en 3D</Button>
+        </div>
         {escritorio && (
           <div className="rounded-xl border bg-white p-4 space-y-3">
             <h2 className="font-semibold">En este ordenador</h2>
@@ -163,6 +191,17 @@ export default function CADCraft() {
           </div>
         )}
       </div>
+      <DialogoBocetoIA abierto={boceto} onCerrar={() => setBoceto(false)} onAbrirCad={abrirResultadoIA} />
+      <DialogoImportarCAD open={importar3d} escala={50} onClose={() => setImportar3d(false)}
+        onImportar={({ paredes, elementos = [], formas = [] }) => { setImportar3d(false); setVista3d({ walls: paredes, elements: [...elementos, ...formas] }); }} />
+      {vista3d && (
+        <div className="fixed inset-0 z-[10003] flex items-center justify-center bg-black/60 p-3" onClick={() => setVista3d(null)}>
+          <div className="max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white p-3" onClick={(e) => e.stopPropagation()} data-prueba="cad-vista3d">
+            <div className="mb-2 flex items-center justify-between"><b className="text-sm">Plano en 3D</b><Button size="sm" variant="outline" onClick={() => setVista3d(null)}><X className="w-4 h-4 mr-1" />Cerrar</Button></div>
+            <Vista3DSegura walls={vista3d.walls} elements={vista3d.elements} connections={[]} scale={50} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

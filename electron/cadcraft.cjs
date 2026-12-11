@@ -62,8 +62,16 @@ function instalarSoporte(configDir) {
 }
 
 /** Abre CADCraft solo (para cualquier otro tipo de plano), sin ligarlo al plano frigorífico. */
-async function abrirLibre({ fichero } = {}) {
+async function abrirLibre({ fichero, dxf, nombre } = {}) {
   try {
+    // Un plano en texto DXF (por ejemplo el que dibuja la IA desde un boceto): se deja en Documentos y se abre.
+    if (!fichero && typeof dxf === 'string' && dxf.length) {
+      const dir = path.join(app.getPath('documents'), 'Gestion Pro Total', 'Planos CADCraft');
+      fs.mkdirSync(dir, { recursive: true });
+      const base = String(nombre || 'plano').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').trim().slice(0, 80) || 'plano';
+      fichero = path.join(dir, `${base}-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.dxf`);
+      fs.writeFileSync(fichero, dxf, 'utf8');
+    }
     const act = await actualizarSiHaceFalta();
     const exe = ejecutable();
     if (!exe) return { ok: false, error: 'CADCraft no está instalado con esta versión del programa.' };

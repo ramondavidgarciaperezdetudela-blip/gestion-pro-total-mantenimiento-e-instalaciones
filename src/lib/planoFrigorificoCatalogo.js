@@ -26,6 +26,7 @@ export const CATEGORIAS = [
   { id: 'clima', label: 'Climatización', color: '#F59E0B', capa: 'frio' },
   { id: 'ventilacion', label: 'Ventilación / Conductos', color: '#10b981', capa: 'ventilacion' },
   { id: 'electrico', label: 'Electricidad / Aparamenta', color: '#EAB308', capa: 'electrico' },
+  { id: 'solar', label: 'Placas solares', color: '#2563EB', capa: 'electrico' },
   { id: 'seguridad', label: 'Seguridad', color: '#EF4444', capa: 'seguridad' },
   { id: 'estructura', label: 'Estructura', color: '#A855F7', capa: 'estructura' },
   // Apartado aparte para los iconos que el usuario genere con IA: así puede
@@ -249,6 +250,22 @@ export const ELEMENTOS = [
   { id: 'luz_emergencia', cat: 'seguridad', label: 'Luz de emergencia', w_m: 0.3, h_m: 0.15, glyph: 'LE', precio: 45, campos: [] },
   { id: 'senalizacion', cat: 'seguridad', label: 'Señalización', w_m: 0.2, h_m: 0.2, glyph: 'SE', precio: 18,
     campos: [{ id: 'texto_senal', etiqueta: 'Qué señaliza', tipo: 'texto' }] },
+
+  /* ── Placas solares (fotovoltaica) ── */
+  { id: 'panel_solar', cat: 'solar', label: 'Panel solar', w_m: 1.13, h_m: 1.72, glyph: 'PV', precio: 120,
+    campos: [{ id: 'potencia_wp', etiqueta: 'Potencia (Wp)', tipo: 'numero', porDefecto: 450 },
+      { id: 'modelo_panel', etiqueta: 'Modelo', tipo: 'texto' },
+      { id: 'inclinacion_grados', etiqueta: 'Inclinación (°)', tipo: 'numero', porDefecto: 30 },
+      { id: 'orientacion', etiqueta: 'Orientación', tipo: 'opcion', opciones: ['Sur', 'Sureste', 'Suroeste', 'Este', 'Oeste', 'Este-Oeste'], porDefecto: 'Sur' }],
+    nota: 'Se dibuja visto desde arriba. En 3D se ve inclinado sobre su estructura.' },
+  { id: 'inversor_solar', cat: 'solar', label: 'Inversor solar', w_m: 0.5, h_m: 0.3, glyph: 'INV', precio: 1400,
+    campos: [{ id: 'potencia_kw', etiqueta: 'Potencia (kW)', tipo: 'numero' },
+      { id: 'fases', etiqueta: 'Fases', tipo: 'opcion', opciones: ['Monofásico', 'Trifásico'], porDefecto: 'Monofásico' }, campoTension] },
+  { id: 'bateria_solar', cat: 'solar', label: 'Batería de acumulación', w_m: 0.6, h_m: 0.25, glyph: 'BAT', precio: 3200,
+    campos: [{ id: 'capacidad_kwh', etiqueta: 'Capacidad (kWh)', tipo: 'numero' }, campoTension] },
+  { id: 'cuadro_solar', cat: 'solar', label: 'Cuadro de protecciones CC/CA', w_m: 0.4, h_m: 0.25, glyph: 'CPV', precio: 380,
+    campos: [campoTension, campoIntensidad] },
+  { id: 'contador_bidireccional', cat: 'solar', label: 'Contador bidireccional', w_m: 0.25, h_m: 0.2, glyph: 'CB', precio: 160, campos: [] },
 
   /* ── Estructura ── */
   { id: 'pilar', cat: 'estructura', label: 'Pilar', w_m: 0.4, h_m: 0.4, glyph: 'PI', precio: 0,

@@ -26,6 +26,7 @@ import { editarSeleccion, seleccionDe } from '@/lib/planoCadEdicion';
 import { cotasAutomaticas, cotasAuto } from '@/lib/planoCad';
 import { exportarDXFModelo } from '@/lib/planoCadDxf';
 import DialogoImportarCAD from '@/components/plano_frigorifico/DialogoImportarCAD';
+import DialogoBocetoIA from '@/components/plano_frigorifico/DialogoBocetoIA';
 import DialogoCamara from '@/components/plano_frigorifico/DialogoCamara';
 import GestorCatalogoPlano from '@/components/plano_frigorifico/GestorCatalogoPlano';
 import GestorIconosPlano from '@/components/plano_frigorifico/GestorIconosPlano';
@@ -136,6 +137,7 @@ export default function PlanoFrigorifico() {
   // medidas, el rectángulo se redibuja solo.
   const [dialogoSala, setDialogoSala] = useState(null);
   const [dialogoCAD, setDialogoCAD] = useState(false);
+  const [dialogoBoceto, setDialogoBoceto] = useState(false);
   // Diálogo para dibujar o editar una cámara frigorífica: pide medidas, tipo
   // (positiva/negativa), suelo sanitario y espesor del panel. La cámara se
   // dibuja distinta a una pared, como un recinto panelado de doble línea.
@@ -824,7 +826,7 @@ export default function PlanoFrigorifico() {
     setCadcraftAbierto(true);
     toast.info('CADCraft abierto', { description: 'Dibuja, pulsa Ctrl+S para guardar y cierra CADCraft: los cambios vuelven aquí.' });
     try {
-      const exp = construirDXFCadcraft({ walls: plan.walls, elements: plan.elements, scale: plan.scale || 50 });
+      const exp = construirDXFCadcraft({ walls: plan.walls, elements: plan.elements, connections: plan.connections, scale: plan.scale || 50 });
       const r = await window.gptCadcraft.abrir({ nombre: plan.name || 'plano', dxf: exp.texto });
       if (!r?.ok) { toast.error(r?.error || 'No se pudo abrir CADCraft'); return; }
       if (!r.cambiado) { toast.message('CADCraft cerrado sin guardar: el plano no ha cambiado.'); return; }
@@ -990,6 +992,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
         </button>
       )}
       <button type="button" onClick={() => setMaterialesDialog(true)} data-prueba="abrir-materiales" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><Table2 className="w-3.5 h-3.5" /> Hoja de materiales</button>
+      <button type="button" onClick={() => setDialogoBoceto(true)} data-testid="boceto-ia" className="flex items-center gap-1.5 rounded-md border border-violet-500 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-500/10"><Wand2 className="w-3.5 h-3.5" /> Dibujar desde boceto (IA)</button>
       <button type="button" onClick={() => setDialogoCAD(true)} data-testid="importar-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><FileUp className="w-3.5 h-3.5" /> Importar AutoCAD (DWG o DXF)</button>
       <div className="flex items-center gap-1.5 text-xs">
         <Grid3x3 className="w-3.5 h-3.5 text-muted-foreground" />
@@ -1515,6 +1518,8 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
       {/* Diálogo para dibujar o editar una sala (habitáculo cuadrado o
           rectangular). Pide ancho y largo en metros; al confirmar dibuja las
           cuatro paredes, y al editar, las redibuja con las medidas nuevas. */}
+      <DialogoBocetoIA abierto={dialogoBoceto} plan={plan} onCerrar={() => setDialogoBoceto(false)}
+        onAplicar={(out) => handleChange({ walls: out.walls, elements: out.elements, connections: out.connections })} />
       <DialogoImportarCAD open={dialogoCAD} escala={plan.scale || 50} onImportar={importarCAD} onClose={() => setDialogoCAD(false)} />
 
       <DialogoSala

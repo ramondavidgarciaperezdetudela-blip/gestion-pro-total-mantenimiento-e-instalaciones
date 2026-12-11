@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { ELEMENTOS, CATEGORIAS } from '../src/lib/planoFrigorificoCatalogo.js';
 
-const ACI = { refrigeracion: 4, clima: 30, ventilacion: 3, electrico: 2, seguridad: 1, estructura: 6, ia: 5 };
+const ACI = { refrigeracion: 4, clima: 30, ventilacion: 3, electrico: 2, solar: 5, seguridad: 1, estructura: 6, ia: 5 };
 const num = (n) => Number(n).toFixed(4);
 const sin = (s) => String(s).replace(/"/g, "'");
 const nombreLisp = (id) => 'EQ-' + id.toUpperCase().replace(/[^A-Z0-9]/g, '_');
@@ -49,6 +49,28 @@ l += `(defun gpt-colocar (id / d p g)
       (progn
         (entmake (list (cons 0 "INSERT") (cons 8 (cadddr d)) (cons 2 id) (list 10 (car p) (cadr p) 0.0) (cons 41 1.0) (cons 42 1.0) (cons 43 1.0) (cons 50 *gpt-giro*)))
         (princ "\\nColocado."))))
+  (princ))
+
+`;
+l += `;; PLACAS: campo solar de filas × columnas desde su esquina superior izquierda (panel de 1,13 × 1,72 m, 450 Wp).
+(defun c:PLACAS (/ p f c w h sep i j)
+  (gpt-capas)
+  (gpt-def-bloque "EQ-PANEL_SOLAR" 1.13 1.72 nil)
+  (setq p (getpoint "\\nEsquina superior izquierda del campo solar: "))
+  (if p
+    (progn
+      (setq f (getint "\\nFilas <2>: ")) (if (not f) (setq f 2))
+      (setq c (getint "\\nColumnas <6>: ")) (if (not c) (setq c 6))
+      (setq w 1.13 h 1.72 sep 0.03 i 0)
+      (repeat f
+        (setq j 0)
+        (repeat c
+          (entmake (list (cons 0 "INSERT") (cons 8 "EQUIPO-SOLAR") (cons 2 "EQ-PANEL_SOLAR")
+                         (list 10 (+ (car p) (* j (+ w sep)) (/ w 2.0)) (- (cadr p) (* i (+ h sep)) (/ h 2.0)) 0.0)
+                         (cons 41 1.0) (cons 42 1.0) (cons 43 1.0) (cons 50 0.0)))
+          (setq j (1+ j)))
+        (setq i (1+ i)))
+      (princ (strcat "\\n" (itoa (* f c)) " paneles colocados (" (rtos (* f c 0.45) 2 2) " kWp con 450 W)."))))
   (princ))
 
 `;

@@ -138,6 +138,25 @@ export function jsonDeRespuesta(texto) {
 }
 
 /** El texto que se le manda al modelo, con el formato pedido si lo hay. */
+/**
+ * Imágenes de la petición (bocetos, fotos de planos) como «data:image/...;base64,...».
+ * Acepta `imagenes` o `file_urls`; solo se usan las que ya son datos en línea.
+ */
+export function imagenesDe(peticion) {
+  const lista = [...(peticion?.imagenes || []), ...(peticion?.file_urls || [])];
+  return lista.filter((u) => typeof u === 'string' && /^data:image\/[a-z+.-]+;base64,/i.test(u));
+}
+const partesDataUrl = (u) => { const m = /^data:(image\/[a-z+.-]+);base64,(.*)$/is.exec(u); return { tipo: m[1], datos: m[2] }; };
+
+/** Contenido del mensaje de usuario con imágenes, en el formato de cada proveedor. */
+export function contenidoConImagenes(texto, imagenes, formato) {
+  if (!imagenes?.length) return texto;
+  if (formato === 'anthropic') {
+    return [...imagenes.map((u) => { const { tipo, datos } = partesDataUrl(u); return { type: 'image', source: { type: 'base64', media_type: tipo, data: datos } }; }), { type: 'text', text: texto }];
+  }
+  return [...imagenes.map((u) => ({ type: 'image_url', image_url: { url: u } })), { type: 'text', text: texto }];
+}
+
 export function prepararPeticion({ prompt, response_json_schema }) {
   if (!response_json_schema) return { texto: String(prompt ?? ''), pideJson: false };
   return {
@@ -248,14 +267,16 @@ export function motivoHttp(estado, texto, url = '') {
 }
 
 /** Consulta a Ollama, en el propio ordenador. */
-export async function llamarOllama({ prompt, response_json_schema }, cfg = ajustesIA()) {
+export async function llamarOllama(peticion, cfg = ajustesIA()) {
+  const { prompt, response_json_schema } = peticion;
+  const imagenes = imagenesDe(peticion);
   const { texto, pideJson } = prepararPeticion({ prompt, response_json_schema });
   const cuerpo = await pedir(`${cfg.ollama_url.replace(/\/$/, '')}/api/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: cfg.ollama_modelo,
-      messages: [{ role: 'user', content: texto }],
+      messages: [{ role: 'user', content: texto, ...(imagenes.length ? { images: imagenes.map((u) => partesDataUrl(u).datos) } : {}) }],
       stream: false,
       ...(pideJson ? { format: 'json' } : {}),
     }),
@@ -321,7 +342,9 @@ export function esModeloRetirado(err) {
 }
 
 /** Una sola llamada, con el modelo que se le diga. */
-async function unaLlamadaOpenRouter({ prompt, response_json_schema }, cfg, modelo) {
+async function unaLlamadaOpenRouter(peticion, cfg, modelo) {
+  const { prompt, response_json_schema } = peticion;
+  const imagenes = imagenesDe(peticion);
   const { texto, pideJson } = prepararPeticion({ prompt, response_json_schema });
   const cuerpo = await pedir('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
@@ -331,7 +354,7 @@ async function unaLlamadaOpenRouter({ prompt, response_json_schema }, cfg, model
     },
     body: JSON.stringify({
       model: modelo,
-      messages: [{ role: 'user', content: texto }],
+      messages: [{ role: 'user', content: contenidoConImagenes(texto, imagenes, 'openai') }],
       ...(pideJson ? { response_format: { type: 'json_object' } } : {}),
     }),
   });
@@ -675,16 +698,18 @@ export const fallaPorRedOSaldo = (e) => /No se pudo conectar|saldo|demasiadas co
  * Consulta a Claude con la clave de la empresa. Si no hay internet o el saldo
  * se ha acabado, repite en Ollama (si está a mano) para no dejar el trabajo parado.
  */
-export async function llamarAnthropic({ prompt, response_json_schema }, cfg = ajustesIA(), deps = {}) {
+export async function llamarAnthropic(peticion, cfg = ajustesIA(), deps = {}) {
+  const { prompt, response_json_schema } = peticion;
   const claude = deps.llamarClaude || llamarClaude;
   const local = deps.llamarOllama || llamarOllama;
+  const imagenes = imagenesDe(peticion);
   const { texto, pideJson } = prepararPeticion({ prompt, response_json_schema });
   try {
-    const salida = await claude({ messages: [{ role: 'user', content: texto }], maxTokens: 8000 }, deps.ajustes || ajustesClaude());
+    const salida = await claude({ messages: [{ role: 'user', content: contenidoConImagenes(texto, imagenes, 'anthropic') }], maxTokens: peticion.maxTokens || 8000 }, deps.ajustes || ajustesClaude());
     return pideJson ? (jsonDeRespuesta(salida) ?? salida) : salida;
   } catch (e) {
     if (!fallaPorRedOSaldo(e)) throw e;
-    try { return await local({ prompt, response_json_schema }, cfg); } catch { throw e; }
+    try { return await local(peticion, cfg); } catch { throw e; }
   }
 }
 
