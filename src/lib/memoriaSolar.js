@@ -3,6 +3,7 @@ import { svgCuadro, svgEsquemaSolar, rumbo } from './cuadroElectrico.js';
 import { revisarNormativa, dimensionadoSolar } from './normativa.js';
 import { evaluarInstante, sombrasSuelo, normalizarSim, fechaDeDia, fmtHora, MESES } from './solarSim.js';
 import { svgPlano } from './solarPlano.js';
+import { svgUnifilar } from './unifilar.js';
 
 const esc = (t) => String(t ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 const f0 = (x) => Math.round(x).toLocaleString('es-ES');
@@ -35,8 +36,9 @@ export function memoriaHtml(cuadro) {
     h += `<h2>6. Producción mensual</h2><table><tr><th>Mes</th>${MESES.map((m) => `<th>${m}</th>`).join('')}<th>Año</th></tr><tr><td>Con sombras (kWh)</td>${an.meses.map((m) => `<td>${f0(m.kwh)}</td>`).join('')}<td><b>${f0(an.kwh)}</b></td></tr><tr><td>Sin sombras (kWh)</td>${an.meses.map((m) => `<td>${f0(m.kwhSinSombras)}</td>`).join('')}<td>${f0(an.kwhSinSombras)}</td></tr></table>`;
     h += `<table style="margin-top:8px;width:60%">${an.desglose.map((x) => `<tr><td>${esc(x.t)}</td><td style="text-align:right">${f0(x.kwh)} kWh</td></tr>`).join('')}</table>`;
   }
-  h += `<div class="salto"></div><h2>${solar ? '7' : '2'}. Cuadro eléctrico</h2>${svgCuadro(cuadro)}`;
-  h += `<div class="salto"></div><h2>${solar ? '8' : '3'}. Revisión de normativa</h2><table><tr><th></th><th>Punto</th><th>Norma</th><th>Detalle</th></tr>`;
+  h += `<div class="salto"></div><h2>${solar ? '7' : '2'}. Esquema unifilar</h2>${svgUnifilar(cuadro)}`;
+  h += `<div class="salto"></div><h2>${solar ? '8' : '3'}. Cuadro eléctrico</h2>${svgCuadro(cuadro)}`;
+  h += `<div class="salto"></div><h2>${solar ? '9' : '4'}. Revisión de normativa</h2><table><tr><th></th><th>Punto</th><th>Norma</th><th>Detalle</th></tr>`;
   for (const i of [...r.items].sort((a, b) => ({ error: 0, aviso: 1, ok: 2, info: 3 }[a.estado] - { error: 0, aviso: 1, ok: 2, info: 3 }[b.estado]))) h += `<tr><td class="e-${i.estado}">${SIMB[i.estado]}</td><td>${esc(i.titulo)}</td><td>${esc(i.ref)}</td><td>${esc(i.detalle)}</td></tr>`;
   return h + `</table><p class="peq">${esc(r.aviso)}</p></body></html>`;
 }

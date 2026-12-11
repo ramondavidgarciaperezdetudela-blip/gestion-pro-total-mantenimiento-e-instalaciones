@@ -15,6 +15,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.178.0]
+### Añadido
+- **Corrección automática según el reglamento**: en «Normativa», un botón ajusta calibres, secciones, diferenciales, interruptor general, protector de sobretensiones y, en solar, las cadenas de placas y el inversor; lista cada cambio y permite deshacerlo.
+- **Esquema unifilar completo** (pestaña «Unifilar») del cuadro eléctrico (acometida, CGP, LGA, contador, DI, general, SPD, diferenciales D1.., circuitos C1.. con sección, longitud y caída) y de la instalación solar (cadenas, protecciones DC, inversor, protecciones AC, contador, cálculos). Incluido en la memoria.
+- **Pantalla completa** para el editor (Esc para salir).
+### Cambiado
+- El cuadro ya no pone un diferencial en cada circuito: magnetotérmicos con un diferencial por grupo de hasta 5 circuitos (ITC-BT-25).
+- Circuitos nombrados C1, C2… y diferenciales D1, D2…
+- La sección se rellena sola y, al indicar la longitud, se calcula la caída de tensión y se sube la sección si hace falta.
+
 ## [1.177.0] — 2026-12-12
 
 ### Cambiado
