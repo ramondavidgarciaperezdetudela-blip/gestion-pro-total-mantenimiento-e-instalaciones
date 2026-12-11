@@ -92,7 +92,7 @@ export default function Vista3DPlanoFrigorifico({ walls = [], elements = [], con
     return () => c.removeEventListener('wheel', alRueda);
   }, []);
 
-  const hayAlgo = walls.length > 0 || elements.some((e) => e.type !== 'texto' && e.type !== 'cota' && e.type !== 'trazo');
+  const hayAlgo = walls.length > 0 || elements.some((e) => e.type !== 'texto' && e.type !== 'cota' && e.type !== 'trazo' && e.type !== 'cad');
 
   return (
     <div className="space-y-2">

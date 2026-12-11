@@ -161,7 +161,7 @@ function alturaMaxima({ walls = [], elements = [], scale = 50, alturaSuelo = ALT
   let h = 1;
   walls.forEach((w) => { h = Math.max(h, altoPared(w, alturaSuelo)); });
   elements.forEach((el) => {
-    if (el.type === 'texto' || el.type === 'cota' || el.type === 'trazo') return;
+    if (el.type === 'texto' || el.type === 'cota' || el.type === 'trazo' || el.type === 'cad') return;
     h = Math.max(h, cotaEquipo(el, walls, scale, alturaSuelo) + altoEquipo(el));
   });
   return h;
@@ -376,7 +376,7 @@ const TIPOS_REJILLA = new Set([
   'boca_impulsion', 'boca_retorno',
 ]);
 
-function claseDe(type) {
+export function claseDe(type) {
   if (TIPOS_CONDENSADORA.has(type)) return 'condensadora';
   if (TIPOS_REJILLA.has(type)) return 'rejilla';
   switch (type) {
@@ -404,7 +404,7 @@ function claseDe(type) {
 }
 
 // Colores de fábrica de cada tipo de equipo (el de la categoría se usa en la etiqueta).
-function pintura(type, clase, catColor) {
+export function pintura(type, clase, catColor) {
   if (clase === 'condensadora') return '#cbd5e1';
   if (clase === 'evaporador') return '#e2e8f0';
   if (clase === 'camara') return '#f8fafc';
@@ -778,7 +778,7 @@ export function dibujarVista3D(ctx, W, H, {
 
   // Equipos.
   elements
-    .filter((el) => el.type !== 'texto' && el.type !== 'cota' && el.type !== 'trazo')
+    .filter((el) => el.type !== 'texto' && el.type !== 'cota' && el.type !== 'trazo' && el.type !== 'cad')
     .filter((el) => !(esHueco(el) && estaEnPared(el, walls, scale)))
     .forEach((el) => {
       let w = (el.w_m || 0.5), h = (el.h_m || 0.5);

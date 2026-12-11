@@ -30,7 +30,7 @@ function componer(padre, ins) {
  */
 export function parsearDb(db) {
   const resumen = { circulos: 0, arcos: 0, textos: 0, bloques: 0, otros: 0 };
-  const capas = {}; const segmentos = [];
+  const capas = {}; const segmentos = []; const formas = [];
   const marca = (c, k) => { (capas[c] ||= { lineas: 0, otros: 0 })[k]++; };
   const seg = (c, a, b) => { if ([a.x, a.y, b.x, b.y].every(Number.isFinite) && (a.x !== b.x || a.y !== b.y)) { segmentos.push({ capa: c, x1: a.x, y1: a.y, x2: b.x, y2: b.y }); marca(c, 'lineas'); } };
   const cadena = (c, pts, cerrada, t) => { const q = pts.map((p) => transformar(p, t)); for (let i = 0; i + 1 < q.length; i++) seg(c, q[i], q[i + 1]); if (cerrada && q.length > 2) seg(c, q[q.length - 1], q[0]); };
@@ -50,15 +50,25 @@ export function parsearDb(db) {
         const b = bloques[String(e.name).toLowerCase()];
         if (prof < MAX_PROFUNDIDAD && b?.entities?.length && !/^\*/.test(b.name)) recorrer(b.entities, componer(t, e), prof + 1);
         else { resumen.bloques++; marca(c, 'otros'); }
-      } else if (e.type === 'CIRCLE') { resumen.circulos++; marca(c, 'otros'); }
-      else if (e.type === 'ARC') { resumen.arcos++; marca(c, 'otros'); }
+      } else if (e.type === 'CIRCLE') {
+        resumen.circulos++; marca(c, 'otros');
+        const o = e.center && transformar(e.center, t);
+        if (o && e.radius > 0) formas.push({ capa: c, tipo: 'circulo', cx: o.x, cy: o.y, r: e.radius * Math.abs(t.sx) });
+      } else if (e.type === 'ARC') {
+        resumen.arcos++; marca(c, 'otros');
+        const o = e.center && transformar(e.center, t);
+        const giro = (Math.atan2(t.sin, t.cos) * 180) / Math.PI;
+        if (o && e.radius > 0 && Number.isFinite(e.startAngle) && Number.isFinite(e.endAngle)) {
+          formas.push({ capa: c, tipo: 'arco', cx: o.x, cy: o.y, r: e.radius * Math.abs(t.sx), a0: (e.startAngle * 180) / Math.PI + giro, a1: (e.endAngle * 180) / Math.PI + giro });
+        }
+      }
       else if (e.type === 'TEXT' || e.type === 'MTEXT') { resumen.textos++; marca(c, 'otros'); }
       else if (!['VIEWPORT', 'VERTEX2D', 'VERTEX3D', 'SEQEND'].includes(e.type)) resumen.otros++;
     }
   };
   recorrer(base, IDENT, 0);
   const unidadDxf = UNIDAD_POR_CODIGO[db?.header?.INSUNITS] || null;
-  return { valido: true, unidadDxf, capas, segmentos, resumen };
+  return { valido: true, unidadDxf, capas, segmentos, formas, resumen };
 }
 
 /** Lee un .dwg (ArrayBuffer) en el navegador. Lanza si el archivo no se puede leer. */
