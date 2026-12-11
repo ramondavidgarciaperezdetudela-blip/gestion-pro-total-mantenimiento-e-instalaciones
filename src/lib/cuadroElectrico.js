@@ -61,10 +61,31 @@ const recorta = (t, n) => (String(t).length > n ? String(t).slice(0, Math.max(1,
 
 // ── Dibujo ──────────────────────────────────────────────────────────────────
 function tornillo(cx, cy) {
-  let s = `<circle cx="${cx}" cy="${cy}" r="13" fill="#cfd3d8" stroke="#222" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="8" fill="#e9ecef" stroke="#555" stroke-width="1"/>`;
-  for (let a = 0; a < 4; a++) { const r = a * Math.PI / 4; s += `<line x1="${(cx - 7 * Math.cos(r)).toFixed(1)}" y1="${(cy - 7 * Math.sin(r)).toFixed(1)}" x2="${(cx + 7 * Math.cos(r)).toFixed(1)}" y2="${(cy + 7 * Math.sin(r)).toFixed(1)}" stroke="#333" stroke-width="2"/>`; }
-  return s;
+  // Borne de caja con tornillo: aro de plástico oscuro, cuerpo metálico con degradado, ranura en cruz y brillo.
+  let t = `<circle cx="${cx}" cy="${cy + 1.5}" r="14" fill="#000" opacity="0.18"/>`;
+  t += `<circle cx="${cx}" cy="${cy}" r="13.5" fill="url(#gAro)" stroke="#1d1f22" stroke-width="1.5"/>`;
+  t += `<circle cx="${cx}" cy="${cy}" r="9.5" fill="url(#gMetal)" stroke="#5b6168" stroke-width="1"/>`;
+  for (let a = 0; a < 4; a++) { const r = a * Math.PI / 4; t += `<line x1="${(cx - 7 * Math.cos(r)).toFixed(1)}" y1="${(cy - 7 * Math.sin(r)).toFixed(1)}" x2="${(cx + 7 * Math.cos(r)).toFixed(1)}" y2="${(cy + 7 * Math.sin(r)).toFixed(1)}" stroke="#2a2d31" stroke-width="2.2" stroke-linecap="round"/>`; }
+  t += `<ellipse cx="${cx - 3}" cy="${cy - 4}" rx="4" ry="2.2" fill="#fff" opacity="0.55"/>`;
+  return t;
 }
+
+/** Degradados, brillos y sombras compartidos por todo el dibujo (le dan volumen: no son iconos planos). */
+const DEFS_REALISTAS = `<defs>
+<linearGradient id="gCuerpo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4e7ea"/><stop offset="0.12" stop-color="#fbfbfc"/><stop offset="0.88" stop-color="#f6f7f8"/><stop offset="1" stop-color="#d5d9dd"/></linearGradient>
+<linearGradient id="gCuerpoV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#9aa1a8" stop-opacity="0.35"/></linearGradient>
+<linearGradient id="gAsa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa8ff"/><stop offset="0.45" stop-color="#2f6fe0"/><stop offset="1" stop-color="#13409a"/></linearGradient>
+<linearGradient id="gAsaBase" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0f3a8f"/><stop offset="0.5" stop-color="#2b6ad9"/><stop offset="1" stop-color="#0f3a8f"/></linearGradient>
+<linearGradient id="gNaranja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb04f"/><stop offset="1" stop-color="#d9731a"/></linearGradient>
+<linearGradient id="gAmarillo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0ae00"/><stop offset="0.5" stop-color="#ffe14d"/><stop offset="1" stop-color="#d9a400"/></linearGradient>
+<linearGradient id="gNegro" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0b0c"/><stop offset="0.5" stop-color="#3c3f44"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient>
+<linearGradient id="gPantalla" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3036"/><stop offset="1" stop-color="#0c0e10"/></linearGradient>
+<linearGradient id="gCarril" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef1f3"/><stop offset="0.5" stop-color="#b4bbc2"/><stop offset="1" stop-color="#e3e7ea"/></linearGradient>
+<linearGradient id="gVerde" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4ec26a"/><stop offset="1" stop-color="#1f7a35"/></linearGradient>
+<radialGradient id="gMetal" cx="0.38" cy="0.35" r="0.8"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#c3c9cf"/><stop offset="1" stop-color="#7b838b"/></radialGradient>
+<radialGradient id="gAro" cx="0.5" cy="0.5" r="0.6"><stop offset="0.6" stop-color="#4a4f55"/><stop offset="1" stop-color="#17191c"/></radialGradient>
+<filter id="fSombra" x="-10%" y="-10%" width="125%" height="125%"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-color="#000" flood-opacity="0.35"/></filter>
+</defs>`;
 
 function numerosTerminales(ts) {
   const arriba = []; const abajo = [];
@@ -80,12 +101,15 @@ function svgModulo(m, x, y) {
   const dc = /_dc$/.test(m.tipo);
   let s = `<g data-modulo="${limpio(m.id)}" data-tipo="${m.tipo}">`;
   if (m.tipo === 'borna') {
-    s += `<rect x="${x}" y="${y}" width="${w}" height="${ALTO}" fill="#2f9e44" stroke="#1b5e20" stroke-width="2"/>`;
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) s += `<rect x="${x + 10 + j * ((w - 20) / 7)}" y="${y + 20 + i * 52}" width="${(w - 20) / 7 - 8}" height="40" fill="#1b6e2e"/>`;
+    s += `<g filter="url(#fSombra)"><rect x="${x}" y="${y}" width="${w}" height="${ALTO}" rx="4" fill="url(#gVerde)" stroke="#14532d" stroke-width="2"/></g>`;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 7; j++) s += `<rect x="${x + 10 + j * ((w - 20) / 7)}" y="${y + 20 + i * 52}" width="${(w - 20) / 7 - 8}" height="40" fill="#14602a" stroke="#0b3d1a"/>`;
     s += `<text x="${x + w / 2}" y="${y + ALTO / 2}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">${limpio(m.etiqueta || 'DISTRIBUCIÓN')} ${m.amp || ''}A</text></g>`;
     return s;
   }
-  s += `<rect x="${x}" y="${y}" width="${w}" height="${ALTO}" fill="#fff" stroke="#111" stroke-width="1.5"/>`;
+  s += `<g filter="url(#fSombra)"><rect x="${x}" y="${y}" width="${w}" height="${ALTO}" rx="3" fill="url(#gCuerpo)" stroke="#8d949b" stroke-width="1.2"/></g>`;
+  s += `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${ALTO - 2}" rx="3" fill="url(#gCuerpoV)"/>`;
+  s += `<line x1="${x + 2}" y1="${y + 58}" x2="${x + w - 2}" y2="${y + 58}" stroke="#aeb4ba" stroke-width="0.8"/><line x1="${x + 2}" y1="${y + ALTO - 62}" x2="${x + w - 2}" y2="${y + ALTO - 62}" stroke="#aeb4ba" stroke-width="0.8"/>`;
+  for (let i = 1; i < u; i++) s += `<line x1="${x + i * U}" y1="${y + 3}" x2="${x + i * U}" y2="${y + ALTO - 3}" stroke="#c4c9ce" stroke-width="0.8"/>`;
   // tornillos y numeración
   const { arriba, abajo } = numerosTerminales(ts);
   const cols = m.tipo === 'inversor' ? 4 : ts.length;
@@ -99,14 +123,14 @@ function svgModulo(m, x, y) {
   // etiqueta naranja del circuito
   const et = m.etiqueta || '';
   if (et) {
-    s += `<rect x="${x + 3}" y="${y + 56}" width="${w - 6}" height="15" fill="#f08a24"/>`;
+    s += `<rect x="${x + 3}" y="${y + 56}" width="${w - 6}" height="15" rx="2" fill="url(#gNaranja)" stroke="#b45f10" stroke-width="0.6"/>`;
     s += `<text x="${x + w / 2}" y="${y + 68}" text-anchor="middle" font-size="${w > 90 ? 11 : 9}" font-weight="700" fill="#fff">${limpio(recorta(et.toUpperCase(), Math.max(4, Math.floor(w / 8.2))))}</text>`;
   }
   if (m.tipo === 'rele_tension') {
-    s += `<rect x="${x + 6}" y="${y + 80}" width="${w - 12}" height="52" rx="4" fill="#1a1a1a"/><text x="${x + w / 2}" y="${y + 120}" text-anchor="middle" font-size="34" font-weight="700" fill="#ff2a2a" font-family="monospace">230</text>`;
+    s += `<rect x="${x + 6}" y="${y + 80}" width="${w - 12}" height="52" rx="4" fill="url(#gPantalla)" stroke="#000"/><rect x="${x + 9}" y="${y + 83}" width="${w - 18}" height="10" rx="3" fill="#fff" opacity="0.12"/><text x="${x + w / 2}" y="${y + 120}" text-anchor="middle" font-size="34" font-weight="700" fill="#ff2a2a" font-family="monospace">230</text>`;
     for (let i = 0; i < 3; i++) s += `<circle cx="${x + 24 + i * ((w - 48) / 2)}" cy="${y + 160}" r="11" fill="#222" stroke="#000"/>`;
   } else if (m.tipo === 'contador' || m.tipo === 'contador_bidi') {
-    s += `<rect x="${x + 8}" y="${y + 84}" width="${w - 16}" height="60" rx="4" fill="#2c3e50"/><text x="${x + w / 2}" y="${y + 123}" text-anchor="middle" font-size="22" fill="#9be7ff" font-family="monospace">kWh</text>`;
+    s += `<rect x="${x + 8}" y="${y + 84}" width="${w - 16}" height="60" rx="4" fill="url(#gPantalla)" stroke="#000"/><rect x="${x + 11}" y="${y + 87}" width="${w - 22}" height="9" rx="3" fill="#fff" opacity="0.14"/><text x="${x + w / 2}" y="${y + 123}" text-anchor="middle" font-size="22" fill="#9be7ff" font-family="monospace">kWh</text>`;
     s += `<text x="${x + w / 2}" y="${y + 170}" text-anchor="middle" font-size="12" fill="#111">${m.tipo === 'contador_bidi' ? 'BIDIRECCIONAL' : 'CONTADOR'}</text>`;
   } else if (m.tipo === 'reloj') {
     s += `<circle cx="${x + w / 2}" cy="${y + 120}" r="${Math.min(30, w / 2 - 6)}" fill="#f4f4f4" stroke="#111" stroke-width="2"/><line x1="${x + w / 2}" y1="${y + 120}" x2="${x + w / 2}" y2="${y + 98}" stroke="#111" stroke-width="2"/><line x1="${x + w / 2}" y1="${y + 120}" x2="${x + w / 2 + 14}" y2="${y + 126}" stroke="#111" stroke-width="2"/>`;
@@ -121,7 +145,7 @@ function svgModulo(m, x, y) {
     s += `<text x="${x + 6}" y="${y + 92}" font-size="${w > 70 ? 17 : 14}" font-weight="700" fill="#111">${limpio(rotulo)}</text>`;
     s += `<text x="${x + 6}" y="${y + 108}" font-size="9" fill="#444">${limpio(dc ? `DC ${m.tension || 1000}V` : '230/400V~ 50Hz')}</text>`;
     if (esRcd) {
-      s += `<circle cx="${x + w - 20}" cy="${y + 84}" r="10" fill="#f08a24" stroke="#a45a10"/><text x="${x + w - 20}" y="${y + 88}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">T</text>`;
+      s += `<circle cx="${x + w - 20}" cy="${y + 84}" r="10" fill="url(#gNaranja)" stroke="#a45a10"/><ellipse cx="${x + w - 23}" cy="${y + 80}" rx="4" ry="2.5" fill="#fff" opacity="0.5"/><text x="${x + w - 20}" y="${y + 88}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">T</text>`;
       s += `<rect x="${x + 8}" y="${y + 112}" width="10" height="8" fill="#2fb344"/>`;
     }
     // manetas azules
@@ -129,7 +153,8 @@ function svgModulo(m, x, y) {
     const anchoAsa = m.tipo === 'diferencial' || m.tipo === 'magneto_dif' || m.tipo === 'contactor' ? (u > 2 ? 2 : u) * U - 16 : U - 14;
     for (let i = 0; i < asas; i++) {
       const ax = m.tipo === 'diferencial' || m.tipo === 'magneto_dif' || m.tipo === 'contactor' ? x + 8 : x + 7 + i * U;
-      s += `<rect x="${ax}" y="${y + 140}" width="${anchoAsa}" height="22" fill="#1f5fc7" stroke="#0d3a85" stroke-width="2"/><rect x="${ax + 4}" y="${y + 162}" width="${anchoAsa - 8}" height="26" fill="#2f78e8" stroke="#0d3a85" stroke-width="2"/>`;
+      s += `<rect x="${ax - 2}" y="${y + 138}" width="${anchoAsa + 4}" height="52" rx="3" fill="#0b1f4d" opacity="0.28"/>`;
+      s += `<rect x="${ax}" y="${y + 140}" width="${anchoAsa}" height="22" rx="2" fill="url(#gAsaBase)" stroke="#0a2c6b" stroke-width="1.5"/><rect x="${ax + 3}" y="${y + 160}" width="${anchoAsa - 6}" height="28" rx="3" fill="url(#gAsa)" stroke="#0a2c6b" stroke-width="1.5"/><rect x="${ax + 6}" y="${y + 163}" width="${Math.max(2, anchoAsa - 12)}" height="4" rx="2" fill="#fff" opacity="0.45"/>`;
     }
     s += `<text x="${x + 8}" y="${y + 134}" font-size="9" font-weight="700" fill="#1f5fc7">O-OFF</text>`;
   }
@@ -161,15 +186,19 @@ function svgCables(fila, idx, todas) {
       if (u !== ts.length && m.tipo !== 'inversor') return;
       const cx = x + cw * i + cw / 2; const yr = yRail(fila, t); const c = colorDe(t);
       const yt = fila.y + 24 - 13;
-      s += `<path d="M${cx} ${yt - 22} V${yr + 14} Q${cx} ${yr} ${cx - 14} ${yr}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
-      s += `<rect x="${cx - 8}" y="${yt - 24}" width="16" height="22" fill="#111"/><rect x="${cx - 9}" y="${yt - 62}" width="18" height="40" rx="2" fill="#f2c200" stroke="#7a6100"/>`;
+      const trazo = `M${cx} ${yt - 22} V${yr + 14} Q${cx} ${yr} ${cx - 14} ${yr}`;
+      s += `<path d="${trazo}" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="9" stroke-linecap="round" transform="translate(2,3)"/>`;
+      s += `<path d="${trazo}" fill="none" stroke="#0b0b0b" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round"/>`;
+      s += `<path d="${trazo}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
+      s += `<path d="${trazo}" fill="none" stroke="#fff" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round" transform="translate(-1.4,0)"/>`;
+      s += `<rect x="${cx - 8}" y="${yt - 24}" width="16" height="22" rx="2" fill="url(#gNegro)" stroke="#000" stroke-width="0.8"/><rect x="${cx - 9}" y="${yt - 62}" width="18" height="40" rx="2" fill="url(#gAmarillo)" stroke="#7a6100"/><rect x="${cx - 6}" y="${yt - 60}" width="3" height="36" rx="1.5" fill="#fff" opacity="0.45"/>`;
       s += `<text transform="translate(${cx + 4},${yt - 24}) rotate(-90)" font-size="11" font-weight="700" fill="#111">${limpio(t)}</text>`;
       const prev = usados.get(t); usados.set(t, Math.max(prev ?? 0, cx));
     });
   }
   for (const [t, xmax] of usados) {
     const yr = yRail(fila, t);
-    s += `<line x1="-30" y1="${yr}" x2="${xmax}" y2="${yr}" stroke="${colorDe(t)}" stroke-width="6" stroke-linecap="round"/>`;
+    s += `<line x1="-30" y1="${yr + 2}" x2="${xmax}" y2="${yr + 2}" stroke="#000" stroke-opacity="0.3" stroke-width="8" stroke-linecap="round"/><line x1="-30" y1="${yr}" x2="${xmax}" y2="${yr}" stroke="${colorDe(t)}" stroke-width="6" stroke-linecap="round"/><line x1="-30" y1="${yr - 1.4}" x2="${xmax}" y2="${yr - 1.4}" stroke="#fff" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>`;
   }
   // acometida entre filas (por el lado izquierdo)
   if (idx > 0) {
@@ -192,11 +221,12 @@ export function svgCuadro(cuadro, { conCables = true, titulo = true } = {}) {
   const alto = lay.alto + 20;
   const ox = 70;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-ox} ${-30} ${ancho} ${alto + 40}" width="${ancho}" height="${alto + 40}" font-family="Arial, Helvetica, sans-serif" data-cuadro="1">`;
+  s += DEFS_REALISTAS;
   s += `<rect x="${-ox}" y="-30" width="${ancho}" height="${alto + 40}" fill="#fff"/>`;
   if (titulo) s += `<text x="0" y="-8" font-size="20" font-weight="700" fill="#111">${limpio(cuadro.nombre || 'Cuadro eléctrico')} — ${limpio(cuadro.tension || '')}</text>`;
   lay.filas.forEach((fila, i) => {
     s += `<g data-fila="${limpio(fila.f.id)}">`;
-    s += `<rect x="-6" y="${fila.y + 6}" width="${Math.max(fila.ancho, U * 8) + 12}" height="${ALTO - 12}" fill="#d9dde1" opacity="0.55"/>`; // carril DIN
+    s += `<rect x="-6" y="${fila.y + 6}" width="${Math.max(fila.ancho, U * 8) + 12}" height="${ALTO - 12}" fill="url(#gCarril)" opacity="0.9"/><line x1="-6" y1="${fila.y + 30}" x2="${Math.max(fila.ancho, U * 8) + 6}" y2="${fila.y + 30}" stroke="#7f878f" stroke-width="1"/><line x1="-6" y1="${fila.y + ALTO - 30}" x2="${Math.max(fila.ancho, U * 8) + 6}" y2="${fila.y + ALTO - 30}" stroke="#7f878f" stroke-width="1"/>`; // carril DIN
     if (conCables) s += svgCables(fila, i, lay.filas);
     for (const { m, x } of fila.mods) s += svgModulo(m, x, fila.y);
     s += `<text x="0" y="${fila.y + ALTO + 18}" font-size="13" fill="#555">${limpio(fila.f.nombre || `Fila ${i + 1}`)} · ${fila.mods.reduce((a, q) => a + q.u, 0)} / ${U_POR_FILA} módulos</text>`;

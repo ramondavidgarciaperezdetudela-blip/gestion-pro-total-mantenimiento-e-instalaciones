@@ -15,6 +15,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.175.0] — 2026-12-11
+
+### Mejorado
+- **Cuadro eléctrico y placas solares mucho más reales, en 2D y en 3D.** En 2D los módulos tienen relieve, degradados, sombra, tornillos metálicos con ranura, asas azules con brillo, pantallas de cristal y cables con sombra y borde. En 3D los módulos tienen bordes redondeados, rótulos y etiquetas naranjas con textura, terminales con casquillo amarillo, cables curvos, sombras suaves y reflejos. La instalación solar muestra placas con celdas y marco de aluminio, casa con ventanas, puerta y chimenea, césped y árboles.
+
+---
+
 ## [1.174.0] — 2026-12-11
 
 ### Añadido
