@@ -121,7 +121,7 @@ function svgModulo(m, x, y) {
     s += `<text x="${cx}" y="${y + ALTO - 44}" text-anchor="middle" font-size="14" fill="#111">${limpio(dc ? ts[i] : abajo[i])}</text>`;
   }
   // etiqueta naranja del circuito
-  const et = m.etiqueta || '';
+  const et = m.codigo || m.etiqueta || '';
   if (et) {
     s += `<rect x="${x + 3}" y="${y + 56}" width="${w - 6}" height="15" rx="2" fill="url(#gNaranja)" stroke="#b45f10" stroke-width="0.6"/>`;
     s += `<text x="${x + w / 2}" y="${y + 68}" text-anchor="middle" font-size="${w > 90 ? 11 : 9}" font-weight="700" fill="#fff">${limpio(recorta(et.toUpperCase(), Math.max(4, Math.floor(w / 8.2))))}</text>`;
@@ -289,31 +289,40 @@ export function circuitosDeTexto(texto) {
   return out;
 }
 
-export function cuadroDeCircuitos(circuitos, { nombre = 'Cuadro de vivienda', modo = 'rcbo', general = true, spd = true, porFila = U_POR_FILA } = {}) {
+export function cuadroDeCircuitos(circuitos, { nombre = 'Cuadro de vivienda', modo = 'grupos', general = true, spd = true, porFila = U_POR_FILA } = {}) {
   const q = nuevoCuadro(nombre);
   const cabecera = [];
   if (general) cabecera.push(nuevoModulo('general', { polos: circuitos.some((c) => c.polos.startsWith('3')) ? '4P' : '2P', amp: 40, etiqueta: 'General' }));
   if (spd) cabecera.push(nuevoModulo('spd', { polos: circuitos.some((c) => c.polos.startsWith('3')) ? '3P+N' : '1P+N' }));
-  const mods = [];
+  const unidades = []; // cada unidad se queda junta en una fila (un diferencial con sus magnetotérmicos)
   if (modo === 'rcbo') {
-    for (const c of circuitos) mods.push(nuevoModulo(c.polos.startsWith('3') ? 'magneto_dif' : 'magneto_dif', { polos: c.polos.startsWith('3') ? '3P+N' : '1P+N', amp: c.amp, curva: c.curva, etiqueta: c.etiqueta, potencia: c.potencia }));
+    for (const c of circuitos) unidades.push([nuevoModulo('magneto_dif', { polos: c.polos.startsWith('3') ? '3P+N' : '1P+N', amp: c.amp, curva: c.curva, etiqueta: c.etiqueta, potencia: c.potencia })]);
   } else {
-    let grupo = 0;
-    for (const c of circuitos) {
-      if (grupo % 5 === 0) mods.push(nuevoModulo('diferencial', { polos: circuitos.some((x) => x.polos.startsWith('3')) ? '4P' : '2P', amp: 40, sens: 30, etiqueta: `Grupo ${grupo / 5 + 1}` }));
-      mods.push(nuevoModulo('magneto', { polos: c.polos, amp: c.amp, curva: c.curva, etiqueta: c.etiqueta, potencia: c.potencia }));
-      grupo++;
+    const n = circuitos.length; const ngr = Math.max(1, Math.ceil(n / 5)); const tam = Math.ceil(n / ngr); const tri = circuitos.some((x) => x.polos.startsWith('3'));
+    for (let g = 0; g < ngr; g++) {
+      const cs = circuitos.slice(g * tam, (g + 1) * tam); if (!cs.length) break;
+      const w = cs.reduce((a, c) => a + (Number(c.potencia) || 0), 0); const ib = w * 0.7 / (tri ? 690 : 230);
+      const amp = [25, 40, 63, 80, 100].find((x) => x >= Math.max(ib, 25)) || 100;
+      unidades.push([nuevoModulo('diferencial', { polos: tri ? '4P' : '2P', amp, sens: 30, etiqueta: `Grupo ${g + 1}` }), ...cs.map((c) => nuevoModulo('magneto', { polos: c.polos, amp: c.amp, curva: c.curva, etiqueta: c.etiqueta, potencia: c.potencia }))]);
     }
   }
   q.filas = [];
   let actual = nuevaFila('Fila 1', cabecera); let u = cabecera.reduce((a, m) => a + unidadesDe(m), 0);
-  for (const m of mods) {
-    const w = unidadesDe(m);
-    if (u + w > porFila) { q.filas.push(actual); actual = nuevaFila(`Fila ${q.filas.length + 1}`); u = 0; }
-    actual.modulos.push(m); u += w;
+  for (const un of unidades) {
+    const w = un.reduce((a, m) => a + unidadesDe(m), 0);
+    if (u + w > porFila && actual.modulos.length) { q.filas.push(actual); actual = nuevaFila(`Fila ${q.filas.length + 1}`); u = 0; }
+    for (const m of un) { const wm = unidadesDe(m); if (u + wm > porFila) { q.filas.push(actual); actual = nuevaFila(`Fila ${q.filas.length + 1}`); u = 0; } actual.modulos.push(m); u += wm; }
   }
   q.filas.push(actual);
   equilibrarFases(q);
+  asignarCodigos(q);
+  return q;
+}
+
+/** Pone a cada magnetotérmico su nombre C1, C2… y a cada diferencial D1, D2… por orden en el cuadro. */
+export function asignarCodigos(q) {
+  let c = 0; let d = 0;
+  for (const f of q.filas) { if (f.modulos.some((m) => m.tipo === 'inversor')) continue; for (const m of f.modulos) { if (m.tipo === 'magneto' || m.tipo === 'magneto_dif') m.codigo = `C${++c}`; else if (m.tipo === 'diferencial') m.codigo = `D${++d}`; } }
   return q;
 }
 

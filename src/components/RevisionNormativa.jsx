@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
-import { CheckCircle2, AlertTriangle, XCircle, Info, Printer } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, XCircle, Info, Printer, Wand2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { revisarNormativa } from '@/lib/normativa';
 
 const ICONO = { ok: [CheckCircle2, 'text-emerald-600'], aviso: [AlertTriangle, 'text-amber-600'], error: [XCircle, 'text-red-600'], info: [Info, 'text-sky-600'] };
 const ORDEN = { error: 0, aviso: 1, ok: 2, info: 3 };
 
-export default function RevisionNormativa({ cuadro, onImprimir, onUso }) {
+export default function RevisionNormativa({ cuadro, onImprimir, onUso, onCorregir, auto, onDeshacer }) {
   const r = useMemo(() => revisarNormativa(cuadro), [cuadro]);
   const grupos = ['REBT', 'Solar'].filter((g) => r.items.some((i) => i.grupo === g));
   const d = r.solar?.dim; const a = r.solar?.anual;
@@ -20,8 +20,22 @@ export default function RevisionNormativa({ cuadro, onImprimir, onUso }) {
             <select className="ml-2 rounded border px-2 py-1 text-sm" value={cuadro.uso || 'vivienda'} onChange={(e) => onUso(e.target.value)}><option value="vivienda">Vivienda (ITC-BT-25)</option><option value="otro">Local, industria u otro</option></select></label>
           {onImprimir && <Button size="sm" onClick={onImprimir} data-prueba="imprimir-memoria"><Printer className="mr-1 h-4 w-4" />Imprimir memoria</Button>}
         </div>
+        {onCorregir && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={onCorregir} data-prueba="autocorregir"><Wand2 className="mr-1 h-4 w-4" />Corregir automáticamente según el reglamento</Button>
+            {auto && onDeshacer && <Button size="sm" variant="outline" onClick={onDeshacer} data-prueba="deshacer-auto"><Undo2 className="mr-1 h-4 w-4" />Deshacer la corrección</Button>}
+          </div>
+        )}
         <p className="mt-1 text-xs text-slate-600">{r.aviso}</p>
       </section>
+      {auto && (
+        <section className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm" data-prueba="cambios-auto">
+          <h3 className="mb-1 font-semibold">{auto.cambios.length ? `Corrección automática: ${auto.cambios.length} cambio(s) aplicados` : 'Corrección automática: no hacía falta cambiar nada'}</h3>
+          {auto.cambios.length > 0 && <ul className="list-disc space-y-0.5 pl-5 text-xs">{auto.cambios.map((c, i) => <li key={i}>{c}</li>)}</ul>}
+          {auto.pendientes.length > 0 && <div className="mt-2 text-xs"><b>Queda por resolver a mano</b> (no se puede inventar):<ul className="list-disc pl-5">{auto.pendientes.map((p, i) => <li key={i}>{p.titulo}</li>)}</ul></div>}
+          <p className="mt-2 text-xs text-slate-600">Revisa los cambios: es una propuesta orientativa y el instalador autorizado o el técnico titulado es quien firma.</p>
+        </section>
+      )}
       {d && (
         <section className="rounded-xl border bg-white p-3 text-xs">
           <h3 className="mb-2 text-sm font-semibold">Dimensionado de la instalación solar</h3>

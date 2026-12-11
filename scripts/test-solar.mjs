@@ -5,6 +5,8 @@ import * as N from '../src/lib/normativa.js';
 import * as Q from '../src/lib/cuadroElectrico.js';
 import { memoriaHtml } from '../src/lib/memoriaSolar.js';
 import { svgPlano } from '../src/lib/solarPlano.js';
+import * as A from '../src/lib/normativaAuto.js';
+import { svgUnifilar } from '../src/lib/unifilar.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const cerca = (a, b, t, m) => ok(Math.abs(a - b) <= t, `${m} (${a.toFixed(2)} vs ${b})`);
 
@@ -54,7 +56,7 @@ ok(rv.items.some((i) => i.estado === 'aviso' && /ITC-BT-25/.test(i.ref) && /Cali
 const sinDif = Q.cuadroDeCircuitos(Q.circuitosDeTexto('Alumbrado C10 800W\nEnchufes C16 2000W'), { modo: 'grupos' }); sinDif.filas.forEach((f) => { f.modulos = f.modulos.filter((m) => m.tipo !== 'diferencial'); });
 ok(N.revisarNormativa(sinDif).items.some((i) => i.estado === 'error' && /sin protección diferencial/.test(i.titulo)), 'circuitos sin diferencial = error');
 const corto = Q.cuadroDeCircuitos(Q.circuitosDeTexto('Horno C10 5000W')); ok(N.revisarNormativa(corto).items.some((i) => i.estado === 'error' && /Calibre menor/.test(i.titulo)), 'calibre menor que la corriente = error');
-const cable = Q.cuadroDeCircuitos(Q.circuitosDeTexto('Alumbrado salón C10 1000W')); const m0 = cable.filas.flatMap((f) => f.modulos).find((m) => m.tipo === 'magneto_dif'); m0.seccion = 1.5; m0.longitud = 80;
+const cable = Q.cuadroDeCircuitos(Q.circuitosDeTexto('Alumbrado salón C10 1000W')); const m0 = cable.filas.flatMap((f) => f.modulos).find((m) => m.tipo === 'magneto'); m0.seccion = 1.5; m0.longitud = 80;
 ok(N.revisarNormativa(cable).items.some((i) => i.estado === 'error' && /Caída de tensión/.test(i.titulo)), 'caída de tensión excesiva (80 m con 1,5 mm²)');
 m0.longitud = 10; ok(N.revisarNormativa(cable).items.some((i) => i.estado === 'ok' && /Caída de tensión/.test(i.titulo)), 'caída de tensión correcta con 10 m');
 ok(N.caidaPct({ i: 10, l: 20, s: 2.5, tri: false }) > 1 && N.seccionPorCaida(20, 30, false, 3) >= 4, 'cálculo de caída y sección');
@@ -73,4 +75,23 @@ const memo = memoriaHtml(conMapa);
 ok(memo.includes('Plano de situación') && memo.includes('data:image/jpeg') && memo.includes('esquema de conexionado') && memo.includes('Estudio de sombras') && memo.includes('Revisión de normativa'), 'la memoria incluye mapa, esquema, sombras y normativa');
 const eq = Q.equiposSolar({ cadenas: [{ paneles: 10, wp: 450 }], inversorKw: 5, bateria: true }); ok(eq.length === 14 && eq.every((e, i) => e.n === i + 1) && eq.some((e) => e.id === 'bateria'), 'lista de equipos numerada con batería');
 ok(Q.rumbo(180) === 'Sur' && Q.rumbo(90) === 'Este' && Q.rumbo(0) === 'Norte', 'rumbos');
+
+// ---- Corrección automática, secciones, códigos y unifilar ----
+const lista = Q.circuitosDeTexto(Q.EJEMPLO_VIVIENDA); const qv = Q.cuadroDeCircuitos(lista, { modo: 'grupos' });
+const mods = qv.filas.flatMap((f) => f.modulos);
+ok(mods.filter((m) => m.tipo === 'magneto_dif').length === 0 && mods.filter((m) => m.tipo === 'diferencial').length === 2, 'por defecto: magnetotérmicos con 2 diferenciales (9 circuitos, máx. 5 por diferencial), no un diferencial por circuito');
+ok(mods.filter((m) => m.tipo === 'magneto').map((m) => m.codigo).join() === 'C1,C2,C3,C4,C5,C6,C7,C8,C9' && mods.filter((m) => m.tipo === 'diferencial').map((m) => m.codigo).join() === 'D1,D2', 'circuitos C1…C9 y diferenciales D1, D2');
+ok(N.circuitos(qv).every((c) => c.dif && !c.propio), 'cada magnetotérmico cuelga de su diferencial aunque pase de fila');
+A.rellenarSecciones(qv); ok(N.circuitos(qv).every((c) => c.m.seccion >= 1.5), 'las secciones se rellenan solas');
+const h = N.circuitos(qv).find((c) => /Horno/.test(c.m.etiqueta)).m; const antes = h.seccion; h.longitud = 120; A.rellenarSecciones(qv);
+ok(h.seccion > antes, `con 120 m el horno sube de ${antes} a ${h.seccion} mm² por caída de tensión`); ok(A.seccionCircuito(h).caida <= 5, 'la caída resultante es ≤ 5 %');
+const malo = Q.cuadroDeCircuitos(lista, { modo: 'grupos' }); malo.filas.forEach((f) => { f.modulos = f.modulos.filter((m) => !['diferencial', 'general', 'spd'].includes(m.tipo)); });
+ok(N.revisarNormativa(malo).cuenta.error > 0, 'cuadro sin diferencial ni general tiene errores');
+const fix = A.corregirNormativa(malo); ok(fix.revision.cuenta.error === 0 && fix.cambios.length > 3 && fix.cuadro !== malo, 'la corrección automática deja 0 errores y lista los cambios sin tocar el original');
+ok(N.circuitos(malo).some((c) => !c.dif), 'el cuadro original no se modifica (se puede deshacer)');
+const largo = Q.cuadroSolar({ cadenas: [{ paneles: 16, wp: 450 }], inversorKw: 8, sim: S.SIM_DEF() }); ok(N.revisarNormativa(largo).items.some((i) => i.estado === 'error'), 'cadena de 16 placas con 8 kW monofásico: hay errores');
+const fs = A.corregirNormativa(largo); ok(fs.revision.cuenta.error === 0 && fs.cuadro.solar.trifasico && fs.cuadro.solar.cadenas[0].paneles < 16, 'solar: reparte placas dentro del rango del inversor y pasa a trifásico por encima de 5 kW');
+const ue = svgUnifilar(fix.cuadro); ok(ue.includes('ESQUEMA UNIFILAR') && ue.includes('>C1<') && ue.includes('D1') && ue.includes('Interruptor general') && ue.includes('Derivación individual') && ue.includes('SPD tipo 2'), 'unifilar eléctrico completo: acometida, general, SPD, C1.., D1..');
+const us = svgUnifilar(fs.cuadro); ok(us.includes('INVERSOR') && us.includes('Seccionador DC') && us.includes('Contador') && us.includes('H1Z2Z2-K') && us.includes('Cálculos de dimensionado'), 'unifilar solar: cadenas, DC, inversor, AC, contador y cálculos');
+ok(memoriaHtml(fs.cuadro).includes('Esquema unifilar'), 'la memoria incluye el unifilar');
 console.log(`test:solar OK (${n} comprobaciones)`);
