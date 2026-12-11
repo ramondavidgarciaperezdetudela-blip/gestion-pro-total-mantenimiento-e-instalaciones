@@ -25,6 +25,7 @@
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { enlaceWhatsApp } from './whatsapp';
+import { base44 } from '@/api/base44Client';
 
 // Capacitor solo está disponible en el móvil nativo. En el navegador los
 // paquetes existen igual (están en package.json) pero sus llamadas a puertos
@@ -138,6 +139,7 @@ export async function compartirDocumentoWhatsApp({
   telefono,
   enlacePublico,
   onMensaje,
+  soloEnlace = false,
 }) {
   const tipo = (doc.doc_type || 'documento').toUpperCase();
   const resumen =
@@ -149,57 +151,79 @@ export async function compartirDocumentoWhatsApp({
   const nombrePdf = `${doc.doc_type || 'documento'}-${doc.doc_number || ''}.pdf`;
 
   // 1) Intentar adjuntar el PDF de verdad.
+  let blob = null;
   try {
-    const blob = await generarPdfBlobDesdeHtml(html);
-
-    // 1a) APK nativo: guardar en caché y compartir por el menú de Android.
-    if (esNativo()) {
-      try {
-        const base64 = await blobABase64(blob);
-        const path = `${nombrePdf}`;
-        const f = await Filesystem.writeFile({
-          path,
-          data: base64,
-          directory: Directory.Cache,
-          recursive: true,
-        });
-        const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
-        await Share.share({
-          title: `${tipo} ${doc.doc_number || ''}`,
-          text: resumen,
-          files: [uri || f.uri],
-        });
-        return { ok: true, via: 'archivo (móvil)' };
-      } catch (err) {
-        if (/cancel/i.test(String(err?.message || err))) return { ok: true, via: 'cancelado' };
-        // Si falla el nativo, se prueba el navegador antes de rendirse.
-      }
-    }
-
-    // 1b) Navegador móvil con Web Share API de archivos.
-    const file = new File([blob], nombrePdf, { type: 'application/pdf' });
-    if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: `${tipo} ${doc.doc_number || ''}`,
-          text: resumen,
-        });
-        return { ok: true, via: 'archivo (navegador)' };
-      } catch (err) {
-        if (/cancel/i.test(String(err?.message || err))) return { ok: true, via: 'cancelado' };
-      }
-    }
+    blob = await generarPdfBlobDesdeHtml(html);
   } catch (err) {
-    // La generación del PDF o el share han fallado: nada se ha enviado todavía.
-    // Se cae al enlace, que no necesita PDF.
+    console.warn('compartirDocumentoWhatsApp: no se pudo generar el PDF:', err);
   }
 
-  // 2) Respaldo: enlace wa.me con el texto y, si hay, el enlace público.
+  if (blob && !soloEnlace) {
+    try {
+      // 1a) APK nativo: guardar en caché y compartir por el menú de Android.
+      if (esNativo()) {
+        try {
+          const base64 = await blobABase64(blob);
+          const path = `${nombrePdf}`;
+          const f = await Filesystem.writeFile({
+            path,
+            data: base64,
+            directory: Directory.Cache,
+            recursive: true,
+          });
+          const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
+          await Share.share({
+            title: `${tipo} ${doc.doc_number || ''}`,
+            text: resumen,
+            files: [uri || f.uri],
+          });
+          return { ok: true, via: 'archivo (móvil)' };
+        } catch (err) {
+          if (/cancel/i.test(String(err?.message || err))) return { ok: true, via: 'cancelado' };
+          // Si falla el nativo, se prueba el navegador antes de rendirse.
+        }
+      }
+
+      // 1b) Navegador móvil con Web Share API de archivos.
+      const file = new File([blob], nombrePdf, { type: 'application/pdf' });
+      if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `${tipo} ${doc.doc_number || ''}`,
+            text: resumen,
+          });
+          return { ok: true, via: 'archivo (navegador)' };
+        } catch (err) {
+          if (/cancel/i.test(String(err?.message || err))) return { ok: true, via: 'cancelado' };
+        }
+      }
+    } catch (err) {
+      // El share ha fallado: nada se ha enviado todavía. Se sigue con el enlace.
+    }
+  }
+
+  // 1c) Subir el PDF y mandar el enlace DIRECTO al PDF. Se abre en el navegador
+  // del cliente sin necesidad de cuenta ni de que el programa esté publicado:
+  // lo ve, lo imprime o lo guarda desde su visor de PDF.
+  let enlacePdf = '';
+  if (blob) {
+    try {
+      const fichero = new File([blob], nombrePdf, { type: 'application/pdf' });
+      const r = await base44.integrations.Core.UploadFile({ file: fichero });
+      const url = r?.file_url || r?.url || '';
+      if (/^https?:\/\//i.test(url)) enlacePdf = url;
+    } catch (err) {
+      console.warn('compartirDocumentoWhatsApp: no se pudo subir el PDF:', err);
+    }
+  }
+
+  // 2) Mensaje con el enlace: al PDF si se pudo subir; si no, a la página pública.
+  const destino = enlacePdf || enlacePublico || '';
   const texto =
     resumen +
-    (enlacePublico
-      ? `\n\nPuede verlo, imprimirlo o guardarlo en PDF aquí:\n${enlacePublico}`
+    (destino
+      ? `\n\nPuede verlo, imprimirlo o guardarlo en PDF aquí:\n${destino}`
       : '');
   const enlace = enlaceWhatsApp(telefono, texto);
   if (!enlace) {
@@ -207,6 +231,10 @@ export async function compartirDocumentoWhatsApp({
     return { ok: false, via: 'sin-teléfono' };
   }
   window.open(enlace, '_blank', 'noopener,noreferrer');
-  onMensaje?.('No se pudo adjuntar el PDF: se ha abierto WhatsApp con el enlace del documento.');
+  if (enlacePdf) {
+    onMensaje?.('Se ha abierto WhatsApp con el enlace al PDF: el cliente lo abre, lo imprime o lo guarda.');
+    return { ok: true, via: 'enlace-pdf' };
+  }
+  onMensaje?.('No se pudo subir el PDF: se ha abierto WhatsApp con el enlace de la página del documento.');
   return { ok: true, via: 'enlace' };
 }
