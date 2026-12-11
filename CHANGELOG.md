@@ -15,6 +15,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.171.0] — 2026-12-11
+
+### Cambiado
+- **Las imágenes de los documentos se imprimen pequeñas.** Al imprimir o guardar como PDF cualquier documento (partes, informes, notas, hojas, facturas, presupuestos…), cada imagen se limita a un recuadro de 70 × 50 mm sin deformarla ni agrandar las que ya son pequeñas. En pantalla, y al ampliarlas con un clic, se siguen viendo grandes.
+- No se encogen los logotipos, las firmas, los sellos, los códigos QR ni los planos. Cualquier imagen se puede excluir con el atributo `data-imprimir-completo`.
+- Vale para todos los caminos de impresión: ordenador, Android, ventanas de impresión, PDF y Ctrl+P.
+
+### Comprobado
+- Nuevo `test:imagenesimpresion`: mide en un Chromium real que en papel la imagen cabe en el recuadro, que en pantalla no cambia y que las excepciones se respetan.
+
 ## [1.170.0] — 2026-12-11
 
 ### Añadido
