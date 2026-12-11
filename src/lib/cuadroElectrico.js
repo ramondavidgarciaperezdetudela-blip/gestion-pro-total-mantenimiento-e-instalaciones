@@ -322,7 +322,7 @@ export function cuadroDeCircuitos(circuitos, { nombre = 'Cuadro de vivienda', mo
  * Cuadro solar: protecciones de continua por cadena, inversor y protecciones de alterna con contador.
  * spec = { cadenas: [{ paneles, wp, voc?, isc? }], inversorKw, trifasico }
  */
-export function cuadroSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversorKw = 5, trifasico = false, nombre = 'Instalación fotovoltaica', bateria = false } = {}) {
+export function cuadroSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversorKw = 5, trifasico = false, nombre = 'Instalación fotovoltaica', bateria = false, sim = null } = {}) {
   const q = nuevoCuadro(nombre);
   const dc = nuevaFila('Continua (DC)');
   cadenas.forEach((c, i) => {
@@ -342,30 +342,141 @@ export function cuadroSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversorKw =
   ac.modulos.push(nuevoModulo('contador_bidi', { polos: trifasico ? '3P+N' : '1P+N', etiqueta: 'Red' }));
   q.filas = [dc, inv, ac];
   q.solar = { cadenas, inversorKw, trifasico, bateria };
+  if (sim) q.solar.sim = sim;
   return q;
 }
 
-/** Esquema de bloques de la instalación solar: paneles → protecciones DC → inversor → protecciones AC → red. */
-export function svgEsquemaSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversorKw = 5, trifasico = false, bateria = false, nombre = 'Instalación fotovoltaica' } = {}) {
-  const hCad = 70; const H = Math.max(260, cadenas.length * (hCad + 20) + 80);
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 ${H}" width="1000" height="${H}" font-family="Arial, Helvetica, sans-serif" data-solar="1"><rect width="1000" height="${H}" fill="#fff"/>`;
-  s += `<text x="20" y="28" font-size="20" font-weight="700" fill="#111">${limpio(nombre)}</text>`;
-  const yIn = H / 2;
+export const calibreAc = (kw, tri) => { const iac = Math.ceil((kw * 1000) / (tri ? 400 * 1.732 : 230) * 1.25); return [10, 16, 20, 25, 32, 40, 50, 63].find((a) => a >= iac) || 63; };
+const RUMBOS = ['Norte', 'Noreste', 'Este', 'Sureste', 'Sur', 'Suroeste', 'Oeste', 'Noroeste'];
+export const rumbo = (az) => RUMBOS[Math.round((((az % 360) + 360) % 360) / 45) % 8];
+
+/** Lista numerada de equipos de la instalación solar (para el esquema, el listado y el panel de detalle). */
+export function equiposSolar({ cadenas = [], inversorKw = 5, trifasico = false, bateria = false, sim = {}, dim = null } = {}) {
+  const nStr = cadenas.length; const wp = Number(cadenas[0]?.wp) || 450; const N = cadenas.reduce((a, c) => a + (Number(c.paneles) || 0), 0);
+  const p = sim.panel || { w: 1.13, h: 1.76, voc: 41.5, isc: 13.9 }; const inv = sim.inversor || { vmax: 600, mpptMin: 125, mpptMax: 550, nmppt: 2 };
+  const cal = calibreAc(inversorKw, trifasico); const kwp = ((N * wp) / 1000).toFixed(2);
+  const L = [
+    { id: 'paneles', nombre: 'Módulos fotovoltaicos', detalle: `${N} × ${wp} Wp = ${kwp} kWp · ${p.w}×${p.h} m · Voc ${p.voc} V · Isc ${p.isc} A` },
+    { id: 'cadenas', nombre: 'Cableado de cadenas', detalle: `${nStr} cadena(s) de ${cadenas[0]?.paneles ?? 0} placas · cable solar H1Z2Z2-K ${dim?.secDc ?? 4} mm² · conectores MC4 · tensión máx. ${dim ? Math.round(dim.vocFrio) : '—'} V` },
+    { id: 'fusibles', nombre: 'Fusibles de cadena (gPV)', detalle: `${nStr * 2} fusibles cilíndricos 10×38, ${Math.max(10, Math.ceil((p.isc || 12) * 1.25))} A, 1000 V DC (obligatorios con 3 o más cadenas en paralelo)` },
+    { id: 'seccionador', nombre: 'Seccionador de continua', detalle: `${nStr > 1 ? '4P' : '2P'} 32 A 1000 V DC, con maneta bloqueable` },
+    { id: 'spd_dc', nombre: 'Protector sobretensiones DC', detalle: 'Tipo 2, 1000 V DC, con indicador de estado y conexión a tierra' },
+    { id: 'inversor', nombre: 'Inversor', detalle: `${inversorKw} kW ${trifasico ? 'trifásico' : 'monofásico'} · ${inv.nmppt} MPPT · Vmáx ${inv.vmax} V · rango MPPT ${inv.mpptMin}–${inv.mpptMax} V · con antiisla y protecciones de tensión/frecuencia` },
+  ];
+  if (bateria) L.push({ id: 'bateria', nombre: 'Batería', detalle: 'Almacenamiento con protección y seccionador de continua propios; inversor híbrido' });
+  L.push(
+    { id: 'magneto_ac', nombre: 'Magnetotérmico de salida', detalle: `${trifasico ? '4P' : '2P'} ${cal} A curva C (protege la línea de generación, 125 % de la corriente nominal)` },
+    { id: 'dif_ac', nombre: 'Diferencial', detalle: `${trifasico ? '4P' : '2P'} ${Math.max(25, cal)} A 30 mA clase A (clase B si el inversor no es aislado)` },
+    { id: 'spd_ac', nombre: 'Protector sobretensiones AC', detalle: `Tipo 2, ${trifasico ? '3P+N' : '1P+N'}, 40 kA` },
+    { id: 'cuadro', nombre: 'Cuadro general de la vivienda', detalle: 'Punto de conexión del generador y de los consumos interiores' },
+    { id: 'contador', nombre: 'Contador bidireccional', detalle: `${trifasico ? 'Trifásico' : 'Monofásico'}, mide consumo y excedentes (compensación simplificada)` },
+    { id: 'red', nombre: 'Red de distribución', detalle: 'Conexión a la red de la compañía distribuidora' },
+    { id: 'tierra', nombre: 'Puesta a tierra', detalle: 'Pica o barra equipotencial; cable verde-amarillo mínimo 6 mm² a marcos, estructura, inversor y protectores' },
+  );
+  return L.map((e, i) => ({ ...e, n: i + 1 }));
+}
+
+/** Esquema completo de conexionado: placas → cadenas → protecciones DC → inversor → protecciones AC → cuadro general → contador → red, con tierras, orientación y lista de equipos. */
+export function svgEsquemaSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversorKw = 5, trifasico = false, bateria = false, nombre = 'Instalación fotovoltaica', sim = {}, dim = null } = {}) {
+  const eq = equiposSolar({ cadenas, inversorKw, trifasico, bateria, sim, dim }); const num = (id) => eq.find((e) => e.id === id)?.n ?? '';
+  const hCad = 84; const y0 = 96; const yFin = y0 + Math.max(2, cadenas.length) * hCad; const yMid = (y0 + yFin) / 2; const yTierra = yFin + 70;
+  const filasTabla = Math.ceil(eq.length / 2); const yTabla = yTierra + 70; const H = yTabla + 40 + filasTabla * 22;
+  const az = Number(sim.azimut ?? 180); const inc = Number(sim.inclinacion ?? 30);
+  const rojo = COLOR_FASE['+']; const negro = '#111';
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 ${H}" width="1400" height="${H}" font-family="Arial, Helvetica, sans-serif" data-solar="1"><defs>`
+    + '<linearGradient id="spPan" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d5ea8"/><stop offset=".55" stop-color="#16315e"/><stop offset="1" stop-color="#0d1f3f"/></linearGradient>'
+    + '<linearGradient id="spInv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7fbff"/><stop offset="1" stop-color="#c9dbef"/></linearGradient>'
+    + '<linearGradient id="spCaja" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff8dc"/><stop offset="1" stop-color="#f1dc93"/></linearGradient>'
+    + '<linearGradient id="spBat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9f8ec"/><stop offset="1" stop-color="#b9e2c1"/></linearGradient>'
+    + '<filter id="spSombra" x="-10%" y="-10%" width="125%" height="130%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="2.2" flood-color="#000" flood-opacity=".28"/></filter></defs>'
+    + `<rect width="1400" height="${H}" fill="#fff"/>`;
+  s += `<text x="24" y="34" font-size="22" font-weight="700" fill="#111">${limpio(nombre)} — esquema de conexionado</text>`;
+  s += `<text x="24" y="56" font-size="12" fill="#555">${cadenas.reduce((a, c) => a + c.paneles, 0)} placas · ${cadenas.reduce((a, c) => a + c.paneles * c.wp, 0) / 1000} kWp · inversor ${inversorKw} kW ${trifasico ? 'trifásico 400 V' : 'monofásico 230 V'}</text>`;
+  const badge = (x, y, id) => `<g data-equipo="${id}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="11" fill="#0b4a99"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${num(id)}</text></g>`;
+  // Orientación (brújula con la dirección a la que miran las placas)
+  s += `<g transform="translate(1290 52) scale(.8)" data-equipo="paneles" style="cursor:pointer"><circle r="40" fill="#f4f7fb" stroke="#9fb3cc" stroke-width="2"/><text y="-44" text-anchor="middle" font-size="12" font-weight="700" fill="#b00020">N</text>`
+    + '<path d="M0 -36 L5 -26 L-5 -26Z" fill="#b00020"/>'
+    + `<g transform="rotate(${az})"><line x1="0" y1="14" x2="0" y2="-26" stroke="#0b4a99" stroke-width="5"/><path d="M0 -34 L9 -20 L-9 -20Z" fill="#0b4a99"/></g><rect x="-12" y="-8" width="24" height="16" fill="#fff" stroke="#555" opacity=".9"/></g>`;
+  s += `<text x="1290" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#0b4a99">Placas al ${rumbo(az)} (${Math.round(az)}°)</text><text x="1290" y="114" text-anchor="middle" font-size="12" fill="#333">Inclinación ${inc}° · ${sim.montaje === 'suelo' ? 'en suelo' : 'en tejado'}</text>`;
+  // Caja de protecciones DC
+  s += `<g filter="url(#spSombra)"><rect x="420" y="${y0 - 28}" width="300" height="${yFin - y0 + 40}" rx="8" fill="url(#spCaja)" stroke="#b58900" stroke-width="2"/></g><text x="570" y="${y0 - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="#6d5200">PROTECCIONES DE CONTINUA (DC)</text>`;
+  // Cadenas de placas
   cadenas.forEach((c, i) => {
-    const y = 56 + i * (hCad + 20);
-    const n = Math.min(12, Number(c.paneles) || 1);
-    s += `<g data-cadena="${i + 1}">`;
-    for (let k = 0; k < n; k++) s += `<rect x="${20 + k * (180 / n)}" y="${y}" width="${Math.max(6, 180 / n - 3)}" height="${hCad - 18}" fill="#1b3a6b" stroke="#8fb4e8"/>`;
-    s += `<text x="20" y="${y + hCad - 2}" font-size="12" fill="#111">Cadena ${i + 1}: ${c.paneles}×${c.wp} Wp = ${((c.paneles * c.wp) / 1000).toFixed(2)} kWp</text>`;
-    s += `<path d="M200 ${y + 20} H280 V${yIn - 8 + (i % 2) * 8}" fill="none" stroke="${COLOR_FASE['+']}" stroke-width="3"/><path d="M200 ${y + 32} H292 V${yIn + 2 + (i % 2) * 8}" fill="none" stroke="#111" stroke-width="3"/></g>`;
+    const y = y0 + i * hCad; const n = Math.min(12, Number(c.paneles) || 1); const w = Math.max(14, Math.min(34, 330 / n - 3));
+    s += `<g data-cadena="${i + 1}" data-equipo="paneles" style="cursor:pointer" filter="url(#spSombra)">`;
+    for (let k = 0; k < n; k++) {
+      const x = 30 + k * (w + 3);
+      s += `<rect x="${x}" y="${y}" width="${w}" height="46" rx="1.5" fill="url(#spPan)" stroke="#c9d3df" stroke-width="2"/>`;
+      s += `<path d="M${x + w / 3} ${y + 2}V${y + 44}M${x + (2 * w) / 3} ${y + 2}V${y + 44}M${x + 2} ${y + 15}H${x + w - 2}M${x + 2} ${y + 31}H${x + w - 2}" stroke="#7fa3d6" stroke-width=".7" opacity=".8"/>`;
+    }
+    s += '</g>';
+    s += `<text x="30" y="${y + 62}" font-size="12" font-weight="700" fill="#111">Cadena ${i + 1}: ${c.paneles} × ${c.wp} Wp = ${((c.paneles * c.wp) / 1000).toFixed(2)} kWp</text>`;
+    if (dim) s += `<text x="30" y="${y + 76}" font-size="11" fill="#555">Voc frío ${Math.round(dim.vocFrio)} V · Isc ${sim.panel?.isc ?? 13.9} A · cable ${dim.secDc} mm² H1Z2Z2-K</text>`;
+    const xe = 30 + n * (w + 3);
+    s += `<path d="M${xe} ${y + 12}H430" stroke="${rojo}" stroke-width="3" fill="none"/><path d="M${xe} ${y + 30}H430" stroke="${negro}" stroke-width="3" fill="none"/>`;
+    // fusibles de cadena
+    for (const [yy, col] of [[y + 12, rojo], [y + 30, negro]]) s += `<g data-equipo="fusibles" style="cursor:pointer"><rect x="440" y="${yy - 6}" width="30" height="12" rx="2" fill="#fff" stroke="#111" stroke-width="1.6"/><line x1="440" y1="${yy}" x2="470" y2="${yy}" stroke="${col}" stroke-width="1.5"/></g><path d="M430 ${yy}H440M470 ${yy}H520" stroke="${col}" stroke-width="3" fill="none"/>`;
+    // tierra del marco
+    s += `<path d="M${xe - 8} ${y + 46}V${yTierra}" stroke="#2e9c40" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>`;
   });
-  s += `<rect x="300" y="${yIn - 60}" width="150" height="120" fill="#fff3cd" stroke="#b58900" stroke-width="2"/><text x="375" y="${yIn - 14}" text-anchor="middle" font-size="14" font-weight="700">PROTECCIONES DC</text><text x="375" y="${yIn + 8}" text-anchor="middle" font-size="12">Fusibles · Seccionador · SPD</text>`;
-  s += `<line x1="450" y1="${yIn}" x2="520" y2="${yIn}" stroke="#e3262e" stroke-width="3"/>`;
-  s += `<rect x="520" y="${yIn - 70}" width="150" height="140" rx="8" fill="#e8f1fb" stroke="#1d6fd6" stroke-width="3"/><text x="595" y="${yIn - 8}" text-anchor="middle" font-size="18" font-weight="700" fill="#0b4a99">INVERSOR</text><text x="595" y="${yIn + 18}" text-anchor="middle" font-size="16" fill="#0b4a99">${inversorKw} kW ${trifasico ? 'trifásico' : 'monofásico'}</text>`;
-  if (bateria) s += `<rect x="540" y="${yIn + 90}" width="110" height="46" fill="#e6f4ea" stroke="#2e9c40" stroke-width="2"/><text x="595" y="${yIn + 118}" text-anchor="middle" font-size="13" font-weight="700" fill="#1b5e20">BATERÍA</text><line x1="595" y1="${yIn + 70}" x2="595" y2="${yIn + 90}" stroke="#e3262e" stroke-width="3"/>`;
-  s += `<line x1="670" y1="${yIn}" x2="740" y2="${yIn}" stroke="${COLOR_FASE.L1}" stroke-width="3"/>`;
-  s += `<rect x="740" y="${yIn - 60}" width="120" height="120" fill="#fff" stroke="#111" stroke-width="2"/><text x="800" y="${yIn - 14}" text-anchor="middle" font-size="14" font-weight="700">CUADRO AC</text><text x="800" y="${yIn + 8}" text-anchor="middle" font-size="12">Magneto · Dif. · SPD</text>`;
-  s += `<line x1="860" y1="${yIn}" x2="900" y2="${yIn}" stroke="${COLOR_FASE.N}" stroke-width="3"/><rect x="900" y="${yIn - 40}" width="80" height="80" fill="#2c3e50"/><text x="940" y="${yIn - 4}" text-anchor="middle" font-size="14" fill="#9be7ff">kWh</text><text x="940" y="${yIn + 18}" text-anchor="middle" font-size="11" fill="#fff">RED</text>`;
+  s += badge(360, y0 - 18, 'cadenas');
+  s += badge(440, y0 - 36, 'fusibles');
+  const yR = yMid - 12; const yN = yMid + 12;
+  const nS = cadenas.length;
+  s += `<path d="M520 ${y0 + 12}V${y0 + (nS - 1) * hCad + 12}" stroke="${rojo}" stroke-width="3" fill="none"/><path d="M520 ${yR}H600" stroke="${rojo}" stroke-width="3" fill="none"/>`;
+  s += `<path d="M530 ${y0 + 30}V${y0 + (nS - 1) * hCad + 30}" stroke="${negro}" stroke-width="3" fill="none"/><path d="M530 ${yN}H600" stroke="${negro}" stroke-width="3" fill="none"/>`;
+  // seccionador (dos contactos abiertos con maneta)
+  s += `<g data-equipo="seccionador" style="cursor:pointer"><rect x="600" y="${yMid - 28}" width="60" height="56" rx="4" fill="#fff" stroke="#111" stroke-width="2"/>`;
+  for (const [yy, col] of [[yR, rojo], [yN, negro]]) s += `<circle cx="610" cy="${yy}" r="2.6" fill="${col}"/><circle cx="650" cy="${yy}" r="2.6" fill="${col}"/><line x1="610" y1="${yy}" x2="644" y2="${yy - 9}" stroke="${col}" stroke-width="2"/>`;
+  s += `<line x1="620" y1="${yMid - 28}" x2="620" y2="${yMid - 38}" stroke="#111" stroke-width="3"/><rect x="612" y="${yMid - 46}" width="16" height="9" fill="#e3262e" stroke="#111"/></g>`;
+  s += badge(630, yMid + 42, 'seccionador');
+  s += `<path d="M660 ${yR}H700M660 ${yN}H700" stroke-width="3" fill="none" stroke="${rojo}"/><path d="M660 ${yN}H700" stroke="${negro}" stroke-width="3" fill="none"/>`;
+  // protector DC a tierra
+  s += `<g data-equipo="spd_dc" style="cursor:pointer"><rect x="546" y="${yMid + 28}" width="30" height="22" rx="3" fill="#fff" stroke="#111" stroke-width="1.8"/><path d="M552 ${yMid + 34}l8 4l-8 4l8 4" stroke="#111" fill="none" stroke-width="1.6"/></g><path d="M561 ${yN}V${yMid + 28}M561 ${yMid + 50}V${yTierra}" stroke="#2e9c40" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>`;
+  s += badge(590, yMid + 62, 'spd_dc');
+  // Inversor
+  const xI = 760; const hI = 190;
+  s += `<g data-equipo="inversor" style="cursor:pointer" filter="url(#spSombra)"><rect x="${xI}" y="${yMid - hI / 2}" width="190" height="${hI}" rx="12" fill="url(#spInv)" stroke="#1d6fd6" stroke-width="3"/><text x="${xI + 95}" y="${yMid - 40}" text-anchor="middle" font-size="19" font-weight="700" fill="#0b4a99">INVERSOR</text><text x="${xI + 95}" y="${yMid - 16}" text-anchor="middle" font-size="14" fill="#0b4a99">${inversorKw} kW ${trifasico ? 'trifásico' : 'monofásico'}</text>`
+    + `<rect x="${xI + 45}" y="${yMid - 4}" width="100" height="34" rx="3" fill="#0c1116"/><text x="${xI + 95}" y="${yMid + 19}" text-anchor="middle" font-size="16" font-family="monospace" fill="#42e08a">${inversorKw}.00 kW</text>`
+    + `<text x="${xI + 8}" y="${yMid + 62}" font-size="11" fill="#0b4a99">DC ◄ MPPT 1 · 2</text><text x="${xI + 182}" y="${yMid + 62}" text-anchor="end" font-size="11" fill="#0b4a99">AC ►</text></g>`;
+  s += `<path d="M700 ${yR}H${xI}" stroke="${rojo}" stroke-width="3" fill="none"/><path d="M700 ${yN}H${xI}" stroke="${negro}" stroke-width="3" fill="none"/>`;
+  s += badge(xI + 95, yMid - hI / 2 - 14, 'inversor');
+  s += `<path d="M${xI + 40} ${yMid + hI / 2}V${yTierra}" stroke="#2e9c40" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>`;
+  if (bateria) {
+    const yB = yMid + hI / 2 + 34;
+    s += `<g data-equipo="bateria" style="cursor:pointer" filter="url(#spSombra)"><rect x="${xI + 40}" y="${yB}" width="110" height="46" rx="5" fill="url(#spBat)" stroke="#2e9c40" stroke-width="2"/><rect x="${xI + 150}" y="${yB + 14}" width="7" height="18" fill="#2e9c40"/><text x="${xI + 95}" y="${yB + 28}" text-anchor="middle" font-size="13" font-weight="700" fill="#1b5e20">BATERÍA</text></g><path d="M${xI + 120} ${yMid + hI / 2}V${yB}" stroke="${rojo}" stroke-width="3" fill="none"/>`;
+    s += badge(xI + 175, yB + 10, 'bateria');
+  }
+  // Protecciones AC
+  const xA = 990; const lineas = trifasico ? 'L1 L2 L3 N' : 'L N';
+  s += `<path d="M${xI + 190} ${yMid}H${xA}" stroke="${COLOR_FASE.L1}" stroke-width="3" fill="none"/><path d="M${xI + 190} ${yMid + 14}H${xA}" stroke="${COLOR_FASE.N}" stroke-width="3" fill="none"/>`;
+  s += `<g filter="url(#spSombra)"><rect x="${xA}" y="${yMid - 70}" width="150" height="150" rx="8" fill="#fff" stroke="#111" stroke-width="2"/></g><text x="${xA + 75}" y="${yMid - 52}" text-anchor="middle" font-size="12" font-weight="700">PROTECCIONES AC</text>`;
+  s += `<g data-equipo="magneto_ac" style="cursor:pointer"><rect x="${xA + 12}" y="${yMid - 38}" width="40" height="40" rx="4" fill="#f4f5f6" stroke="#111" stroke-width="1.6"/><path d="M${xA + 22} ${yMid - 14}q5 -16 10 0t10 0" stroke="#111" fill="none" stroke-width="1.8"/><text x="${xA + 32}" y="${yMid + 14}" text-anchor="middle" font-size="9">C${calibreAc(inversorKw, trifasico)}A</text></g>`;
+  s += `<g data-equipo="dif_ac" style="cursor:pointer"><rect x="${xA + 58}" y="${yMid - 38}" width="40" height="40" rx="4" fill="#f4f5f6" stroke="#111" stroke-width="1.6"/><circle cx="${xA + 78}" cy="${yMid - 20}" r="9" fill="none" stroke="#111" stroke-width="1.8"/><text x="${xA + 78}" y="${yMid - 17}" text-anchor="middle" font-size="9" font-weight="700">T</text><text x="${xA + 78}" y="${yMid + 14}" text-anchor="middle" font-size="9">30mA</text></g>`;
+  s += `<g data-equipo="spd_ac" style="cursor:pointer"><rect x="${xA + 104}" y="${yMid - 38}" width="34" height="40" rx="4" fill="#f4f5f6" stroke="#111" stroke-width="1.6"/><path d="M${xA + 112} ${yMid - 24}l9 5l-9 5l9 5" stroke="#111" fill="none" stroke-width="1.6"/><text x="${xA + 121}" y="${yMid + 14}" text-anchor="middle" font-size="9">SPD</text></g>`;
+  s += `<text x="${xA + 75}" y="${yMid + 40}" text-anchor="middle" font-size="11" fill="#555">${lineas} + PE</text>`;
+  s += badge(xA + 32, yMid + 64, 'magneto_ac') + badge(xA + 78, yMid + 64, 'dif_ac') + badge(xA + 121, yMid + 64, 'spd_ac');
+  s += `<path d="M${xA + 121} ${yMid + 2}V${yTierra}" stroke="#2e9c40" stroke-width="1.6" stroke-dasharray="5 3" fill="none"/>`;
+  // Cuadro general, contador y red
+  const xG = 1190;
+  s += `<path d="M${xA + 150} ${yMid}H${xG}" stroke="${COLOR_FASE.L1}" stroke-width="3" fill="none"/><path d="M${xA + 150} ${yMid + 14}H${xG}" stroke="${COLOR_FASE.N}" stroke-width="3" fill="none"/>`;
+  s += `<g data-equipo="cuadro" style="cursor:pointer" filter="url(#spSombra)"><rect x="${xG}" y="${yMid - 40}" width="110" height="90" rx="6" fill="#eef1f4" stroke="#111" stroke-width="2"/><text x="${xG + 55}" y="${yMid - 14}" text-anchor="middle" font-size="13" font-weight="700">CUADRO</text><text x="${xG + 55}" y="${yMid + 4}" text-anchor="middle" font-size="13" font-weight="700">GENERAL</text><text x="${xG + 55}" y="${yMid + 24}" text-anchor="middle" font-size="10" fill="#555">Consumos</text></g>`;
+  s += badge(xG + 55, yMid - 52, 'cuadro');
+  s += `<path d="M${xG + 55} ${yMid + 50}V${yMid + 96}" stroke="${COLOR_FASE.L1}" stroke-width="3" fill="none"/>`;
+  s += `<g data-equipo="contador" style="cursor:pointer" filter="url(#spSombra)"><rect x="${xG + 10}" y="${yMid + 96}" width="90" height="56" rx="5" fill="#2c3e50"/><text x="${xG + 55}" y="${yMid + 118}" text-anchor="middle" font-size="12" fill="#9be7ff">kWh ⇄</text><text x="${xG + 55}" y="${yMid + 140}" text-anchor="middle" font-size="10" fill="#fff">CONTADOR</text></g>`;
+  s += badge(xG + 118, yMid + 104, 'contador');
+  s += `<path d="M${xG + 55} ${yMid + 152}V${yMid + 190}" stroke="${COLOR_FASE.L1}" stroke-width="3" fill="none"/><g data-equipo="red" style="cursor:pointer"><path d="M${xG + 15} ${yMid + 190}h80l-12 24h-56z" fill="#444"/><text x="${xG + 55}" y="${yMid + 232}" text-anchor="middle" font-size="12" font-weight="700">RED</text></g>`;
+  // Puesta a tierra
+  s += `<path d="M30 ${yTierra}H${xG + 55}" stroke="#2e9c40" stroke-width="3" stroke-dasharray="9 4" fill="none"/><text x="34" y="${yTierra + 16}" font-size="11" fill="#1b5e20" font-weight="700">Barra de puesta a tierra (PE)</text>`;
+  s += `<g data-equipo="tierra" style="cursor:pointer"><path d="M${xG + 55} ${yTierra}V${yTierra + 18}M${xG + 40} ${yTierra + 18}h30M${xG + 46} ${yTierra + 24}h18M${xG + 51} ${yTierra + 30}h8" stroke="#2e9c40" stroke-width="2.4" fill="none"/></g>`;
+  s += badge(xG + 95, yTierra + 18, 'tierra');
+  // Leyenda y lista de equipos
+  s += `<text x="24" y="${yTabla}" font-size="15" font-weight="700" fill="#111">Lista de equipos (toca un número para ver el detalle)</text>`;
+  eq.forEach((e, i) => {
+    const col = i < filasTabla ? 0 : 1; const fila = i % filasTabla; const x = 24 + col * 690; const y = yTabla + 24 + fila * 22;
+    s += `<g data-equipo="${e.id}" style="cursor:pointer"><circle cx="${x + 9}" cy="${y - 4}" r="9" fill="#0b4a99"/><text x="${x + 9}" y="${y}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${e.n}</text><text x="${x + 24}" y="${y}" font-size="11" fill="#111"><tspan font-weight="700">${limpio(e.nombre)}:</tspan> ${limpio(recorta(e.detalle, 96))}</text></g>`;
+  });
+  s += `<g font-size="11"><line x1="30" y1="${H - 12}" x2="52" y2="${H - 12}" stroke="${rojo}" stroke-width="3"/><text x="58" y="${H - 8}">Positivo DC</text><line x1="150" y1="${H - 12}" x2="172" y2="${H - 12}" stroke="${negro}" stroke-width="3"/><text x="178" y="${H - 8}">Negativo DC</text><line x1="280" y1="${H - 12}" x2="302" y2="${H - 12}" stroke="#2e9c40" stroke-width="2" stroke-dasharray="5 3"/><text x="308" y="${H - 8}">Tierra</text><line x1="370" y1="${H - 12}" x2="392" y2="${H - 12}" stroke="${COLOR_FASE.L1}" stroke-width="3"/><text x="398" y="${H - 8}">Fase</text><line x1="450" y1="${H - 12}" x2="472" y2="${H - 12}" stroke="${COLOR_FASE.N}" stroke-width="3"/><text x="478" y="${H - 8}">Neutro</text></g>`;
   return s + '</svg>';
 }
 
