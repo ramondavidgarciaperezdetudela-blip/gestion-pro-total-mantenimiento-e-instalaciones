@@ -1,3 +1,4 @@
+import InterruptorMejoraFotos from '@/components/InterruptorMejoraFotos';
 import FormularioTecnico, { TECNICO_VACIO } from '@/components/taller/FormularioTecnico';
 import { toast } from 'sonner';
 import { caducidadesTecnico } from '@/lib/taller';
@@ -1270,6 +1271,7 @@ export default function CompanyConfig() {
             </CardHeader>
             <CardContent className="space-y-4">
               <InterruptorIA />
+              <InterruptorMejoraFotos />
               <AICalcConfig />
             </CardContent>
           </Card>

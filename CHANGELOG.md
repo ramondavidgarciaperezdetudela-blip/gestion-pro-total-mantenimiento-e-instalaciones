@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.172.0] — 2026-12-11
+
+### Añadido
+- **Mejora automática de las fotos, sin internet.** Al subir una foto (cámara de la tablet o galería) se corrigen sola la luz, el color (balance de blancos), el contraste, el ruido y el enfoque. Se hace en el propio aparato, sin internet ni créditos. Es procesado de imagen, no IA generativa: mejora lo que la cámara captó pero no inventa detalle que no vio (una foto muy movida sigue siendo movida). Se puede apagar en Configuración (junto al interruptor de IA). Los PNG, logos, firmas y planos no se tocan.
+- Prueba `test:mejorarfoto` (9 comprobaciones).
+
 ## [1.171.3] — 2026-12-11
 
 ### Corregido
