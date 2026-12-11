@@ -15,6 +15,20 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.170.0] — 2026-12-11
+
+### Añadido
+- **Dibujar el plano desde un boceto con IA** («Dibujar desde boceto (IA)» en el editor de planos y «Boceto → plano con IA» en CADCraft). Haces una foto o una captura del boceto, o lo describes con palabras, y la IA dibuja el plano: recintos y cámaras, muros, puertas y ventanas, equipos, tuberías, cables y conductos, formas CAD y cotas.
+- **Cinco plugins de especialidad**, que se pueden combinar: Planos y obra, Placas solares, Electricidad, Climatización y ventilación, y Refrigeración. Cada uno le da a la IA su catálogo de equipos y sus reglas de diseño.
+- **Placas solares** en el catálogo (panel, inversor, batería, cuadro de protecciones CC/CA y contador bidireccional). La IA pide campos de paneles (filas × columnas, inclinación, orientación, giro) y el programa coloca cada panel; en 3D se ven inclinados sobre su estructura y el resultado indica los kWp.
+- **Vista previa, 3D y exportación** antes de aceptar: se ve el plano dibujado, se mira en 3D (real o isométrica de reserva), y se puede dibujar en el plano (añadiendo o sustituyendo), abrir en CADCraft o descargar como DXF.
+- **Sin IA a mano**: «Copiar petición» para usarla en cualquier otra IA y «Pegar respuesta» para traer el resultado; además hay un plano de ejemplo por especialidad.
+- **CADCraft**: el plano de la IA se abre en CADCraft (en el ordenador, en su ventana; en móvil y tableta, en la versión web); tuberías, cables y formas CAD viajan en su capa; nuevo comando `PLACAS` para colocar un campo solar; los equipos solares entran en su biblioteca y menú; y «Ver un plano DXF o DWG en 3D» para enseñárselo al cliente.
+- La IA lee imágenes también en la versión sin Base44 (Claude, OpenRouter con modelos de visión y Ollama con modelos de visión).
+
+### Comprobado
+- Nuevo `test:boceto` (73 comprobaciones): plugins, prompt, validación de respuestas absurdas o peligrosas, solar, aplicar al plano sin tocar el original, ida y vuelta con CADCraft y escena 3D.
+
 ## [1.169.0] — 2026-12-11
 - **3D real del plano (WebGL).** La pestaña «Vista 3D» y el «Visor 3D» ahora enseñan la instalación en 3D de verdad: giras, acercas y desplazas con el ratón o los dedos; pulsas **Entrar** y la recorres por dentro a pie (flechas, W A S D o los botones de pantalla). Las cámaras llevan sus muros con espesor, suelo, techo opcional, **puertas con la hoja abierta** y **ventanas** que abren hueco en el muro; los equipos tienen su forma (evaporador con ventiladores, condensadora con ventilador y batería, split de pared, cassette, conductos, rejillas, central, cuadro, vitrina, arcón) y las tuberías (aspiración aislada y línea de líquido), conductos, cables y desagües van a su altura. Opciones: techo, muros transparentes, nombres, girar solo, planta/alzado. Para el cliente: **Foto** (PNG), **Vídeo 360°** (WebM) y **pantalla completa**.
 - **Vista isométrica de reserva.** Si el dispositivo no admite WebGL, o el 3D real falla, se muestra sola la vista isométrica de siempre (con aviso); también se puede elegir a mano con el selector «3D real / Isométrica».

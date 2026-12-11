@@ -63,7 +63,24 @@ async function enviarCorreo({ to, subject, body, html, from_name } = {}) {
   return r.json();
 }
 
+// Las IA que lee el programa (Claude, OpenRouter, Ollama) reciben las imágenes en línea (data:image/...):
+// las que se subieron a un servidor propio o a Supabase se traen aquí y se convierten.
+async function imagenesEnLinea(args) {
+  const urls = Array.isArray(args?.file_urls) ? args.file_urls : [];
+  if (!urls.length) return args;
+  const convertidas = await Promise.all(urls.map(async (u) => {
+    if (typeof u !== 'string' || u.startsWith('data:')) return u;
+    try {
+      const r = await fetch(u);
+      const b = await r.blob();
+      return String(b.type).startsWith('image/') ? await aDataUrl(b) : u;
+    } catch { return u; }
+  }));
+  return { ...args, file_urls: convertidas };
+}
+
 async function invocarIA(args) {
+  args = await imagenesEnLinea(args || {});
   let cfg = ajustesIA();
   if (cfg.proveedor === 'base44') cfg = { ...cfg, proveedor: cfg.openrouter_clave ? 'openrouter' : 'ollama' };
   try {

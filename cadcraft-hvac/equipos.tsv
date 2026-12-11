@@ -23,6 +23,7 @@ Refrigeración	EQ-SEPARADOR_ACEITE	Separador de aceite	0.4	0.4
 Refrigeración	EQ-FILTRO_DESHIDRATADOR	Filtro deshidratador	0.2	0.2
 Refrigeración	EQ-VISOR_LIQUIDO	Visor de líquido	0.15	0.15
 Refrigeración	EQ-VALVULA_SOLENOIDE	Válvula solenoide	0.2	0.2
+Refrigeración	EQ-BOMBA_CONDENSADOS_REF	Bomba de condensados	0.2	0.12
 Refrigeración	EQ-PRESOSTATO	Presostato	0.2	0.2
 Refrigeración	EQ-CONTROL_TEMPERATURA	Control / termostato	0.2	0.2
 Climatización	EQ-EXTERIOR_CLIMA	Unidad exterior	1	0.4
@@ -31,6 +32,7 @@ Climatización	EQ-CONDUCTOS	Unidad de conductos	1.2	0.6
 Climatización	EQ-CONSOLA_SUELO	Consola suelo-techo	1	0.25
 Climatización	EQ-SPLIT_PARED	Split de pared	0.9	0.2
 Climatización	EQ-FANCOIL	Fancoil	0.8	0.3
+Climatización	EQ-BOMBA_CONDENSADOS	Bomba de condensados	0.2	0.12
 Climatización	EQ-RECUPERADOR	Recuperador de calor	1.2	0.8
 Ventilación / Conductos	EQ-REJILLA_IMPULSION	Rejilla impulsión	0.4	0.4
 Ventilación / Conductos	EQ-REJILLA_RETORNO	Rejilla retorno	0.4	0.4
@@ -68,6 +70,11 @@ Seguridad	EQ-EXTINTOR	Extintor	0.3	0.3
 Seguridad	EQ-DETECTOR_HUMO	Detector de humo	0.2	0.2
 Seguridad	EQ-LUZ_EMERGENCIA	Luz de emergencia	0.3	0.15
 Seguridad	EQ-SENALIZACION	Señalización	0.2	0.2
+Placas solares	EQ-PANEL_SOLAR	Panel solar	1.13	1.72
+Placas solares	EQ-INVERSOR_SOLAR	Inversor solar	0.5	0.3
+Placas solares	EQ-BATERIA_SOLAR	Batería de acumulación	0.6	0.25
+Placas solares	EQ-CUADRO_SOLAR	Cuadro de protecciones CC/CA	0.4	0.25
+Placas solares	EQ-CONTADOR_BIDIRECCIONAL	Contador bidireccional	0.25	0.2
 Estructura	EQ-PILAR	Pilar	0.4	0.4
 Estructura	EQ-PUERTA	Puerta	1	0.15
 Estructura	EQ-VENTANA	Ventana	1.2	0.15
