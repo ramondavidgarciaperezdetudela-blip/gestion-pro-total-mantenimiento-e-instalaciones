@@ -1,0 +1,208 @@
+import React, { useMemo, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Sparkles, Plus, Trash2, Download, Printer, Sun, Zap, ClipboardList, Scale, PenTool, Loader2, ImagePlus, ArrowLeft, ArrowRight } from 'lucide-react';
+import NavBar from '@/components/NavBar';
+import { Button } from '@/components/ui/button';
+import { base44 } from '@/api/base44Client';
+import { printDocument } from '@/lib/printHelper';
+import { reducirImagen } from '@/components/plano_frigorifico/DialogoBocetoIA';
+import { esIAApagada } from '@/lib/modoSinIA';
+import {
+  TIPOS, nuevoCuadro, nuevaFila, nuevoModulo, svgCuadro, svgEsquemaSolar, resumenCuadro, equilibrarFases, unidadesDe, U_POR_FILA,
+  circuitosDeTexto, cuadroDeCircuitos, cuadroSolar, cuadroADxf, dibujarCuadroIA, EJEMPLO_VIVIENDA,
+} from '@/lib/cuadroElectrico';
+
+const CLAVE = 'gpt_cuadro_actual';
+const guardado = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { return null; } };
+const bajar = (nombre, contenido, tipo) => {
+  const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+  const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+};
+
+export default function CuadroElectrico() {
+  const [cuadro, setCuadro] = useState(() => guardado() || nuevoCuadro('Cuadro de vivienda'));
+  const [fila, setFila] = useState(0);
+  const [sel, setSel] = useState(null); // id del módulo elegido
+  const [texto, setTexto] = useState(EJEMPLO_VIVIENDA);
+  const [modo, setModo] = useState('rcbo');
+  const [notasIA, setNotasIA] = useState('');
+  const [foto, setFoto] = useState(null);
+  const [trabajando, setTrabajando] = useState(false);
+  const [vista, setVista] = useState('cuadro');
+  const [solar, setSolar] = useState({ cadenas: 2, paneles: 10, wp: 450, kw: 5, tri: false, bateria: false });
+  const entrada = useRef(null);
+
+  const poner = (q) => { setCuadro(q); try { localStorage.setItem(CLAVE, JSON.stringify(q)); } catch { /* sin espacio */ } };
+  const cambiar = (fn) => { const q = JSON.parse(JSON.stringify(cuadro)); fn(q); poner(q); };
+  const svg = useMemo(() => svgCuadro(cuadro), [cuadro]);
+  const esquema = useMemo(() => (cuadro.solar ? svgEsquemaSolar({ cadenas: cuadro.solar.cadenas, inversorKw: cuadro.solar.inversorKw, trifasico: cuadro.solar.trifasico, bateria: cuadro.solar.bateria, nombre: cuadro.nombre }) : ''), [cuadro]);
+  const res = useMemo(() => resumenCuadro(cuadro), [cuadro]);
+  const modulo = cuadro.filas.flatMap((f) => f.modulos).find((m) => m.id === sel) || null;
+  const f = cuadro.filas[Math.min(fila, cuadro.filas.length - 1)];
+
+  const desdeTexto = () => {
+    const c = circuitosDeTexto(texto);
+    if (!c.length) { toast.error('Escribe al menos un circuito (una línea por circuito).'); return; }
+    poner(cuadroDeCircuitos(c, { modo })); setFila(0); setSel(null); setVista('cuadro');
+    toast.success(`Cuadro con ${c.length} circuitos`, { description: 'Hecho sin internet. Ajusta lo que quieras a la derecha.' });
+  };
+  const hacerSolar = () => {
+    const q = cuadroSolar({ cadenas: Array.from({ length: solar.cadenas }, () => ({ paneles: solar.paneles, wp: solar.wp })), inversorKw: solar.kw, trifasico: solar.tri, bateria: solar.bateria });
+    poner(q); setFila(0); setSel(null); setVista('cuadro');
+  };
+  const conIA = async () => {
+    setTrabajando(true);
+    try {
+      const archivos = [];
+      if (foto) { const r = await base44.integrations.Core.UploadFile({ file: new File([foto.blob], 'cuadro.jpg', { type: 'image/jpeg' }) }); archivos.push(r.file_url || r.url); }
+      const q = await dibujarCuadroIA({ invocar: (a) => base44.integrations.Core.InvokeLLM(a), notas: notasIA, archivos });
+      poner(q); setFila(0); setSel(null); setVista('cuadro');
+      toast.success('Cuadro dibujado por la IA', { description: 'Revísalo: la IA puede equivocarse en calibres o en el reparto.' });
+    } catch (e) {
+      toast.error(String(e?.message || e), { description: esIAApagada(e) ? 'Sin IA puedes usar «Desde una lista de circuitos», que funciona sin internet.' : undefined });
+    } finally { setTrabajando(false); }
+  };
+  const abrirCad = async () => {
+    const dxf = cuadroADxf(cuadro); const nombre = (cuadro.nombre || 'cuadro').replace(/[^\w-]+/g, '_');
+    const puente = typeof window !== 'undefined' ? window.gptCadcraft : null;
+    if (puente?.abrirLibre) {
+      const r = await puente.abrirLibre({ dxf, nombre }).catch((e) => ({ ok: false, error: String(e?.message || e) }));
+      if (r?.ok) { toast.success('Cuadro abierto en CADCraft'); return; }
+      toast.error(r?.error || 'No se pudo abrir CADCraft; se descarga el DXF.');
+    }
+    bajar(`${nombre}.dxf`, dxf, 'application/dxf');
+  };
+  const imprimir = () => printDocument(`<!doctype html><html><head><meta charset="utf-8"><title>${cuadro.nombre}</title><style>@page{size:A3 landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}</style></head><body>${svg}${esquema}</body></html>`, cuadro.nombre || 'Cuadro eléctrico');
+  const png = async () => {
+    const im = new Image(); const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    await new Promise((ok, mal) => { im.onload = ok; im.onerror = mal; im.src = url; });
+    const k = 2; const c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); c.toBlob((b) => { const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `${cuadro.nombre || 'cuadro'}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2000); });
+  };
+
+  const campo = (k, tipo = 'text') => (
+    <input type={tipo} className="w-full rounded border px-2 py-1 text-sm" value={modulo?.[k] ?? ''}
+      onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); if (m) m[k] = tipo === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value; })} />
+  );
+  const mover = (d) => cambiar((q) => { const fl = q.filas.find((x) => x.modulos.some((m) => m.id === sel)); const i = fl.modulos.findIndex((m) => m.id === sel); const j = i + d; if (j < 0 || j >= fl.modulos.length) return; [fl.modulos[i], fl.modulos[j]] = [fl.modulos[j], fl.modulos[i]]; });
+
+  return (
+    <div className="min-h-screen bg-slate-50" data-prueba="cuadro-electrico">
+      <NavBar title="Cuadro eléctrico y solar" />
+      <div className="mx-auto max-w-[1500px] space-y-3 p-3">
+        <div className="grid gap-3 lg:grid-cols-[340px_1fr_300px]">
+          {/* Crear */}
+          <div className="space-y-3">
+            <section className="rounded-xl border bg-white p-3">
+              <h2 className="mb-1 flex items-center gap-2 font-semibold"><ClipboardList className="h-4 w-4" />Desde una lista de circuitos</h2>
+              <p className="mb-2 text-xs text-slate-500">Una línea por circuito: nombre, calibre (C16 o 16A), polos (1P, 3P) y potencia (W). Sin internet ni IA.</p>
+              <textarea className="h-36 w-full rounded border p-2 text-sm" value={texto} onChange={(e) => setTexto(e.target.value)} data-prueba="lista-circuitos" />
+              <select className="mt-2 w-full rounded border px-2 py-1 text-sm" value={modo} onChange={(e) => setModo(e.target.value)}>
+                <option value="rcbo">Magnetotérmico + diferencial en cada circuito</option>
+                <option value="grupos">Un diferencial por cada 5 magnetotérmicos</option>
+              </select>
+              <Button className="mt-2 w-full" onClick={desdeTexto} data-prueba="crear-cuadro"><Zap className="mr-1 h-4 w-4" />Dibujar el cuadro</Button>
+            </section>
+            <section className="rounded-xl border bg-white p-3">
+              <h2 className="mb-2 flex items-center gap-2 font-semibold"><Sun className="h-4 w-4" />Placas solares</h2>
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <label>Cadenas<input type="number" min="1" max="6" className="w-full rounded border px-2 py-1" value={solar.cadenas} onChange={(e) => setSolar({ ...solar, cadenas: Math.max(1, Math.min(6, Number(e.target.value) || 1)) })} /></label>
+                <label>Paneles por cadena<input type="number" min="1" max="30" className="w-full rounded border px-2 py-1" value={solar.paneles} onChange={(e) => setSolar({ ...solar, paneles: Math.max(1, Number(e.target.value) || 1) })} /></label>
+                <label>Wp por panel<input type="number" min="100" className="w-full rounded border px-2 py-1" value={solar.wp} onChange={(e) => setSolar({ ...solar, wp: Number(e.target.value) || 450 })} /></label>
+                <label>Inversor (kW)<input type="number" min="1" step="0.5" className="w-full rounded border px-2 py-1" value={solar.kw} onChange={(e) => setSolar({ ...solar, kw: Number(e.target.value) || 5 })} /></label>
+              </div>
+              <label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={solar.tri} onChange={(e) => setSolar({ ...solar, tri: e.target.checked })} />Trifásico</label>
+              <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={solar.bateria} onChange={(e) => setSolar({ ...solar, bateria: e.target.checked })} />Con batería</label>
+              <Button className="mt-2 w-full" variant="outline" onClick={hacerSolar} data-prueba="crear-solar">Dibujar cuadro y esquema solar</Button>
+            </section>
+            <section className="rounded-xl border bg-white p-3">
+              <h2 className="mb-1 flex items-center gap-2 font-semibold"><Sparkles className="h-4 w-4" />Con IA (boceto o descripción)</h2>
+              <textarea className="h-20 w-full rounded border p-2 text-sm" placeholder="Describe el cuadro, o sube una foto de tu boceto…" value={notasIA} onChange={(e) => setNotasIA(e.target.value)} />
+              <input ref={entrada} type="file" accept="image/*" capture="environment" className="hidden" onChange={async (e) => { const a = e.target.files?.[0]; e.target.value = ''; if (a) { try { setFoto(await reducirImagen(a)); } catch (er) { toast.error(String(er?.message || er)); } } }} />
+              <div className="mt-2 flex gap-2">
+                <Button variant="outline" size="sm" onClick={() => entrada.current?.click()}><ImagePlus className="mr-1 h-4 w-4" />{foto ? 'Cambiar foto' : 'Foto del boceto'}</Button>
+                <Button size="sm" onClick={conIA} disabled={trabajando} data-prueba="cuadro-ia">{trabajando ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1 h-4 w-4" />}Dibujar con IA</Button>
+              </div>
+            </section>
+          </div>
+
+          {/* Dibujo */}
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <input className="rounded border px-2 py-1 text-sm font-semibold" value={cuadro.nombre} onChange={(e) => cambiar((q) => { q.nombre = e.target.value; })} />
+              {cuadro.solar && (
+                <div className="flex overflow-hidden rounded border text-sm">
+                  <button className={`px-3 py-1 ${vista === 'cuadro' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('cuadro')}>Cuadro</button>
+                  <button className={`px-3 py-1 ${vista === 'esquema' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('esquema')}>Esquema solar</button>
+                </div>
+              )}
+              <div className="ml-auto flex flex-wrap gap-1">
+                <Button size="sm" variant="outline" onClick={() => cambiar((q) => { equilibrarFases(q); })}><Scale className="mr-1 h-4 w-4" />Equilibrar fases</Button>
+                <Button size="sm" variant="outline" onClick={() => bajar(`${cuadro.nombre || 'cuadro'}.svg`, vista === 'esquema' ? esquema : svg, 'image/svg+xml')}><Download className="mr-1 h-4 w-4" />SVG</Button>
+                <Button size="sm" variant="outline" onClick={png}><Download className="mr-1 h-4 w-4" />PNG</Button>
+                <Button size="sm" variant="outline" onClick={imprimir}><Printer className="mr-1 h-4 w-4" />Imprimir / PDF</Button>
+                <Button size="sm" onClick={abrirCad} data-prueba="cuadro-cad"><PenTool className="mr-1 h-4 w-4" />Abrir en CADCraft (DXF)</Button>
+              </div>
+            </div>
+            <div className="overflow-auto rounded-xl border bg-white p-2 [&_svg]:h-auto [&_svg]:max-w-none" style={{ maxHeight: '78vh' }} data-prueba="dibujo-cuadro"
+              onClick={(e) => { const g = e.target.closest?.('[data-modulo]'); setSel(g ? g.getAttribute('data-modulo') : null); if (g) { const i = cuadro.filas.findIndex((x) => x.modulos.some((m) => m.id === g.getAttribute('data-modulo'))); if (i >= 0) setFila(i); } }}
+              dangerouslySetInnerHTML={{ __html: vista === 'esquema' && esquema ? esquema : svg }} />
+            {res.avisos.map((a, i) => <p key={i} className="rounded bg-amber-50 p-2 text-xs text-amber-800">{a}</p>)}
+          </div>
+
+          {/* Edición */}
+          <div className="space-y-3">
+            <section className="rounded-xl border bg-white p-3">
+              <h2 className="mb-2 font-semibold">Añadir módulo</h2>
+              <div className="mb-2 flex flex-wrap items-center gap-1 text-xs">
+                {cuadro.filas.map((fl, i) => <button key={fl.id} className={`rounded border px-2 py-1 ${i === fila ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setFila(i)}>{fl.nombre || `Fila ${i + 1}`}</button>)}
+                <button className="rounded border px-2 py-1" onClick={() => { cambiar((q) => { q.filas.push(nuevaFila(`Fila ${q.filas.length + 1}`)); }); setFila(cuadro.filas.length); }}><Plus className="inline h-3 w-3" />Fila</button>
+              </div>
+              <p className="mb-1 text-xs text-slate-500">{f ? `${f.modulos.reduce((a, m) => a + unidadesDe(m), 0)} / ${U_POR_FILA} módulos en esta fila` : ''}</p>
+              <div className="grid max-h-56 grid-cols-1 gap-1 overflow-auto">
+                {Object.entries(TIPOS).map(([id, t]) => (
+                  <button key={id} className="rounded border px-2 py-1 text-left text-xs hover:bg-slate-100" data-prueba={`anadir-${id}`}
+                    onClick={() => cambiar((q) => { const fl = q.filas[Math.min(fila, q.filas.length - 1)]; const m = nuevoModulo(id); fl.modulos.push(m); setSel(m.id); })}>
+                    + {t.nombre}
+                  </button>
+                ))}
+              </div>
+            </section>
+            {modulo ? (
+              <section className="space-y-2 rounded-xl border bg-white p-3" data-prueba="editar-modulo">
+                <h2 className="font-semibold">{TIPOS[modulo.tipo]?.nombre}</h2>
+                <label className="block text-xs">Nombre del circuito{campo('etiqueta')}</label>
+                <label className="block text-xs">Polos
+                  <select className="w-full rounded border px-2 py-1 text-sm" value={modulo.polos} onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); m.polos = e.target.value; })}>
+                    {TIPOS[modulo.tipo].polos.map((p) => <option key={p}>{p}</option>)}
+                  </select></label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="text-xs">Calibre (A){campo('amp', 'number')}</label>
+                  <label className="text-xs">Potencia (W){campo('potencia', 'number')}</label>
+                  {'curva' in modulo && <label className="text-xs">Curva (B/C/D){campo('curva')}</label>}
+                  {'sens' in modulo && <label className="text-xs">Sensib. (mA){campo('sens', 'number')}</label>}
+                  {modulo.tipo === 'inversor' && <label className="text-xs">kW{campo('kw', 'number')}</label>}
+                </div>
+                <label className="block text-xs">Fase
+                  <select className="w-full rounded border px-2 py-1 text-sm" value={modulo.fase || 'L1'} onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); m.fase = e.target.value; })}>
+                    <option>L1</option><option>L2</option><option>L3</option></select></label>
+                <div className="flex gap-1">
+                  <Button size="sm" variant="outline" onClick={() => mover(-1)}><ArrowLeft className="h-4 w-4" /></Button>
+                  <Button size="sm" variant="outline" onClick={() => mover(1)}><ArrowRight className="h-4 w-4" /></Button>
+                  <Button size="sm" variant="outline" className="ml-auto text-red-600" onClick={() => { cambiar((q) => { q.filas.forEach((x) => { x.modulos = x.modulos.filter((m) => m.id !== sel); }); }); setSel(null); }}><Trash2 className="mr-1 h-4 w-4" />Quitar</Button>
+                </div>
+              </section>
+            ) : <p className="rounded-xl border bg-white p-3 text-xs text-slate-500">Toca un módulo del dibujo para editarlo.</p>}
+            <section className="rounded-xl border bg-white p-3 text-xs">
+              <h2 className="mb-1 font-semibold">Resumen</h2>
+              {Object.entries(res.porTipo).map(([t, n]) => <div key={t} className="flex justify-between"><span>{TIPOS[t]?.nombre || t}</span><b>{n}</b></div>)}
+              <div className="mt-2 border-t pt-1">Potencia: L1 {Math.round(res.potencia.L1)} W · L2 {Math.round(res.potencia.L2)} W · L3 {Math.round(res.potencia.L3)} W</div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

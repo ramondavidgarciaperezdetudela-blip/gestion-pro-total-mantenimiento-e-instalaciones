@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { createPageUrl } from '@/utils';
 import NavBar from '@/components/NavBar';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -146,6 +148,7 @@ export default function CADCraft() {
           <h2 className="font-semibold">Dibujar con IA desde un boceto</h2>
           <p className="text-xs text-slate-600">Haz una foto a tu boceto o descríbelo: la IA dibuja el plano (planos, placas solares, electricidad, clima y refrigeración) y lo abre aquí en CADCraft, o lo ves en 3D para enseñárselo al cliente.</p>
           <Button onClick={() => setBoceto(true)} className="w-full" data-prueba="cad-boceto"><Wand2 className="w-4 h-4 mr-2" />Boceto → plano con IA</Button>
+          <Button asChild variant="outline" className="w-full mt-2" data-prueba="cad-cuadro"><Link to={createPageUrl('CuadroElectrico')}><PenTool className="w-4 h-4 mr-2" />Cuadros eléctricos y solar (se abren aquí en DXF)</Link></Button>
           <Button variant="outline" onClick={() => setImportar3d(true)} className="w-full" data-prueba="cad-ver3d"><Box className="w-4 h-4 mr-2" />Ver un plano DXF o DWG en 3D</Button>
         </div>
         {escritorio && (
