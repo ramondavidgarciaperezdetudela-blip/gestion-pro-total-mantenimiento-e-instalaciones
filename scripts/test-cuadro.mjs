@@ -1,0 +1,60 @@
+// Cuadros eléctricos: módulos, cables por fase, solar, DXF, lista de circuitos y respuesta de la IA.
+import assert from 'node:assert/strict';
+import * as Q from '../src/lib/cuadroElectrico.js';
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+
+// circuitos desde texto
+const circ = Q.circuitosDeTexto(Q.EJEMPLO_VIVIENDA);
+ok(circ.length === 9, '9 circuitos leídos');
+ok(circ[0].amp === 10 && circ[0].potencia === 1200 && /alumbrado/i.test(circ[0].etiqueta), 'C10, 1200 W y nombre');
+ok(Q.circuitosDeTexto('Aire trifásico C25 3P')[0].polos === '3P', 'trifásico');
+ok(Q.circuitosDeTexto('Horno 3500W')[0].amp === 20, 'calibre por potencia');
+ok(Q.circuitosDeTexto('\n\n').length === 0, 'vacío');
+
+// cuadro de vivienda
+const q = Q.cuadroDeCircuitos(circ);
+const todos = q.filas.flatMap((f) => f.modulos);
+ok(todos.filter((m) => m.tipo === 'magneto_dif').length === 9, '9 magneto+dif');
+ok(q.filas.every((f) => f.modulos.reduce((a, m) => a + Q.unidadesDe(m), 0) <= Q.U_POR_FILA), 'ninguna fila pasa de 24 módulos');
+const r = Q.resumenCuadro(q);
+const w = Object.values(r.potencia);
+ok(Math.max(...w) - Math.min(...w) < 2500, `fases equilibradas ${w.map(Math.round)}`);
+// modo magneto + diferencial por grupos
+const q2 = Q.cuadroDeCircuitos(circ, { modo: 'grupos' });
+ok(q2.filas.flatMap((f) => f.modulos).filter((m) => m.tipo === 'diferencial').length === 2, '2 diferenciales por grupos de 5');
+
+// SVG
+const svg = Q.svgCuadro(q);
+ok(svg.startsWith('<svg') && svg.endsWith('</svg>'), 'SVG completo');
+ok((svg.match(/data-modulo=/g) || []).length === todos.length + 0 || (svg.match(/data-modulo=/g) || []).length >= todos.length, 'un grupo por módulo');
+ok(svg.includes(Q.COLOR_FASE.L1) && svg.includes(Q.COLOR_FASE.L2) && svg.includes(Q.COLOR_FASE.L3) && svg.includes(Q.COLOR_FASE.N), 'cables de las cuatro líneas');
+ok(!/CHNT|CHINT|DEKraft/i.test(svg), 'sin marcas de fabricantes');
+ok(Q.svgCuadro({ nombre: '<script>', filas: [{ id: 'a<', modulos: [Q.nuevoModulo('magneto', { etiqueta: '<img onerror=x>' })] }] }).indexOf('<script') === -1, 'texto escapado');
+
+// solar
+const sol = Q.cuadroSolar({ cadenas: [{ paneles: 10, wp: 450, isc: 11 }, { paneles: 10, wp: 450, isc: 11 }], inversorKw: 5 });
+const tipos = sol.filas.flatMap((f) => f.modulos.map((m) => m.tipo));
+ok(['fusible_dc', 'seccionador_dc', 'spd_dc', 'inversor', 'magneto', 'diferencial', 'spd', 'contador_bidi'].every((t) => tipos.includes(t)), 'todos los componentes solares');
+ok(tipos.filter((t) => t === 'fusible_dc').length === 2, 'un portafusibles por cadena');
+ok(sol.filas[2].modulos[0].amp >= 25, 'protección AC dimensionada (5 kW/230 V ≈ 22 A ×1,25)');
+ok(Q.svgCuadro(sol).includes('INVERSOR'), 'inversor dibujado');
+const es = Q.svgEsquemaSolar({ cadenas: [{ paneles: 10, wp: 450 }, { paneles: 8, wp: 450 }], inversorKw: 5, bateria: true });
+ok(es.includes('kWp') && es.includes('BATERÍA') && es.includes('PROTECCIONES DC'), 'esquema de bloques solar');
+ok(Q.cuadroSolar({ inversorKw: 10, trifasico: true }).filas[2].modulos[0].polos === '4P', 'trifásico → 4P');
+
+// DXF
+const dxf = Q.cuadroADxf(q);
+ok(dxf.includes('SECTION') && dxf.trim().endsWith('EOF') && dxf.includes('CUADRO-MODULOS') && dxf.includes('CUADRO-CABLE-L3'), 'DXF con capas');
+ok((dxf.match(/\nLINE\n/g) || []).length > 60 && (dxf.match(/\nCIRCLE\n/g) || []).length > 30, 'líneas y bornes');
+ok(!/NaN|undefined/.test(dxf), 'sin NaN');
+
+// IA
+const bien = Q.normalizarCuadro({ nombre: 'X', filas: [{ modulos: [{ tipo: 'magneto', amp: 16, curva: 'C', etiqueta: 'HORNO' }, { tipo: 'invent', amp: 1 }, { tipo: 'diferencial', polos: '9P', amp: -4 }] }] });
+ok(bien.filas[0].modulos.length === 2 && bien.filas[0].modulos[1].polos === '2P' && bien.filas[0].modulos[1].amp === 40, 'IA: descarta lo inventado y corrige valores');
+ok(Q.normalizarCuadro('basura {"filas":[{"modulos":[{"tipo":"spd"}]}]} fin').filas.length === 1, 'IA: JSON entre texto');
+assert.throws(() => Q.normalizarCuadro({ filas: [] }), /filas/); n++;
+assert.throws(() => Q.normalizarCuadro('nada'), /válido/); n++;
+const res = await Q.dibujarCuadroIA({ invocar: async (a) => { ok(a.prompt.includes('magneto_dif') && a.response_json_schema, 'prompt con catálogo'); return { filas: [{ modulos: [{ tipo: 'general' }] }] }; }, notas: 'vivienda' });
+ok(res.filas[0].modulos[0].tipo === 'general', 'IA: cuadro creado');
+await assert.rejects(() => Q.dibujarCuadroIA({ invocar: async () => ({}) }), /Escribe/); n++;
+console.log(`test:cuadro OK (${n} comprobaciones)`);

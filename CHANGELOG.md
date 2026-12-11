@@ -15,6 +15,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.173.0] — 2026-12-11
+
+### Añadido
+- **Cuadro eléctrico y solar** (Comercial → «Cuadro eléctrico y solar», y un botón también en CADCraft). Dibuja el cuadro con aspecto real: carril DIN, módulos (general, magnetotérmicos, diferenciales, magneto+diferencial, contactores, protector de sobretensiones, relé de tensión, contador, reloj, bloque de distribución), bornes, etiquetas naranjas por circuito y **cables de colores por fase** (L1 gris, L2 negro, L3 rojo, N azul) con sus terminales amarillos.
+- Se crea **sin internet desde una lista de circuitos** («Horno C20 3500W», una línea por circuito), con la IA a partir de una descripción o de la foto de un boceto, o con la parte **solar**: protecciones de continua por cadena (portafusibles, seccionador, descargador), inversor, protecciones de alterna y contador bidireccional, más un esquema de bloques paneles → inversor → red.
+- Se edita tocando cada módulo (nombre, calibre, curva, polos, potencia, fase), con aviso si una fila pasa de 24 módulos y «Equilibrar fases» (reparte los circuitos entre L1, L2 y L3).
+- Se exporta a SVG, PNG, PDF/impresión y **DXF en milímetros reales** con capas por color (módulos, bornes, cables L1/L2/L3/N, textos) que se abre en CADCraft o en cualquier CAD.
+- Prueba `test:cuadro` (30 comprobaciones).
+
 ## [1.172.0] — 2026-12-11
 
 ### Añadido
