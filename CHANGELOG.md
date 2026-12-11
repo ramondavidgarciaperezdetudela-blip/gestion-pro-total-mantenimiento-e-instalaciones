@@ -15,6 +15,17 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.169.0] — 2026-12-11
+- **3D real del plano (WebGL).** La pestaña «Vista 3D» y el «Visor 3D» ahora enseñan la instalación en 3D de verdad: giras, acercas y desplazas con el ratón o los dedos; pulsas **Entrar** y la recorres por dentro a pie (flechas, W A S D o los botones de pantalla). Las cámaras llevan sus muros con espesor, suelo, techo opcional, **puertas con la hoja abierta** y **ventanas** que abren hueco en el muro; los equipos tienen su forma (evaporador con ventiladores, condensadora con ventilador y batería, split de pared, cassette, conductos, rejillas, central, cuadro, vitrina, arcón) y las tuberías (aspiración aislada y línea de líquido), conductos, cables y desagües van a su altura. Opciones: techo, muros transparentes, nombres, girar solo, planta/alzado. Para el cliente: **Foto** (PNG), **Vídeo 360°** (WebM) y **pantalla completa**.
+- **Vista isométrica de reserva.** Si el dispositivo no admite WebGL, o el 3D real falla, se muestra sola la vista isométrica de siempre (con aviso); también se puede elegir a mano con el selector «3D real / Isométrica».
+- **Dibujo CAD en el editor de planos** (barra «CAD»): línea, polilínea (doble clic o Intro termina, clic en el primero cierra), rectángulo, arco por tres puntos y círculo, con **imán** a extremo, punto medio, centro, intersección y perpendicular de paredes y formas; escribir la longitud + Intro; Mayús u «Orto» para ángulos de 45°; cada forma va en la **capa** elegida (frigorífico, ventilación, eléctrico, seguridad, estructura) y se oculta con los botones de capas. Al seleccionar una forma se ve su longitud y su superficie.
+- **Medir** (distancia, ángulo, ΔX y ΔY entre dos puntos) y órdenes de edición sobre lo seleccionado: **mover, copiar, girar, simetría, escalar, matriz rectangular y matriz polar**. Las salas y cámaras se pueden mover, copiar y repetir en matriz (las demás órdenes avisan).
+- **Cotas automáticas** («Acotar todo»): ancho y largo de cada sala, cámara o rectángulo y una cota por cada pared suelta o tramo, de izquierda a derecha, sin repetir las que ya existen; «Quitar cotas auto» las borra todas de golpe. Las cotas que se arrastraban a medias ahora se mueven enteras (y el texto ya no sale boca abajo).
+- **DXF/DWG:** nueva exportación **«Exportar DXF a escala»** (espacio modelo, 1 unidad = 1 mm, con capas MUROS, CAMARAS, EQUIPOS_*, TUBERIAS, ELECTRICO, CONDUCTOS, COTAS, TEXTOS y las de las formas CAD) para seguir dibujando en AutoCAD, BricsCAD, LibreCAD o QCAD. Al importar un DXF o DWG ahora también entran los **arcos y círculos** como formas editables, y las capas «CAMARAS» se sugieren como muros.
+- Nueva prueba automática `npm run test:cad` (63 comprobaciones: geometría, imán, edición, cotas, DXF ida y vuelta y escena 3D).
+
+---
+
 ## [1.168.0] — 2026-11-23
 - **PDF e Imprimir en la barra de arriba.** Los dos botones que flotaban abajo a la derecha de cada pantalla (y tapaban cosas) ahora están en la barra superior, junto a Buscar. Hacen lo mismo que antes (guardar la pantalla como PDF / imprimirla, también con Ctrl+P). En pantallas estrechas se ven solo los iconos. «Tareas y avisos» sigue llevando los suyos en su propia ventana.
 

@@ -21,6 +21,10 @@ import InformeAseguradoraDialog from '@/components/plano_frigorifico/InformeAseg
 import DialogoNuevaConexion from '@/components/plano_frigorifico/DialogoNuevaConexion';
 import { uploadFile } from '@/lib/uploadImage';
 import DialogoSala from '@/components/plano_frigorifico/DialogoSala';
+import PlanoBarraCad, { catDeCapa } from '@/components/plano_frigorifico/PlanoBarraCad';
+import { editarSeleccion, seleccionDe } from '@/lib/planoCadEdicion';
+import { cotasAutomaticas, cotasAuto } from '@/lib/planoCad';
+import { exportarDXFModelo } from '@/lib/planoCadDxf';
 import DialogoImportarCAD from '@/components/plano_frigorifico/DialogoImportarCAD';
 import DialogoCamara from '@/components/plano_frigorifico/DialogoCamara';
 import GestorCatalogoPlano from '@/components/plano_frigorifico/GestorCatalogoPlano';
@@ -60,6 +64,8 @@ export default function PlanoFrigorifico() {
   const [contacts, setContacts] = useState([]);
   const [plan, setPlan] = useState({ ...PLANO_VACIO });
   const [mode, setMode] = useState('select');
+  const [capaCad, setCapaCad] = useState('estructura');
+  const [cadOrto, setCadOrto] = useState(false);
   const [connectType, setConnectType] = useState('refrigerante');
   const [activeType, setActiveType] = useState(null);
   const [activeElement, setActiveElement] = useState(null);
@@ -772,10 +778,39 @@ export default function PlanoFrigorifico() {
   };
 
   // ── Importar un plano de AutoCAD (DXF): paredes + archivo original vinculado ──
-  const importarCAD = async ({ paredes, elementos = [], archivo, unidad }) => {
+  // ── Herramientas CAD: edición de la selección, cotas automáticas y DXF a escala ──
+  const editarCad = (cmd, params) => {
+    const r = editarSeleccion({ walls: plan.walls, elements: plan.elements }, selectedId, cmd, params, plan.scale || 50);
+    if (r.error) { toast.error(r.error); return; }
+    handleChange({ walls: r.walls, elements: r.elements });
+    if (r.nuevosIds?.length) setSelectedId(r.nuevosIds[0]);
+    toast.success(r.nuevosIds?.length ? `${r.nuevosIds.length} copias creadas` : 'Hecho');
+  };
+  const acotarTodo = () => {
+    const nuevas = cotasAutomaticas({ walls: plan.walls, elements: plan.elements, scale: plan.scale || 50, nuevoId: () => crypto.randomUUID() });
+    if (!nuevas.length) { toast.message('No hay nada que acotar (o ya está todo acotado).'); return; }
+    handleChange({ elements: [...plan.elements, ...nuevas] });
+    toast.success(`${nuevas.length} cotas añadidas`, { description: 'Se pueden mover o borrar una a una, o quitarlas todas con «Quitar cotas auto».' });
+  };
+  const quitarCotasAuto = () => {
+    const ids = new Set(cotasAuto(plan.elements));
+    handleChange({ elements: plan.elements.filter((e) => !ids.has(e.id)) });
+  };
+  const exportarDxfEscala = () => {
+    const r = exportarDXFModelo({ walls: plan.walls, elements: plan.elements, connections: plan.connections, scale: plan.scale || 50 }, (plan.name || 'plano').replace(/[^\w.-]+/g, '_'));
+    toast.success(`DXF a escala real exportado (${r.entidades} entidades, ${r.capas.length} capas)`, { description: 'Ábrelo en AutoCAD, BricsCAD, LibreCAD o QCAD: 1 unidad = 1 mm.' });
+  };
+  const BarraCad = (
+    <PlanoBarraCad mode={mode} onPick={onPick} capaCad={capaCad} setCapaCad={setCapaCad} orto={cadOrto} setOrto={setCadOrto}
+      haySeleccion={!!seleccionDe({ walls: plan.walls, elements: plan.elements }, selectedId)}
+      onEditar={editarCad} onAcotar={acotarTodo} onQuitarCotas={quitarCotasAuto} onExportar={exportarDxfEscala}
+      hayCotasAuto={cotasAuto(plan.elements).length > 0} />
+  );
+
+  const importarCAD = async ({ paredes, elementos = [], formas = [], archivo, unidad }) => {
     setDialogoCAD(false);
-    setPlan((p) => ({ ...p, walls: [...p.walls, ...paredes], elements: [...p.elements, ...elementos] }));
-    toast.success(`Plano importado: ${paredes.length} paredes${elementos.length ? ` y ${elementos.length} equipos` : ''}`, { description: 'Mira la vista 3D y pulsa Guardar para vincularlo al plano y al cliente.' });
+    setPlan((p) => ({ ...p, walls: [...p.walls, ...paredes], elements: [...p.elements, ...elementos, ...formas] }));
+    toast.success(`Plano importado: ${paredes.length} paredes${elementos.length ? ` y ${elementos.length} equipos` : ''}${formas.length ? ` y ${formas.length} arcos/círculos` : ''}`, { description: 'Mira la vista 3D y pulsa Guardar para vincularlo al plano y al cliente.' });
     try {
       const url = await uploadFile(archivo);
       setPlan((p) => ({ ...p, cad_file_url: url, cad_file_name: archivo.name, cad_units: unidad }));
@@ -1036,7 +1071,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
     <div className="rounded-lg border border-border bg-card p-3 overflow-y-auto min-h-0 lg:h-full">
       <PlanoListaElementos walls={plan.walls} elements={plan.elements} connections={plan.connections} scale={plan.scale || 50}
         selectedId={selectedId} onSelect={(id) => { setMode('select'); setSelectedId(id); }} />
-      {selectedElement && !['cota', 'trazo', 'texto'].includes(selectedElement.type) && (
+      {selectedElement && !['cota', 'trazo', 'texto', 'cad'].includes(selectedElement.type) && (
         <div className="mb-2"><DistanciasEquipo elemento={selectedElement} walls={plan.walls} scale={plan.scale || 50}
           onMover={(id, pos) => setPlan((p) => ({ ...p, elements: p.elements.map((e) => (e.id === id ? { ...e, x: pos.x, y: pos.y } : e)) }))} /></div>
       )}
@@ -1288,6 +1323,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               on3D={() => setVer3D(true)} onCAD={() => setDialogoCAD(true)} onExit={() => setFullscreen(false)}
               extraPorCat={extraPorCat} iaIcons={iaIcons} onAddElement={() => setDialogoCatalogo(true)}
               onEditarIconos={() => setIconosDialog(true)} />
+            {BarraCad}
 
             {Controles}
             </div>
@@ -1314,7 +1350,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                     walls={plan.walls} elements={plan.elements} connections={plan.connections}
                     selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                     polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} onCursor={setCursorM} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                    capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} fullscreen />
+                    capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen />
                 </div>
                 {vistaPlano === '3d' && (
                   <div className="overflow-y-auto rounded-lg border border-border bg-card p-2 lg:flex-1 lg:min-h-0" data-testid="vista-3d-integrada">
@@ -1347,13 +1383,14 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                 onAddElement={() => setDialogoCatalogo(true)}
                 onEditarIconos={() => setIconosDialog(true)} />
             </div>
+            {BarraCad}
             {Controles}
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-3">
               <PlanoCanvas
                 walls={plan.walls} elements={plan.elements} connections={plan.connections}
                 selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                 polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} fullscreen={false} />
+                capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen={false} />
               {PanelLateral}
             </div>
             {FranjaEscala}

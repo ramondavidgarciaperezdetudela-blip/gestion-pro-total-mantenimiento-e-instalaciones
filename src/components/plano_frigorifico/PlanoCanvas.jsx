@@ -6,6 +6,11 @@ import { CAT_CAPA, CAT_COLOR } from '@/lib/planoFrigorificoCatalogo';
 import { contarCodos } from '@/lib/planoRecorrido';
 import { esHueco, encajarEnPared, TIPOS_HUECO } from '@/lib/planoHuecos';
 import PlanoSimbolo from './PlanoSimbolo';
+import { medirEntre, esCad, trazadoCad, segmentosCad, crearFormaCad, puntosImanCad, segmentosImanes, imanCad, ortogonal, trasladarElemento, longitudCad, areaCad, arcoPorTresPuntos, NOMBRE_FORMA } from '@/lib/planoCad';
+
+// Herramientas de dibujo CAD: cada una es un modo del lienzo y su forma.
+export const MODOS_CAD = { linea: 'linea', polilinea: 'polilinea', rect: 'rect', arco: 'arco', circulo: 'circulo' };
+const PUNTOS_FORMA = { linea: 2, rect: 2, circulo: 2, arco: 3 };
 
 // Lienzo SVG del diseñador de planos frigoríficos con distribución de aire.
 //
@@ -82,7 +87,7 @@ function capaConexion(c) {
 export default function PlanoCanvas({
   walls, elements, connections, selectedId, mode, activeElement, connectType, polyline, orto = true,
   scale = 50, gridMeters = 1, snapMode = 'libre', iman = true, onCursor, capasVisibles = {}, onChange,
-  onConexionCreada, fullscreen = false, zoom = 1, onZoom, vistaKey = 0,
+  onConexionCreada, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
 }) {
   const svgRef = useRef(null);
   // Desplazamiento de la vista: esquina superior izquierda de lo que se ve, en
@@ -107,6 +112,12 @@ export default function PlanoCanvas({
   const [cotaStart, setCotaStart] = useState(null);
   // Mano alzada: puntos recogidos mientras se arrastra.
   const [trazoPts, setTrazoPts] = useState(null);
+  // Dibujo CAD: puntos ya marcados de la forma en curso y último clic (para el doble clic).
+  const [cadPts, setCadPts] = useState([]);
+  const ultimoCad = useRef({ t: 0, x: 0, y: 0 });
+  const esModoCad = !!MODOS_CAD[mode];
+  // Medir: dos puntos con imán; la medida se queda en pantalla hasta la siguiente.
+  const [medida, setMedida] = useState({ a: null, b: null });
   const ultimoToque = useRef({});
   // Medida escrita con el teclado mientras se dibuja una pared (como en CAD).
   const [tecleado, setTecleado] = useState('');
@@ -158,10 +169,16 @@ export default function PlanoCanvas({
   // Punto del ratón: rejilla (o 1 mm) y, al dibujar paredes o cotas, imán a
   // extremos, centros, equipos y alineaciones, como el «punto cercano» de CAD.
   const puntoFino = (raw) => {
-    if (iman && (mode === 'wall' || mode === 'cota')) {
+    if (iman && (mode === 'wall' || mode === 'cota' || mode === 'medir' || esModoCad)) {
       const k = svgRef.current?.getScreenCTM()?.a || 1;
-      const hit = imanCercano(raw, puntosImantables(walls, elements), 12 / k);
-      if (hit) return { x: hit.x, y: hit.y, iman: hit.tipo };
+      if (esModoCad || mode === 'medir') {
+        // CAD: extremo, punto medio, centro, intersección y perpendicular de paredes y formas.
+        const hit = imanCad(raw, { puntos: [...puntosImantables(walls, elements), ...puntosImanCad(elements)], segmentos: segmentosImanes(walls, elements), radio: 12 / k });
+        if (hit) return { x: hit.x, y: hit.y, iman: hit.tipo };
+      } else {
+        const hit = imanCercano(raw, puntosImantables(walls, elements), 12 / k);
+        if (hit) return { x: hit.x, y: hit.y, iman: hit.tipo };
+      }
     }
     return { x: snap(raw.x), y: snap(raw.y) };
   };
@@ -172,6 +189,10 @@ export default function PlanoCanvas({
     if (el.type === 'cota') {
       const x2 = el.datos?.x2 ?? el.x, y2 = el.datos?.y2 ?? el.y;
       return distSeg(p.x, p.y, el.x, el.y, x2, y2) < 8;
+    }
+    // Forma CAD: se selecciona tocando cualquiera de sus segmentos.
+    if (esCad(el)) {
+      return segmentosCad(el).some(([a, b]) => distSeg(p.x, p.y, a.x, a.y, b.x, b.y) < 8);
     }
     // Mano alzada: se selecciona tocando cualquiera de sus segmentos.
     if (el.type === 'trazo') {
@@ -285,6 +306,42 @@ export default function PlanoCanvas({
         onChange({ walls: [...walls, { id: crypto.randomUUID(), x1: wallStart.x, y1: wallStart.y, x2: p.x, y2: p.y }] });
         setWallStart(p);
       }
+      return;
+    }
+
+    // Medir: distancia, ángulo y componentes entre dos puntos.
+    if (mode === 'medir') {
+      if (!medida.a || medida.b) setMedida({ a: p, b: null });
+      else setMedida({ a: medida.a, b: p });
+      return;
+    }
+
+    // Dibujo CAD: línea, polilínea, rectángulo, arco y círculo con imán.
+    if (esModoCad) {
+      let q = p;
+      if ((cadOrto || e.shiftKey) && cadPts.length && !p.iman) q = ortogonal(cadPts[cadPts.length - 1], p);
+      const ahora = Date.now(), u = ultimoCad.current;
+      const doble = ahora - u.t < 350 && Math.hypot(raw.x - u.x, raw.y - u.y) < 10;
+      ultimoCad.current = { t: ahora, x: raw.x, y: raw.y };
+      const crear = (forma, pts, extra) => {
+        const el = crearFormaCad(forma, pts, { cat: cadCat, color: CAT_COLOR[cadCat] || '#7C3AED', ...extra });
+        onChange({ elements: [...elements, el], selectedId: el.id });
+        setCadPts([]);
+      };
+      if (mode === 'polilinea') {
+        // Doble clic termina; clic sobre el primer punto cierra.
+        if (doble && cadPts.length >= 2) { crear('polilinea', cadPts.slice(0, -1).length >= 2 ? cadPts.slice(0, -1) : cadPts); return; }
+        const k = svgRef.current?.getScreenCTM()?.a || 1;
+        if (cadPts.length >= 3 && Math.hypot(q.x - cadPts[0].x, q.y - cadPts[0].y) < 10 / k) { crear('polilinea', cadPts, { cerrada: true }); return; }
+        setCadPts((a) => [...a, q]);
+        return;
+      }
+      const necesarios = PUNTOS_FORMA[mode];
+      const acumulados = [...cadPts, q];
+      if (acumulados.length < necesarios) { setCadPts(acumulados); return; }
+      if (mode === 'arco' && !arcoPorTresPuntos(acumulados[0], acumulados[1], acumulados[2])) { setCadPts([acumulados[0], acumulados[1]]); return; }
+      if (Math.hypot(acumulados[1].x - acumulados[0].x, acumulados[1].y - acumulados[0].y) < 2) return;
+      crear(mode, acumulados);
       return;
     }
 
@@ -481,7 +538,9 @@ export default function PlanoCanvas({
     if (drag) {
       const els = elements.map((el) => {
         if (el.id !== drag.id) return el;
-        const movido = { ...el, x: p.x - drag.ox, y: p.y - drag.oy };
+        const movido = (esCad(el) || el.type === 'cota' || el.type === 'trazo')
+          ? trasladarElemento(el, p.x - drag.ox - el.x, p.y - drag.oy - el.y)
+          : { ...el, x: p.x - drag.ox, y: p.y - drag.oy };
         // Un hueco sigue la pared: se desliza por ella y salta a otra si se acerca.
         if (esHueco(el)) {
           const pegado = encajarEnPared(movido, walls, scale, { maxPx: 44 });
@@ -516,7 +575,7 @@ export default function PlanoCanvas({
 
   // Equipo al que se le miden las distancias a las paredes: el que se está colocando, el que se arrastra o el seleccionado.
   const elGuia = useMemo(() => {
-    const sinGuia = (t) => !t || esHueco({ type: t }) || t === 'cota' || t === 'trazo' || t === 'texto';
+    const sinGuia = (t) => !t || esHueco({ type: t }) || t === 'cota' || t === 'trazo' || t === 'texto' || t === 'cad';
     if (mode === 'place' && activeElement && mouse && !drag) {
       const t = activeElement.id || activeElement.type;
       return sinGuia(t) ? null : { x: mouse.x, y: mouse.y, w_m: activeElement.w_m, h_m: activeElement.h_m, rot: 0, _nuevo: true };
@@ -560,6 +619,34 @@ export default function PlanoCanvas({
     return () => window.removeEventListener('keydown', h);
   });
 
+  // Teclado del dibujo CAD: escribir una longitud (m) + Intro, Intro termina la polilínea, Retroceso quita el último punto.
+  useEffect(() => { setCadPts([]); setMedida({ a: null, b: null }); }, [mode]);
+  useEffect(() => {
+    if (!esModoCad || !cadPts.length) return undefined;
+    const h = (e) => {
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return;
+      if (/^[0-9.,]$/.test(e.key)) { setTecleado((t) => (t + e.key).slice(0, 8)); e.preventDefault(); }
+      else if (e.key === 'Backspace') { if (tecleado) setTecleado((t) => t.slice(0, -1)); else setCadPts((a) => a.slice(0, -1)); }
+      else if (e.key === 'Enter') {
+        const metros = parsearMedida(tecleado);
+        const ult = cadPts[cadPts.length - 1];
+        if (metros && mouse && (mode === 'linea' || mode === 'polilinea')) {
+          const q = extremoConLargo(ult, mouse, metros * scale);
+          if (mode === 'linea') {
+            const el = crearFormaCad('linea', [cadPts[0], q], { cat: cadCat, color: CAT_COLOR[cadCat] || '#7C3AED' });
+            onChange({ elements: [...elements, el], selectedId: el.id }); setCadPts([]);
+          } else setCadPts((a) => [...a, q]);
+          setTecleado(''); e.preventDefault();
+        } else if (mode === 'polilinea' && cadPts.length >= 2) {
+          const el = crearFormaCad('polilinea', cadPts, { cat: cadCat, color: CAT_COLOR[cadCat] || '#7C3AED' });
+          onChange({ elements: [...elements, el], selectedId: el.id }); setCadPts([]); e.preventDefault();
+        }
+      }
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  });
+
   useEffect(() => {
     if (mode !== 'wall' || !wallStart) { setTecleado(''); return undefined; }
     const h = (e) => {
@@ -579,7 +666,7 @@ export default function PlanoCanvas({
   });
 
   useEffect(() => {
-    const h = (e) => { if (e.key === 'Escape') { setTecleado(''); setWallStart(null); setConnFrom(null); setCotaStart(null); setTrazoPts(null); } };
+    const h = (e) => { if (e.key === 'Escape') { setTecleado(''); setWallStart(null); setConnFrom(null); setCotaStart(null); setTrazoPts(null); setCadPts([]); setMedida({ a: null, b: null }); } };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
   }, []);
@@ -678,7 +765,7 @@ export default function PlanoCanvas({
           height: '100%',
           display: 'block',
           touchAction: 'none',
-          cursor: panDrag ? 'grabbing' : (espacio || mode === 'pan') ? 'grab' : (mode === 'wall' || mode === 'connect' || mode === 'cota' || mode === 'trazo') ? 'crosshair' : mode === 'eraser' ? 'cell' : mode === 'text' ? 'text' : mode === 'select' ? 'default' : 'copy',
+          cursor: panDrag ? 'grabbing' : (espacio || mode === 'pan') ? 'grab' : (mode === 'wall' || mode === 'connect' || mode === 'cota' || mode === 'trazo' || esModoCad || mode === 'medir') ? 'crosshair' : mode === 'eraser' ? 'cell' : mode === 'text' ? 'text' : mode === 'select' ? 'default' : 'copy',
         }}
         onPointerDownCapture={toqueAbajoCaptura}
         onPointerMoveCapture={toqueMovCaptura}
@@ -863,10 +950,36 @@ export default function PlanoCanvas({
                 {/* flechas */}
                 <polyline points={`${el.x + Math.cos(ang) * arr},${el.y + Math.sin(ang) * arr} ${el.x},${el.y} ${el.x + Math.cos(ang + 2.2) * arr},${el.y + Math.sin(ang + 2.2) * arr}`} fill="none" stroke={el.color || '#64748b'} strokeWidth="1.4" />
                 <polyline points={`${x2 - Math.cos(ang) * arr},${y2 - Math.sin(ang) * arr} ${x2},${y2} ${x2 - Math.cos(ang - 2.2) * arr},${y2 - Math.sin(ang - 2.2) * arr}`} fill="none" stroke={el.color || '#64748b'} strokeWidth="1.4" />
-                <g transform={`translate(${mx},${my}) rotate(${(ang * 180) / Math.PI})`}>
+                <g transform={`translate(${mx},${my}) rotate(${((ang > Math.PI / 2 || ang <= -Math.PI / 2 ? ang + Math.PI : ang) * 180) / Math.PI})`}>
                   <rect x={-38} y={-12} width={76} height={22} rx={3} fill="hsl(var(--card))" stroke={el.color || '#64748b'} strokeWidth="0.8" />
                   <text x={0} y={4} textAnchor="middle" fontSize="14" fontWeight="700" fill={el.color || '#64748b'} style={{ pointerEvents: 'none' }}>{metros} m</text>
                 </g>
+              </g>
+            );
+          }
+
+          // ── Forma CAD: línea, polilínea, rectángulo, arco o círculo ──
+          if (esCad(el)) {
+            const { pts, cerrada } = trazadoCad(el);
+            if (pts.length < 2) return null;
+            const col = el.color || '#7C3AED';
+            const d = `M ${pts.map((q) => `${q.x} ${q.y}`).join(' L ')}${cerrada ? ' Z' : ''}`;
+            const verts = el.datos.forma === 'circulo' ? el.datos.points : el.datos.points;
+            return (
+              <g key={el.id} data-prueba={`cad-${el.datos.forma}`} style={{ cursor: mode === 'select' ? 'move' : 'default' }}>
+                <path d={d} fill={cerrada ? col + '12' : 'none'} stroke={col} strokeWidth={sel ? 3 : 2} strokeLinecap="round" strokeLinejoin="round" />
+                {sel && verts.map((q, i) => <rect key={i} x={q.x - 4} y={q.y - 4} width="8" height="8" fill="#fff" stroke={col} strokeWidth="1.5" />)}
+                {sel && (() => {
+                  const mx = pts.reduce((a, q) => a + q.x, 0) / pts.length, my = pts.reduce((a, q) => a + q.y, 0) / pts.length;
+                  const area = areaCad(el, scale);
+                  const txt = `${NOMBRE_FORMA[el.datos.forma]} · ${longitudCad(el, scale).toFixed(2)} m${area > 0 ? ` · ${area.toFixed(2)} m²` : ''}`;
+                  return (
+                    <g style={{ pointerEvents: 'none' }}>
+                      <rect x={mx - txt.length * 3.6} y={my - 11} width={txt.length * 7.2} height="20" rx="4" fill="hsl(var(--card))" stroke={col} />
+                      <text x={mx} y={my + 4} textAnchor="middle" fontSize="12" fontWeight="700" fill={col}>{txt}</text>
+                    </g>
+                  );
+                })()}
               </g>
             );
           }
@@ -995,6 +1108,70 @@ export default function PlanoCanvas({
           </g>
         )}
 
+        {/* Herramienta Medir */}
+        {mode === 'medir' && medida.a && (() => {
+          const b = medida.b || mouse;
+          if (!b) return null;
+          const r = medirEntre(medida.a, b, scale);
+          const txt = `${r.distancia.toFixed(3).replace('.', ',')} m · ${r.angulo.toFixed(1).replace('.', ',')}° · ΔX ${r.dx.toFixed(2)} · ΔY ${r.dy.toFixed(2)}`;
+          const mx = (medida.a.x + b.x) / 2, my = (medida.a.y + b.y) / 2;
+          return (
+            <g style={{ pointerEvents: 'none' }} data-prueba="medida-cad">
+              <line x1={medida.a.x} y1={medida.a.y} x2={b.x} y2={b.y} stroke="#ea580c" strokeWidth="2" strokeDasharray={medida.b ? '0' : '6 4'} />
+              <line x1={medida.a.x} y1={medida.a.y} x2={b.x} y2={medida.a.y} stroke="#ea580c" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
+              <line x1={b.x} y1={medida.a.y} x2={b.x} y2={b.y} stroke="#ea580c" strokeWidth="1" strokeDasharray="3 3" opacity="0.6" />
+              <circle cx={medida.a.x} cy={medida.a.y} r="4" fill="#ea580c" /><circle cx={b.x} cy={b.y} r="4" fill="#ea580c" />
+              <rect x={mx - txt.length * 3.5} y={my - 32} width={txt.length * 7} height="22" rx="5" fill="hsl(var(--card))" stroke="#ea580c" />
+              <text x={mx} y={my - 17} textAnchor="middle" fontSize="13" fontWeight="800" fill="#c2410c" data-prueba="medida-cad-texto">{txt}</text>
+            </g>
+          );
+        })()}
+
+        {/* Vista previa del dibujo CAD en curso */}
+        {esModoCad && mouse && (
+          <g style={{ pointerEvents: 'none' }} data-prueba="cad-en-curso">
+            {cadPts.length > 0 && (() => {
+              const col = CAT_COLOR[cadCat] || '#7C3AED';
+              const fin = (cadOrto && cadPts.length) ? ortogonal(cadPts[cadPts.length - 1], mouse) : mouse;
+              let pv = null;
+              if (mode === 'rect') {
+                const a = cadPts[0];
+                pv = <rect x={Math.min(a.x, fin.x)} y={Math.min(a.y, fin.y)} width={Math.abs(fin.x - a.x)} height={Math.abs(fin.y - a.y)} fill={col + '18'} stroke={col} strokeWidth="2" strokeDasharray="6 4" />;
+              } else if (mode === 'circulo') {
+                pv = <circle cx={cadPts[0].x} cy={cadPts[0].y} r={Math.hypot(fin.x - cadPts[0].x, fin.y - cadPts[0].y)} fill={col + '18'} stroke={col} strokeWidth="2" strokeDasharray="6 4" />;
+              } else if (mode === 'arco') {
+                if (cadPts.length === 1) pv = <line x1={cadPts[0].x} y1={cadPts[0].y} x2={fin.x} y2={fin.y} stroke={col} strokeWidth="1.5" strokeDasharray="4 4" />;
+                else {
+                  const t = trazadoCad({ datos: { forma: 'arco', points: [cadPts[0], cadPts[1], fin] } }).pts;
+                  pv = <polyline points={t.map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={col} strokeWidth="2" strokeDasharray="6 4" />;
+                }
+              } else {
+                pv = <polyline points={[...cadPts, fin].map((q) => `${q.x},${q.y}`).join(' ')} fill="none" stroke={col} strokeWidth="2" strokeDasharray="6 4" />;
+              }
+              const ref = cadPts[cadPts.length - 1];
+              const largo = Math.hypot(fin.x - ref.x, fin.y - ref.y);
+              return (
+                <g>
+                  {pv}
+                  {cadPts.map((q, i) => <circle key={i} cx={q.x} cy={q.y} r="4" fill={col} />)}
+                  {largo > 2 && (
+                    <g>
+                      <rect x={(ref.x + fin.x) / 2 - 40} y={(ref.y + fin.y) / 2 - 30} width="80" height="20" rx="4" fill="hsl(var(--card))" stroke={col} />
+                      <text x={(ref.x + fin.x) / 2} y={(ref.y + fin.y) / 2 - 16} textAnchor="middle" fontSize="13" fontWeight="800" fill={col} data-prueba="cad-medida-viva">{tecleado ? `${tecleado} m ⏎` : `${(largo / scale).toFixed(2).replace('.', ',')} m`}</text>
+                    </g>
+                  )}
+                </g>
+              );
+            })()}
+            {mouse.iman && (
+              <g data-prueba="marca-iman">
+                <rect x={mouse.x - 7} y={mouse.y - 7} width="14" height="14" fill="none" stroke="#f59e0b" strokeWidth="2.5" />
+                <text x={mouse.x + 11} y={mouse.y - 9} fontSize="12" fontWeight="700" fill="#b45309">{mouse.iman}</text>
+              </g>
+            )}
+          </g>
+        )}
+
         {/* Vista previa del trazo a mano alzada */}
         {mode === 'trazo' && trazoPts && trazoPts.length > 1 && (
           <polyline points={trazoPts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke="#64748b" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" opacity="0.8" />
@@ -1016,6 +1193,15 @@ export default function PlanoCanvas({
               ? (polyline
                   ? `Trazado a mano: clic para marcar cada punto del recorrido (${connPath.length} marcados) · clic en el equipo destino para terminar · Retroceso borra el último punto · Esc cancela`
                   : `Conectando: clic en el equipo destino · ${connectType === 'refrigerante' ? 'tubería' : connectType === 'conducto' ? 'conducto' : connectType === 'desague' ? 'desagüe' : 'eléctrica'}`)
+              : mode === 'medir'
+                ? `Medir: clic en el primer punto y en el segundo (imán a extremos, medios, centros e intersecciones) · Esc borra`
+              : esModoCad
+                ? (mode === 'polilinea'
+                    ? `Polilínea: clic en cada vértice · doble clic o Intro termina · clic en el primero cierra · escribe una longitud + Intro · Esc cancela (${cadPts.length} puntos)`
+                    : mode === 'arco' ? `Arco: clic en el inicio, en un punto intermedio y en el final (${cadPts.length}/3) · Esc cancela`
+                    : mode === 'circulo' ? `Círculo: clic en el centro y otro en el borde · Esc cancela`
+                    : mode === 'rect' ? `Rectángulo: clic en una esquina y en la opuesta · Esc cancela`
+                    : `Línea: clic en el inicio y en el final (o escribe la longitud + Intro) · Mayús = ángulos de 45° · Esc cancela`) + ` · ${m(mouse.x)} × ${m(mouse.y)} m`
               : mode === 'cota' && cotaStart
                 ? `Cota: clic en el segundo punto (Esc cancela) · ${m(mouse.x)} × ${m(mouse.y)} m`
                 : mode === 'trazo'
