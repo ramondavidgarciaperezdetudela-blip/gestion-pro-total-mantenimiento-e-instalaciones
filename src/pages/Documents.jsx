@@ -902,7 +902,7 @@ export default function Documents() {
   // el ordenador, donde WhatsApp Web no admite archivos por enlace, cae en un
   // wa.me con el enlace público del documento.
   const [enviandoWaPdf, setEnviandoWaPdf] = useState(false);
-  const enviarWhatsAppPDF = async (doc) => {
+  const enviarWhatsAppPDF = async (doc, soloEnlace = false) => {
     setEnviandoWaPdf(true);
     try {
       const { html, cs } = await construirHtmlDocumento(doc);
@@ -912,9 +912,10 @@ export default function Documents() {
         doc, html,
         telefono: c?.phone,
         enlacePublico: enlace || undefined,
+        soloEnlace,
         onMensaje: (m) => toast({ title: 'WhatsApp', description: m, duration: 9000 }),
       });
-      if (r.ok && r.via !== 'enlace' && r.via !== 'cancelado' && r.via !== 'sin-teléfono') {
+      if (r.ok && r.via !== 'enlace' && r.via !== 'enlace-pdf' && r.via !== 'cancelado' && r.via !== 'sin-teléfono') {
         toast({ title: 'Documento enviado por WhatsApp', description: 'El PDF se ha adjuntado en WhatsApp.', duration: 6000 });
       }
     } catch (e) {
@@ -1728,7 +1729,7 @@ export default function Documents() {
                 <Button variant="outline" size="sm" onClick={() => {setPreviewDoc(null);handleEdit(previewDoc);}}>
                   <Edit className="w-4 h-4 mr-1" />Editar
                 </Button>
-                <Button variant="outline" size="sm" className="text-green-700" onClick={() => sendWhatsApp(previewDoc)}>
+                <Button variant="outline" size="sm" className="text-green-700" onClick={() => enviarWhatsAppPDF(previewDoc, true)}>
                   <Phone className="w-4 h-4 mr-1" />WhatsApp
                 </Button>
                 <Button variant="outline" size="sm" className="text-blue-700" onClick={() => sendEmail(previewDoc)}>
@@ -1870,7 +1871,7 @@ export default function Documents() {
                     </SelectContent>
                   </Select>
                   {/* Acciones rápidas SIEMPRE visibles: enviar / imprimir / PDF */}
-                  <button onClick={(e) => { e.stopPropagation(); sendWhatsApp(doc); }} className="text-green-600 hover:text-green-800 p-1" title="Enviar por WhatsApp (enlace)"><MessageCircle className="w-4 h-4" /></button>
+                  <button onClick={(e) => { e.stopPropagation(); enviarWhatsAppPDF(doc, true); }} disabled={enviandoWaPdf} className="text-green-600 hover:text-green-800 p-1 disabled:opacity-40" title="Enviar por WhatsApp (enlace al PDF)"><MessageCircle className="w-4 h-4" /></button>
                   <button onClick={(e) => { e.stopPropagation(); enviarWhatsAppPDF(doc); }} disabled={enviandoWaPdf} className="text-emerald-600 hover:text-emerald-800 p-1 disabled:opacity-40" title="Enviar el PDF por WhatsApp"><FileDown className="w-4 h-4" /></button>
                   <button onClick={(e) => { e.stopPropagation(); sendEmail(doc); }} className="text-blue-600 hover:text-blue-800 p-1" title="Enviar por Email"><Mail className="w-4 h-4" /></button>
                   <button onClick={(e) => { e.stopPropagation(); exportPDF(doc); }} className="text-red-600 hover:text-red-800 p-1" title="Imprimir o guardar en PDF"><Printer className="w-4 h-4" /></button>

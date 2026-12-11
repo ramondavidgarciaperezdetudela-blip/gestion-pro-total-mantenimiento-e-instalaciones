@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.171.2] — 2026-12-11
+
+### Corregido
+- **El documento mandado por WhatsApp ya se abre.** Antes el enlace llevaba a una página del programa que exigía que estuviera publicado y accesible; si no lo estaba, el cliente no veía nada. Ahora se genera el PDF del documento, se sube y se manda el enlace directo al PDF: se abre en el navegador del móvil o del ordenador del cliente sin cuenta, y desde su visor puede verlo, imprimirlo o guardarlo. Si no se pudiera subir el PDF, se manda el enlace de la página pública como antes.
+- Los dos botones de WhatsApp de Documentos (enlace y PDF) usan este sistema; en el móvil el botón del PDF sigue adjuntando el archivo directamente.
+
 ## [1.171.1] — 2026-12-11
 
 ### Corregido
