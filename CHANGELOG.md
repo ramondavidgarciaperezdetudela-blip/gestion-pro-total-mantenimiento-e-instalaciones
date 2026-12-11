@@ -15,6 +15,17 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.176.0] — 2026-12-12
+
+### Añadido
+- **Simulador solar con sombras (interactivo, sin internet).** Dentro de «Cuadro eléctrico y solar» hay una pestaña nueva, «Simulador y sombras»: plano en planta con la casa, las placas y la trayectoria del Sol (verano, equinoccio e invierno). Mueves la fecha y la hora, o pulsas «Mover el Sol», y ves al momento qué placas quedan en sombra y cuántos vatios se pierden. Puedes añadir y arrastrar árboles, edificios y muros, cambiar la orientación (con brújula), la inclinación, el montaje en tejado o en suelo (con la separación mínima entre filas) y la latitud (o usar tu ubicación). Calcula la potencia de cada placa y de cada cadena, la producción mensual y anual con y sin sombras, y el desglose de pérdidas (temperatura, sombras, suciedad, cableado, inversor y recorte).
+- **Plano de situación.** Puedes subir una imagen del mapa (Catastro, SIGPAC o Google Maps) con la referencia catastral y las coordenadas; sale en la memoria impresa.
+- **Esquema de conexionado completo y clicable.** Placas por cadenas, fusibles, seccionador y protector de continua, inversor con entradas MPPT, protecciones de alterna, cuadro general, contador bidireccional, red, puesta a tierra y batería, con la orientación de la vivienda y una lista numerada de equipos; al tocar un equipo se ve su detalle.
+- **Revisión de normativa.** Nueva pestaña «Normativa» que revisa el cuadro (REBT: interruptor general, diferenciales de 30 mA y máximo de circuitos por diferencial, calibre frente a potencia, circuitos y calibres de la ITC-BT-25, sección, intensidad admisible y caída de tensión con la longitud y sección de cada circuito, sobretensiones, fases) y la instalación solar (tensión máxima y mínima de las cadenas frente al inversor, corriente por MPPT, seccionador y protecciones de continua, protecciones de salida, monofásico hasta 5 kW, cables recomendados, pérdidas por orientación y sombras del IDAE, separación entre filas, documentación según potencia y compensación de excedentes). Es una revisión orientativa: no sustituye al proyecto ni a la inspección.
+- **Memoria imprimible** con plano de situación, esquema de conexionado, estudio de sombras en tres momentos, producción, cuadro y revisión de normativa.
+
+---
+
 ## [1.175.0] — 2026-12-11
 
 ### Mejorado

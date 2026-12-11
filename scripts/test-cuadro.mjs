@@ -39,7 +39,7 @@ ok(tipos.filter((t) => t === 'fusible_dc').length === 2, 'un portafusibles por c
 ok(sol.filas[2].modulos[0].amp >= 25, 'protección AC dimensionada (5 kW/230 V ≈ 22 A ×1,25)');
 ok(Q.svgCuadro(sol).includes('INVERSOR'), 'inversor dibujado');
 const es = Q.svgEsquemaSolar({ cadenas: [{ paneles: 10, wp: 450 }, { paneles: 8, wp: 450 }], inversorKw: 5, bateria: true });
-ok(es.includes('kWp') && es.includes('BATERÍA') && es.includes('PROTECCIONES DC'), 'esquema de bloques solar');
+ok(es.includes('kWp') && es.includes('BATERÍA') && es.includes('PROTECCIONES DE CONTINUA') && es.includes('Lista de equipos') && es.includes('data-equipo="tierra"'), 'esquema de conexionado solar completo');
 ok(Q.cuadroSolar({ inversorKw: 10, trifasico: true }).filas[2].modulos[0].polos === '4P', 'trifásico → 4P');
 
 // DXF
