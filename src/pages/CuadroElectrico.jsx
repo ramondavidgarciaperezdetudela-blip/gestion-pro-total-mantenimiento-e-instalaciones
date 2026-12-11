@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Sparkles, Plus, Trash2, Download, Printer, Sun, Zap, ClipboardList, Scale, PenTool, Loader2, ImagePlus, ArrowLeft, ArrowRight } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Sparkles, Plus, Trash2, Download, Printer, Sun, Zap, ClipboardList, Scale, PenTool, Loader2, ImagePlus, ArrowLeft, ArrowRight, Maximize2, Minimize2 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import NavBar from '@/components/NavBar';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,8 @@ import {
 import { SIM_DEF, normalizarSim } from '@/lib/solarSim';
 import { dimensionadoSolar } from '@/lib/normativa';
 import { memoriaHtml } from '@/lib/memoriaSolar';
+import { corregirNormativa, rellenarSecciones, seccionCircuito } from '@/lib/normativaAuto';
+import { svgUnifilar } from '@/lib/unifilar';
 
 const Vista3DCuadro = lazy(() => import('@/components/Vista3DCuadro'));
 const SimuladorSolar = lazy(() => import('@/components/SimuladorSolar'));
@@ -41,7 +44,7 @@ export default function CuadroElectrico() {
   const [fila, setFila] = useState(0);
   const [sel, setSel] = useState(null); // id del módulo elegido
   const [texto, setTexto] = useState(EJEMPLO_VIVIENDA);
-  const [modo, setModo] = useState('rcbo');
+  const [modo, setModo] = useState('grupos');
   const [notasIA, setNotasIA] = useState('');
   const [foto, setFoto] = useState(null);
   const [trabajando, setTrabajando] = useState(false);
@@ -51,13 +54,26 @@ export default function CuadroElectrico() {
   const entrada = useRef(null);
 
   const [equipo, setEquipo] = useState(null);
-  const ancho = vista === 'simulador' || vista === 'normativa' || (vista === 'esquema' && !!cuadro.solar);
+  const [pant, setPant] = useState(false); // pantalla completa: el editor ocupa toda la ventana
+  useEffect(() => {
+    if (!pant) return undefined;
+    const tecla = (e) => { if (e.key === 'Escape') setPant(false); };
+    window.addEventListener('keydown', tecla);
+    try { document.documentElement.requestFullscreen?.().catch(() => {}); } catch { /* el navegador no lo permite: queda a ventana completa */ }
+    return () => { window.removeEventListener('keydown', tecla); try { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch { /* nada */ } };
+  }, [pant]);
+  const [auto, setAuto] = useState(null); // {previo, cambios, pendientes} de la última corrección automática
+  useEffect(() => { setAuto(null); }, [tipo]);
+  const ancho = vista === 'simulador' || vista === 'normativa' || vista === 'unifilar' || (vista === 'esquema' && !!cuadro.solar);
   const poner = (q) => setCuadro(q);
   useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem(CLAVE, JSON.stringify(dos.e)); if (dos.s) localStorage.setItem(CLAVE_SOLAR, JSON.stringify(dos.s)); } catch { /* sin espacio */ } }, 400); return () => clearTimeout(t); }, [dos]);
   const sim = useMemo(() => normalizarSim(cuadro.solar?.sim), [cuadro.solar?.sim]);
   const setSim = (fn) => setCuadro((prev) => (prev?.solar ? { ...prev, solar: { ...prev.solar, sim: typeof fn === 'function' ? fn(normalizarSim(prev.solar.sim)) : fn } } : prev));
   const cambiar = (fn) => { const q = JSON.parse(JSON.stringify(cuadro)); fn(q); poner(q); };
   const svg = useMemo(() => svgCuadro(cuadro), [cuadro]);
+  const unifilar = useMemo(() => (vista === 'unifilar' ? svgUnifilar(cuadro) : ''), [cuadro, vista]);
+  const corregir = () => { const r = corregirNormativa(cuadro); setAuto({ previo: cuadro, cambios: r.cambios, pendientes: r.pendientes }); poner(r.cuadro); setSel(null); toast.success(r.cambios.length ? `${r.cambios.length} corrección(es) aplicadas` : 'No hacía falta corregir nada'); };
+  const deshacerAuto = () => { if (auto) { poner(auto.previo); setAuto(null); } };
   const dim = useMemo(() => (cuadro.solar ? dimensionadoSolar(cuadro.solar, cuadro.solar.sim) : null), [cuadro.solar]);
   const esquema = useMemo(() => (cuadro.solar ? svgEsquemaSolar({ cadenas: cuadro.solar.cadenas, inversorKw: cuadro.solar.inversorKw, trifasico: cuadro.solar.trifasico, bateria: cuadro.solar.bateria, nombre: cuadro.nombre, sim, dim }) : ''), [cuadro, sim, dim]);
   const equipos = useMemo(() => (cuadro.solar ? equiposSolar({ cadenas: cuadro.solar.cadenas, inversorKw: cuadro.solar.inversorKw, trifasico: cuadro.solar.trifasico, bateria: cuadro.solar.bateria, sim, dim }) : []), [cuadro, sim, dim]);
@@ -68,7 +84,7 @@ export default function CuadroElectrico() {
   const desdeTexto = () => {
     const c = circuitosDeTexto(texto);
     if (!c.length) { toast.error('Escribe al menos un circuito (una línea por circuito).'); return; }
-    poner(cuadroDeCircuitos(c, { modo })); setFila(0); setSel(null); setVista('cuadro');
+    { const q = cuadroDeCircuitos(c, { modo }); rellenarSecciones(q); poner(q); } setFila(0); setSel(null); setVista('cuadro');
     toast.success(`Cuadro con ${c.length} circuitos`, { description: 'Hecho sin internet. Ajusta lo que quieras a la derecha.' });
   };
   const hacerSolar = () => {
@@ -98,6 +114,7 @@ export default function CuadroElectrico() {
     bajar(`${nombre}.dxf`, dxf, 'application/dxf');
   };
   const imprimirMemoria = () => printDocument(memoriaHtml(cuadro), `Memoria ${cuadro.nombre || ''}`);
+  const imprimirUnifilar = () => printDocument(`<!doctype html><html><head><meta charset="utf-8"><title>Unifilar ${cuadro.nombre}</title><style>@page{size:A3 landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}</style></head><body>${svgUnifilar(cuadro)}</body></html>`, `Unifilar ${cuadro.nombre || ''}`);
   const imprimir = () => printDocument(`<!doctype html><html><head><meta charset="utf-8"><title>${cuadro.nombre}</title><style>@page{size:A3 landscape;margin:8mm}body{margin:0}svg{width:100%;height:auto}</style></head><body>${svg}${esquema}</body></html>`, cuadro.nombre || 'Cuadro eléctrico');
   const png = async () => {
     const im = new Image(); const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -109,18 +126,18 @@ export default function CuadroElectrico() {
 
   const campo = (k, tipo = 'text') => (
     <input type={tipo} className="w-full rounded border px-2 py-1 text-sm" value={modulo?.[k] ?? ''}
-      onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); if (m) m[k] = tipo === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value; })} />
+      onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); if (m) { m[k] = tipo === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value; if (['longitud', 'amp', 'potencia'].includes(k) && ['magneto', 'magneto_dif'].includes(m.tipo)) { const antes = m.seccion; rellenarSecciones({ ...q, filas: [{ nombre: 'x', modulos: [m] }] }); if (antes && m.seccion > antes) toast.info(`Sección subida a ${m.seccion} mm² por caída de tensión o calibre`); } } })} />
   );
   const mover = (d) => cambiar((q) => { const fl = q.filas.find((x) => x.modulos.some((m) => m.id === sel)); const i = fl.modulos.findIndex((m) => m.id === sel); const j = i + d; if (j < 0 || j >= fl.modulos.length) return; [fl.modulos[i], fl.modulos[j]] = [fl.modulos[j], fl.modulos[i]]; });
 
-  return (
-    <div className="min-h-screen bg-slate-50" data-prueba="cuadro-electrico">
-      <NavBar title={tipo === 'solar' ? 'Instalación solar' : 'Cuadro eléctrico'} />
-      <div className="mx-auto max-w-[1500px] px-3 pt-3"><div className="inline-flex overflow-hidden rounded-lg border text-sm font-medium" data-prueba="tipo-trabajo">
+  const contenido = (
+    <div className={pant ? 'fixed inset-0 z-[9999] overflow-auto bg-slate-50' : 'min-h-screen bg-slate-50'} data-prueba="cuadro-electrico" data-pantalla-completa={pant ? '1' : '0'}>
+      {!pant && <NavBar title={tipo === 'solar' ? 'Instalación solar' : 'Cuadro eléctrico'} />}
+      <div className={`mx-auto px-3 pt-3 ${pant ? 'max-w-none' : 'max-w-[1500px]'}`}><div className="inline-flex overflow-hidden rounded-lg border text-sm font-medium" data-prueba="tipo-trabajo">
         <button className={`px-4 py-2 ${tipo === 'cuadro' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => { setTipo('cuadro'); setVista('cuadro'); setSel(null); }} data-prueba="tipo-cuadro"><Zap className="mr-1 inline h-4 w-4" />Cuadro eléctrico</button>
         <button className={`px-4 py-2 ${tipo === 'solar' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => { setTipo('solar'); setVista('cuadro'); setSel(null); }} data-prueba="tipo-solar"><Sun className="mr-1 inline h-4 w-4" />Instalación solar</button>
       </div></div>
-      <div className="mx-auto max-w-[1500px] space-y-3 p-3">
+      <div className={`mx-auto space-y-3 p-3 ${pant ? 'max-w-none' : 'max-w-[1500px]'}`}>
         <div className={`grid gap-3 ${ancho ? '' : 'lg:grid-cols-[340px_1fr_300px]'}`}>
           {/* Crear */}
           <div className={`space-y-3 ${ancho ? 'hidden' : ''}`}>
@@ -129,8 +146,8 @@ export default function CuadroElectrico() {
               <p className="mb-2 text-xs text-slate-500">Una línea por circuito: nombre, calibre (C16 o 16A), polos (1P, 3P) y potencia (W). Sin internet ni IA.</p>
               <textarea className="h-36 w-full rounded border p-2 text-sm" value={texto} onChange={(e) => setTexto(e.target.value)} data-prueba="lista-circuitos" />
               <select className="mt-2 w-full rounded border px-2 py-1 text-sm" value={modo} onChange={(e) => setModo(e.target.value)}>
-                <option value="rcbo">Magnetotérmico + diferencial en cada circuito</option>
-                <option value="grupos">Un diferencial por cada 5 magnetotérmicos</option>
+                <option value="grupos">Magnetotérmicos con un diferencial por cada grupo de hasta 5 (ITC-BT-25)</option>
+                <option value="rcbo">Magnetotérmico + diferencial en cada circuito (solo casos especiales)</option>
               </select>
               <Button className="mt-2 w-full" onClick={desdeTexto} data-prueba="crear-cuadro"><Zap className="mr-1 h-4 w-4" />Dibujar el cuadro</Button>
             </section>}
@@ -167,13 +184,15 @@ export default function CuadroElectrico() {
                 {tipo === 'solar' && cuadro.solar && <button className={`px-3 py-1 ${vista === 'esquema' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('esquema')}>Conexionado</button>}
                 {tipo === 'solar' && cuadro.solar && <button className={`px-3 py-1 ${vista === 'solar3d' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => { setFalloWebgl(''); setVista('solar3d'); }} data-prueba="ver-solar-3d">Solar 3D</button>}
                 {tipo === 'solar' && cuadro.solar && <button className={`px-3 py-1 ${vista === 'simulador' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('simulador')} data-prueba="ver-simulador">Simulador y sombras</button>}
+                <button className={`px-3 py-1 ${vista === 'unifilar' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('unifilar')} data-prueba="ver-unifilar">Unifilar</button>
                 <button className={`px-3 py-1 ${vista === 'normativa' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('normativa')} data-prueba="ver-normativa">Normativa</button>
               </div>
               <div className="ml-auto flex flex-wrap gap-1">
+                <Button size="sm" variant={pant ? 'default' : 'outline'} onClick={() => setPant((v) => !v)} data-prueba="pantalla-completa">{pant ? <Minimize2 className="mr-1 h-4 w-4" /> : <Maximize2 className="mr-1 h-4 w-4" />}{pant ? 'Salir de pantalla completa' : 'Pantalla completa'}</Button>
                 <Button size="sm" variant="outline" onClick={() => cambiar((q) => { equilibrarFases(q); })}><Scale className="mr-1 h-4 w-4" />Equilibrar fases</Button>
-                <Button size="sm" variant="outline" onClick={() => bajar(`${cuadro.nombre || 'cuadro'}.svg`, vista === 'esquema' && esquema ? esquema : svg, 'image/svg+xml')}><Download className="mr-1 h-4 w-4" />SVG</Button>
+                <Button size="sm" variant="outline" onClick={() => bajar(`${cuadro.nombre || 'cuadro'}${vista === 'unifilar' ? '-unifilar' : ''}.svg`, vista === 'unifilar' ? unifilar : vista === 'esquema' && esquema ? esquema : svg, 'image/svg+xml')}><Download className="mr-1 h-4 w-4" />SVG</Button>
                 <Button size="sm" variant="outline" onClick={png}><Download className="mr-1 h-4 w-4" />PNG</Button>
-                <Button size="sm" variant="outline" onClick={imprimir}><Printer className="mr-1 h-4 w-4" />Imprimir / PDF</Button>
+                <Button size="sm" variant="outline" onClick={vista === 'unifilar' ? imprimirUnifilar : imprimir}><Printer className="mr-1 h-4 w-4" />Imprimir / PDF</Button>
                 <Button size="sm" variant="outline" onClick={imprimirMemoria} data-prueba="memoria"><Printer className="mr-1 h-4 w-4" />Memoria</Button>
                 <Button size="sm" onClick={abrirCad} data-prueba="cuadro-cad"><PenTool className="mr-1 h-4 w-4" />Abrir en CADCraft (DXF)</Button>
               </div>
@@ -183,7 +202,7 @@ export default function CuadroElectrico() {
             ) : vista === 'simulador' && cuadro.solar ? (
               <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}><SimuladorSolar sim={sim} setSim={setSim} solar={cuadro.solar} /></Suspense>
             ) : vista === 'normativa' ? (
-              <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}><RevisionNormativa cuadro={cuadro} onImprimir={imprimirMemoria} onUso={(u) => cambiar((q) => { q.uso = u; })} /></Suspense>
+              <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}><RevisionNormativa cuadro={cuadro} onImprimir={imprimirMemoria} onUso={(u) => cambiar((q) => { q.uso = u; })} onCorregir={corregir} auto={auto} onDeshacer={deshacerAuto} /></Suspense>
             ) : (vista === 'cuadro3d' || vista === 'solar3d') && !falloWebgl ? (
               <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}>
                 <Vista3DCuadro key={vista} modo={vista === 'solar3d' ? 'solar' : 'cuadro'} cuadro={cuadro} solar={cuadro.solar ? { cadenas: cuadro.solar.cadenas, inversorKw: cuadro.solar.inversorKw, bateria: cuadro.solar.bateria } : undefined}
@@ -192,9 +211,9 @@ export default function CuadroElectrico() {
             ) : (
               <>
                 {falloWebgl && <p className="rounded bg-amber-50 p-2 text-xs text-amber-800">Este dispositivo no puede mostrar el 3D ({falloWebgl.slice(0, 80)}). Se muestra la vista 2D.</p>}
-                <div className={`overflow-auto rounded-xl border bg-white p-2 [&_svg]:h-auto ${vista === 'esquema' ? '[&_svg]:w-full' : '[&_svg]:max-w-none'}`} style={{ maxHeight: '78vh' }} data-prueba="dibujo-cuadro"
+                <div className={`overflow-auto rounded-xl border bg-white p-2 [&_svg]:h-auto ${vista === 'esquema' || vista === 'unifilar' ? '[&_svg]:w-full' : '[&_svg]:max-w-none'}`} style={{ maxHeight: pant ? '86vh' : '78vh' }} data-prueba="dibujo-cuadro"
                   onClick={(e) => { const q = e.target.closest?.('[data-equipo]'); if (q) { setEquipo(q.getAttribute('data-equipo')); return; } const g = e.target.closest?.('[data-modulo]'); setSel(g ? g.getAttribute('data-modulo') : null); if (g) { const i = cuadro.filas.findIndex((x) => x.modulos.some((m) => m.id === g.getAttribute('data-modulo'))); if (i >= 0) setFila(i); } }}
-                  dangerouslySetInnerHTML={{ __html: (vista === 'esquema' || (vista === 'solar3d' && falloWebgl)) && esquema ? esquema : svg }} />
+                  dangerouslySetInnerHTML={{ __html: vista === 'unifilar' ? unifilar : ((vista === 'esquema' || (vista === 'solar3d' && falloWebgl)) && esquema ? esquema : svg) }} />
               </>
             )}
             {vista === 'esquema' && equipo && (() => { const e = equipos.find((x) => x.id === equipo); return e ? <div className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm" data-prueba="detalle-equipo"><b>{e.n}. {e.nombre}</b><div className="text-xs text-slate-700">{e.detalle}</div></div> : null; })()}
@@ -237,6 +256,7 @@ export default function CuadroElectrico() {
                 {['magneto', 'magneto_dif'].includes(modulo.tipo) && <div className="grid grid-cols-2 gap-2">
                   <label className="text-xs">Sección cable (mm²){campo('seccion', 'number')}</label>
                   <label className="text-xs">Longitud (m){campo('longitud', 'number')}</label>
+                  {(() => { const r = seccionCircuito(modulo, (cuadro.uso || 'vivienda') === 'vivienda'); return r.caida != null ? <p className={`col-span-2 text-xs ${r.caida > r.lim ? 'text-red-600' : 'text-emerald-700'}`} data-prueba="caida-circuito">Caída de tensión {r.caida.toFixed(2)} % (límite {r.lim} %){r.caida > r.lim ? ': sube la sección' : ''}</p> : <p className="col-span-2 text-xs text-slate-500">Pon la longitud para calcular la caída de tensión.</p>; })()}
                 </div>}
                 <label className="block text-xs">Fase
                   <select className="w-full rounded border px-2 py-1 text-sm" value={modulo.fase || 'L1'} onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); m.fase = e.target.value; })}>
@@ -258,4 +278,5 @@ export default function CuadroElectrico() {
       </div>
     </div>
   );
+  return pant ? createPortal(contenido, document.body) : contenido; // en pantalla completa se saca del marco de la aplicación
 }

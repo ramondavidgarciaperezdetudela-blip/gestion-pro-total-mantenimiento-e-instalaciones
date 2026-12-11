@@ -12,7 +12,7 @@ ok(Q.circuitosDeTexto('Horno 3500W')[0].amp === 20, 'calibre por potencia');
 ok(Q.circuitosDeTexto('\n\n').length === 0, 'vacío');
 
 // cuadro de vivienda
-const q = Q.cuadroDeCircuitos(circ);
+const q = Q.cuadroDeCircuitos(circ, { modo: 'rcbo' });
 const todos = q.filas.flatMap((f) => f.modulos);
 ok(todos.filter((m) => m.tipo === 'magneto_dif').length === 9, '9 magneto+dif');
 ok(q.filas.every((f) => f.modulos.reduce((a, m) => a + Q.unidadesDe(m), 0) <= Q.U_POR_FILA), 'ninguna fila pasa de 24 módulos');

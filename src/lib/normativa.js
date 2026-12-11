@@ -35,11 +35,10 @@ const ok = (...a) => dc('ok', ...a); const aviso = (...a) => dc('aviso', ...a); 
 const n0 = (x) => Math.round(x); const n1 = (x) => Math.round(x * 10) / 10;
 
 /** Circuitos de usuario: magnetotérmicos y magneto+dif de filas que no son de generación solar. */
-function circuitos(cuadro) {
-  const lista = [];
+export function circuitos(cuadro) {
+  const lista = []; let difActual = null; // un diferencial sigue protegiendo los magnetotérmicos de la fila siguiente
   for (const f of cuadro.filas) {
     if (f.modulos.some((m) => m.tipo === 'inversor') || /^(continua|inversor|alterna)/i.test(f.nombre || '')) continue;
-    let difActual = null;
     for (const m of f.modulos) {
       if (m.tipo === 'general') continue;
       if (m.tipo === 'diferencial') { difActual = m; continue; }
