@@ -17,6 +17,7 @@
 
 import { Capacitor } from '@capacitor/core';
 import { Printer } from '@bcyesil/capacitor-plugin-printer';
+import { conImagenesPequenas } from '@/lib/imagenesImpresion';
 
 /** ¿Estamos dentro de la app instalada (Android), no en un navegador? */
 function esAppNativa() {
@@ -74,7 +75,9 @@ const REGLA_COLOR = `<style>
   }
 </style>`;
 
-function conColores(html) {
+function conColores(htmlEntrada) {
+  // Todo lo que se imprime o se guarda como PDF pasa por aquí: las imágenes salen pequeñas en el papel.
+  const html = conImagenesPequenas(htmlEntrada);
   if (typeof html !== 'string') return html;
   if (/print-color-adjust/.test(html)) return html;
   if (/<head[^>]*>/i.test(html)) return html.replace(/<head([^>]*)>/i, `<head$1>${REGLA_COLOR}`);

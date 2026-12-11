@@ -16,6 +16,7 @@ import AIChat from './components/AIChat';
 import QuickPriceDBAccess from './components/QuickPriceDBAccess';
 import BackupProgressIndicator from './components/BackupProgressIndicator';
 import AmpliarImagenes from './components/AmpliarImagenes';
+import { instalarImagenesImpresion } from '@/lib/imagenesImpresion';
 import DescargasGlobal from './components/DescargasGlobal';
 import BarraNavegacion from './components/BarraNavegacion';
 import AjusteRapidoLetra from './components/AjusteRapidoLetra';
@@ -49,6 +50,7 @@ function EnlaceMenu({ onAbrir }) {
 export default function Layout({ children, currentPageName }) {
   const contenidoRef = React.useRef(null);
   useEffect(() => { precargarFrecuentes(); }, []);
+  useEffect(() => { instalarImagenesImpresion(); }, []);
   // «Mis módulos»: el área del menú con los módulos activos del Centro de IA.
   const [, setVersionModulos] = useState(0);
   useEffect(() => {
