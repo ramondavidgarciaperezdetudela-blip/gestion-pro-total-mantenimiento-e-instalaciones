@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.174.0] — 2026-12-11
+
+### Añadido
+- **Cuadro eléctrico y solar en 2D y en 3D.** Botones «Cuadro 2D / Cuadro 3D / Solar 2D / Solar 3D». El 3D del cuadro muestra la caja, los carriles DIN, los módulos con sus manetas y los cables de colores por fase a tamaño real (unos 9 cm de alto por módulo). El 3D solar muestra una casa con tejado a dos aguas, las placas agrupadas por cadenas sobre la vertiente, el inversor, el cuadro y la batería. Se gira, se acerca y se hace foto PNG. Si el aparato no admite WebGL se queda en 2D con un aviso.
+- La prueba `test:cuadro` comprueba también las escenas 3D (35 comprobaciones).
+
 ## [1.173.0] — 2026-12-11
 
 ### Añadido

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Sparkles, Plus, Trash2, Download, Printer, Sun, Zap, ClipboardList, Scale, PenTool, Loader2, ImagePlus, ArrowLeft, ArrowRight } from 'lucide-react';
 import NavBar from '@/components/NavBar';
@@ -12,6 +12,7 @@ import {
   circuitosDeTexto, cuadroDeCircuitos, cuadroSolar, cuadroADxf, dibujarCuadroIA, EJEMPLO_VIVIENDA,
 } from '@/lib/cuadroElectrico';
 
+const Vista3DCuadro = lazy(() => import('@/components/Vista3DCuadro'));
 const CLAVE = 'gpt_cuadro_actual';
 const guardado = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch { return null; } };
 const bajar = (nombre, contenido, tipo) => {
@@ -29,7 +30,8 @@ export default function CuadroElectrico() {
   const [notasIA, setNotasIA] = useState('');
   const [foto, setFoto] = useState(null);
   const [trabajando, setTrabajando] = useState(false);
-  const [vista, setVista] = useState('cuadro');
+  const [vista, setVista] = useState('cuadro'); // cuadro | cuadro3d | esquema | solar3d
+  const [falloWebgl, setFalloWebgl] = useState('');
   const [solar, setSolar] = useState({ cadenas: 2, paneles: 10, wp: 450, kw: 5, tri: false, bateria: false });
   const entrada = useRef(null);
 
@@ -132,23 +134,33 @@ export default function CuadroElectrico() {
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <input className="rounded border px-2 py-1 text-sm font-semibold" value={cuadro.nombre} onChange={(e) => cambiar((q) => { q.nombre = e.target.value; })} />
-              {cuadro.solar && (
-                <div className="flex overflow-hidden rounded border text-sm">
-                  <button className={`px-3 py-1 ${vista === 'cuadro' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('cuadro')}>Cuadro</button>
-                  <button className={`px-3 py-1 ${vista === 'esquema' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('esquema')}>Esquema solar</button>
-                </div>
-              )}
+              <div className="flex overflow-hidden rounded border text-sm" data-prueba="vistas">
+                <button className={`px-3 py-1 ${vista === 'cuadro' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('cuadro')}>Cuadro 2D</button>
+                <button className={`px-3 py-1 ${vista === 'cuadro3d' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => { setFalloWebgl(''); setVista('cuadro3d'); }} data-prueba="ver-3d">Cuadro 3D</button>
+                {cuadro.solar && <button className={`px-3 py-1 ${vista === 'esquema' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => setVista('esquema')}>Solar 2D</button>}
+                {cuadro.solar && <button className={`px-3 py-1 ${vista === 'solar3d' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => { setFalloWebgl(''); setVista('solar3d'); }} data-prueba="ver-solar-3d">Solar 3D</button>}
+              </div>
               <div className="ml-auto flex flex-wrap gap-1">
                 <Button size="sm" variant="outline" onClick={() => cambiar((q) => { equilibrarFases(q); })}><Scale className="mr-1 h-4 w-4" />Equilibrar fases</Button>
-                <Button size="sm" variant="outline" onClick={() => bajar(`${cuadro.nombre || 'cuadro'}.svg`, vista === 'esquema' ? esquema : svg, 'image/svg+xml')}><Download className="mr-1 h-4 w-4" />SVG</Button>
+                <Button size="sm" variant="outline" onClick={() => bajar(`${cuadro.nombre || 'cuadro'}.svg`, vista === 'esquema' && esquema ? esquema : svg, 'image/svg+xml')}><Download className="mr-1 h-4 w-4" />SVG</Button>
                 <Button size="sm" variant="outline" onClick={png}><Download className="mr-1 h-4 w-4" />PNG</Button>
                 <Button size="sm" variant="outline" onClick={imprimir}><Printer className="mr-1 h-4 w-4" />Imprimir / PDF</Button>
                 <Button size="sm" onClick={abrirCad} data-prueba="cuadro-cad"><PenTool className="mr-1 h-4 w-4" />Abrir en CADCraft (DXF)</Button>
               </div>
             </div>
-            <div className="overflow-auto rounded-xl border bg-white p-2 [&_svg]:h-auto [&_svg]:max-w-none" style={{ maxHeight: '78vh' }} data-prueba="dibujo-cuadro"
-              onClick={(e) => { const g = e.target.closest?.('[data-modulo]'); setSel(g ? g.getAttribute('data-modulo') : null); if (g) { const i = cuadro.filas.findIndex((x) => x.modulos.some((m) => m.id === g.getAttribute('data-modulo'))); if (i >= 0) setFila(i); } }}
-              dangerouslySetInnerHTML={{ __html: vista === 'esquema' && esquema ? esquema : svg }} />
+            {(vista === 'cuadro3d' || vista === 'solar3d') && !falloWebgl ? (
+              <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}>
+                <Vista3DCuadro key={vista} modo={vista === 'solar3d' ? 'solar' : 'cuadro'} cuadro={cuadro} solar={cuadro.solar ? { cadenas: cuadro.solar.cadenas, inversorKw: cuadro.solar.inversorKw, bateria: cuadro.solar.bateria } : undefined}
+                  onFallo={(e) => setFalloWebgl(String(e?.message || e || 'sin WebGL'))} nombreArchivo={`${cuadro.nombre || 'cuadro'}-3d`} />
+              </Suspense>
+            ) : (
+              <>
+                {falloWebgl && <p className="rounded bg-amber-50 p-2 text-xs text-amber-800">Este dispositivo no puede mostrar el 3D ({falloWebgl.slice(0, 80)}). Se muestra la vista 2D.</p>}
+                <div className="overflow-auto rounded-xl border bg-white p-2 [&_svg]:h-auto [&_svg]:max-w-none" style={{ maxHeight: '78vh' }} data-prueba="dibujo-cuadro"
+                  onClick={(e) => { const g = e.target.closest?.('[data-modulo]'); setSel(g ? g.getAttribute('data-modulo') : null); if (g) { const i = cuadro.filas.findIndex((x) => x.modulos.some((m) => m.id === g.getAttribute('data-modulo'))); if (i >= 0) setFila(i); } }}
+                  dangerouslySetInnerHTML={{ __html: (vista === 'esquema' || (vista === 'solar3d' && falloWebgl)) && esquema ? esquema : svg }} />
+              </>
+            )}
             {res.avisos.map((a, i) => <p key={i} className="rounded bg-amber-50 p-2 text-xs text-amber-800">{a}</p>)}
           </div>
 
