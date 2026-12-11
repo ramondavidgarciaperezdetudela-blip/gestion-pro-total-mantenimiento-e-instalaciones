@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RotateCcw, Camera } from 'lucide-react';
 import { construirEscenaCuadro, construirEscenaSolar, liberar } from '@/lib/cuadro3D';
 
@@ -14,16 +15,26 @@ export default function Vista3DCuadro({ modo = 'cuadro', cuadro, solar, onFallo,
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch (e) { onFallo?.(e); return undefined; }
     const w = el.clientWidth || 800; const h = el.clientHeight || 520;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
     renderer.setSize(w, h); renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     el.appendChild(renderer.domElement);
-    const scene = new THREE.Scene(); scene.background = new THREE.Color(modo === 'solar' ? '#cfe6f7' : '#eef1f4');
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.85));
-    const sol = new THREE.DirectionalLight(0xffffff, 0.9); sol.position.set(3, 6, 5); scene.add(sol);
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(modo === 'solar' ? '#bcdcf5' : '#dfe4e9');
+    // Reflejos suaves (entorno de estudio) + luz principal con sombras
+    const pm = new THREE.PMREMGenerator(renderer); const ent = pm.fromScene(new RoomEnvironment(), 0.04); scene.environment = ent.texture; scene.environmentIntensity = modo === 'solar' ? 0.8 : 0.6;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 0.5));
+    const sol = new THREE.DirectionalLight(0xfff4e0, 2.2); sol.castShadow = true;
+    sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
+    scene.add(sol, sol.target);
     const camara = new THREE.PerspectiveCamera(40, w / h, 0.01, 500);
     const controles = new OrbitControls(camara, renderer.domElement); controles.enableDamping = true;
     let r;
     try { r = modo === 'solar' ? construirEscenaSolar(solar || {}) : construirEscenaCuadro(cuadro); } catch (e) { onFallo?.(e); renderer.dispose(); return undefined; }
     scene.add(r.grupo);
+    {
+      const big = r.caja.getBoundingSphere(new THREE.Sphere()); const t = big.radius * 1.6;
+      sol.position.copy(r.centro).add(modo === 'solar' ? new THREE.Vector3(0.6, 1.2, 0.9).multiplyScalar(t) : new THREE.Vector3(0.4, 0.9, 1.4).multiplyScalar(t));
+      sol.target.position.copy(r.centro); const c = sol.shadow.camera; c.left = -t; c.right = t; c.top = t; c.bottom = -t; c.near = 0.01; c.far = t * 6; c.updateProjectionMatrix();
+    }
     const esfera = r.caja.getBoundingSphere(new THREE.Sphere());
     const d = esfera.radius / Math.sin((camara.fov * Math.PI) / 360) * 0.9;
     controles.target.copy(r.centro);
@@ -36,7 +47,7 @@ export default function Vista3DCuadro({ modo = 'cuadro', cuadro, solar, onFallo,
     const ajustar = () => { const a = el.clientWidth || w; const b = el.clientHeight || h; renderer.setSize(a, b); camara.aspect = a / b; camara.updateProjectionMatrix(); };
     window.addEventListener('resize', ajustar);
     est.current = { renderer, camara, controles, r, scene };
-    return () => { vivo = false; cancelAnimationFrame(id); window.removeEventListener('resize', ajustar); controles.dispose(); liberar(r.grupo); renderer.dispose(); renderer.domElement.remove(); };
+    return () => { vivo = false; cancelAnimationFrame(id); window.removeEventListener('resize', ajustar); controles.dispose(); liberar(r.grupo); ent.dispose(); pm.dispose(); renderer.dispose(); renderer.domElement.remove(); };
   }, [modo, cuadro, solar]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const foto = () => {
