@@ -491,11 +491,27 @@ ipcMain.handle('gpt-imprimir', async (_evt, { html, impresora, silencioso, marge
  */
 ipcMain.handle('gpt-guardar-pdf', async (_evt, { html, nombre, horizontal }) => {
   let oculta = null;
+  let fichero = null;
+  const conLimite = (promesa, ms, mensaje) => new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(mensaje)), ms);
+    promesa.then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+  });
   try {
     oculta = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, nodeIntegration: false, javascript: false } });
-    await oculta.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(String(html || '')));
-    await new Promise((r) => setTimeout(r, 500));
-    const datos = await oculta.webContents.printToPDF({ printBackground: true, pageSize: 'A4', landscape: !!horizontal, margins: { marginType: 'default' } });
+    // Antes se cargaba como "data:" y con fotos o firmas grandes se quedaba
+    // esperando para siempre (el botón de PDF quedaba clavado). Con un fichero
+    // temporal no hay límite de tamaño, y además hay límites de tiempo.
+    fichero = path.join(os.tmpdir(), `gpt-pdf-${Date.now()}-${Math.random().toString(36).slice(2)}.html`);
+    fs.writeFileSync(fichero, String(html || ''), 'utf8');
+    await conLimite(new Promise((resolve, reject) => {
+      oculta.webContents.once('did-finish-load', resolve);
+      oculta.webContents.once('did-fail-load', (_e, _c, desc) => reject(new Error(desc || 'no cargó')));
+      oculta.loadFile(fichero).catch(reject);
+    }), 30000, 'El documento tardó demasiado en cargar');
+    await new Promise((r) => setTimeout(r, 600));
+    const datos = await conLimite(
+      oculta.webContents.printToPDF({ printBackground: true, pageSize: 'A4', landscape: !!horizontal, margins: { marginType: 'default' } }),
+      60000, 'El PDF tardó demasiado en generarse');
     const limpio = String(nombre || 'documento').replace(/[\\/:*?"<>|]+/g, '_').replace(/\.pdf$/i, '');
     const ventana = mainWindow || BrowserWindow.getAllWindows()[0];
     const elegido = await dialog.showSaveDialog(ventana, {
@@ -504,12 +520,13 @@ ipcMain.handle('gpt-guardar-pdf', async (_evt, { html, nombre, horizontal }) => 
       filters: [{ name: 'PDF', extensions: ['pdf'] }],
     });
     if (elegido.canceled || !elegido.filePath) return { ok: false, cancelado: true };
-    require('fs').writeFileSync(elegido.filePath, datos);
+    fs.writeFileSync(elegido.filePath, datos);
     return { ok: true, ruta: elegido.filePath };
   } catch (err) {
     return { ok: false, error: String(err && err.message ? err.message : err) };
   } finally {
     if (oculta) { try { oculta.destroy(); } catch { /* ya cerrada */ } }
+    if (fichero) { try { fs.unlinkSync(fichero); } catch { /* ya borrado */ } }
   }
 });
 

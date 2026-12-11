@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.171.1] — 2026-12-11
+
+### Corregido
+- **Exportar a PDF ya no se queda clavado.** En el programa de escritorio la hoja se cargaba como dirección "data:" y, con fotos o firmas grandes, se quedaba esperando para siempre (sin diálogo de guardar y sin poder salir). Ahora se usa un archivo temporal, con tiempo máximo de carga (30 s) y de generación (60 s). Si guardar directamente falla, se abre el diálogo de impresión normal (con "Guardar como PDF") en vez de dejarte sin salida.
+
 ## [1.171.0] — 2026-12-11
 
 ### Cambiado
