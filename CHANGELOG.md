@@ -15,6 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.183.0]
+
+### Añadido
+- **Plano de la cámara y su situación** en el cálculo de la cámara frigorífica (pestañas «Esquema» y «Cámara»): planta a escala con cotas, panel, puerta con su apertura, evaporador, y situación esquemática con el condensador y la longitud de tubería. Se abre en **CADCraft** (o se descarga el DXF), se imprime en A4 y se baja en SVG. Se redibuja al cambiar las medidas.
+
+### Corregido
+- **Esquema interactivo de la cámara**: Largo, Ancho y Alto no mostraban su valor. Ahora tienen cuadro numérico (se puede escribir cualquier medida) y deslizador.
+
 ## [1.182.0]
 
 ### Añadido

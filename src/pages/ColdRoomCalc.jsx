@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { NumberField } from "@/components/ui/number-field";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Thermometer, Save, Calculator, Droplets, FileDown, RefreshCw, CheckCircle, SlidersHorizontal } from 'lucide-react';
+import PlanoCamara from '@/components/PlanoCamara';
 import EsquemaInteractivoCamara from '@/components/EsquemaInteractivoCamara';
 import { format } from 'date-fns';
 import PrintButton from '../components/PrintButton';
@@ -673,6 +674,8 @@ export default function ColdRoomCalc() {
       />
 
       {/* Gráfico del desglose de la carga frigorífica (imagen del resultado) */}
+      <PlanoCamara datos={{ largo: parseFloat(form.length) || 3, ancho: parseFloat(form.width) || 2.5, alto: parseFloat(form.height) || 2.4, espesor: form.panel_thickness, tCamara: parseFloat(form.cold_room_temp) || 0, tipo: form.cold_room_type, gas: form.refrigerant_type, tuberia: parseFloat(form.pipe_distance) || 0, cargaW: result?.loadW || 0, equipoKw: result?.equip?.power_kw || 0, nombre: form.contact_name }} />
+
       {breakdown && (
         <div className="bg-white border border-gray-200 rounded-lg p-3 mt-3">
           <p className="text-sm font-semibold text-gray-700 mb-2">Desglose de la carga frigorífica (W)</p>
