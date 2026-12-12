@@ -4,16 +4,16 @@
 > depósito en el Registro de la Propiedad Intelectual. Generado automáticamente
 > a partir del control de versiones (Git).
 
-**Versión:** 1.180.0  
+**Versión:** 1.181.0  
 **Fecha de generación:** 12/12/2026  
-**Identificador de la revisión (commit):** `6df7680bb28cb0503025c4bc3ed0d0ea2fcc5f9b`
+**Identificador de la revisión (commit):** `a519061a87945cc779bbfe171f74d54ff31a456a`
 
 ## Resumen
 
 | Concepto | Valor |
 |---|---|
 | Ficheros fuente (src + configuración + scripts) | 788 |
-| Líneas de código (JS/JSX/CSS en src) | 134.999 |
+| Líneas de código (JS/JSX/CSS en src) | 135.115 |
 | Páginas funcionales | 91 |
 | Componentes | 297 |
 | Librerías propias | 201 |
@@ -142,7 +142,7 @@
 | 95 | `scripts/test-copia-por-paginas.mjs` | 20 |
 | 96 | `scripts/test-copia-reanudable.mjs` | 63 |
 | 97 | `scripts/test-copias-documentos.mjs` | 19 |
-| 98 | `scripts/test-cuadro.mjs` | 80 |
+| 98 | `scripts/test-cuadro.mjs` | 84 |
 | 99 | `scripts/test-descargas.mjs` | 42 |
 | 100 | `scripts/test-descripcion-articulo.mjs` | 22 |
 | 101 | `scripts/test-dwg-import.mjs` | 17 |
@@ -560,8 +560,8 @@
 | 513 | `src/lib/copiasDocumentos.js` | 51 |
 | 514 | `src/lib/copiasLotes.js` | 300 |
 | 515 | `src/lib/cp-espana-datos.js` | 23 |
-| 516 | `src/lib/cuadro3D.js` | 286 |
-| 517 | `src/lib/cuadroElectrico.js` | 690 |
+| 516 | `src/lib/cuadro3D.js` | 301 |
+| 517 | `src/lib/cuadroElectrico.js` | 791 |
 | 518 | `src/lib/dailyAutoUpdate.js` | 353 |
 | 519 | `src/lib/datosEmpresa.js` | 306 |
 | 520 | `src/lib/datosSustitucion.js` | 409 |
@@ -834,4 +834,4 @@
 | 787 | `vite.config.js` | 34 |
 | 788 | `vite.config.offline.js` | 28 |
 
-**Total: 788 ficheros. 146.944 líneas.**
+**Total: 788 ficheros. 147.064 líneas.**
