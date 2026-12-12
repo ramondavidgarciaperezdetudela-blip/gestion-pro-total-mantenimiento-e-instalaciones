@@ -1,6 +1,7 @@
 // Cuadros eléctricos: módulos, cables por fase, solar, DXF, lista de circuitos y respuesta de la IA.
 import assert from 'node:assert/strict';
 import * as Q from '../src/lib/cuadroElectrico.js';
+import { svgPlanoCamara, planoCamaraADxf } from '../src/lib/planoCamara.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 
 // circuitos desde texto
@@ -81,4 +82,11 @@ let ysPan = [];
 s3.grupo.children.forEach((c) => { if (c.userData?.panel) ysPan.push(c.position.y); });
 ok(ysPan.length === 18 && ysPan.every((y) => Number.isFinite(y) && y > 3 && y < 8), '3D solar: placas sobre el tejado');
 ok([s3.caja.min.x, s3.caja.max.y, s3.centro.z].every(Number.isFinite), '3D solar: caja finita');
+{
+  const d = { largo: 7.5, ancho: 4, alto: 2.6, espesor: '100mm', tCamara: -18, tipo: 'negativa', gas: 'R-449A', tuberia: 12, cargaW: 9000, equipoKw: 10, puerta: 'O', condensador: 'N' };
+  const sv = svgPlanoCamara(d);
+  ok(sv.includes('7,5 × 4 × 2,6 m') && sv.includes('Puerta') && sv.includes('Tubería 12 m') && sv.includes('panel 100 mm'), 'plano cámara: dimensiones, puerta, tubería y panel en el dibujo');
+  ok(planoCamaraADxf(d).includes('LINE') && planoCamaraADxf(d).trim().endsWith('EOF'), 'plano cámara: DXF para CADCraft');
+  ok(svgPlanoCamara({ largo: '', ancho: 'x' }).startsWith('<svg'), 'plano cámara: no falla con medidas vacías');
+}
 console.log(`test:cuadro OK (${n} comprobaciones)`);

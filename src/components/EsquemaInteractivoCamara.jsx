@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Thermometer, SlidersHorizontal, Gauge, Snowflake } from 'lucide-react';
+import PlanoCamara from '@/components/PlanoCamara';
 import ColdRoomCycleDiagram from '@/components/ColdRoomCycleDiagram';
 import { CODIGOS_USABLES } from '@/components/refrigerantData';
 import { calcBreakdown, buildResult } from '@/lib/calculoCamara';
@@ -68,9 +69,9 @@ export default function EsquemaInteractivoCamara() {
           <div className="bg-blue-50 rounded-lg p-2.5">
             <p className="text-xs font-medium text-blue-700 mb-2">Dimensiones cámara</p>
             <div className="grid grid-cols-3 gap-2">
-              <Slider label="Largo (m)" value={form.length} min={1} max={30} step={0.5} onChange={v => set('length', v)} />
-              <Slider label="Ancho (m)" value={form.width} min={1} max={20} step={0.5} onChange={v => set('width', v)} />
-              <Slider label="Alto (m)" value={form.height} min={2} max={4} step={0.1} onChange={v => set('height', v)} />
+              <Dim label="Largo (m)" value={form.length} min={0.5} max={60} step={0.1} onChange={v => set('length', v)} />
+              <Dim label="Ancho (m)" value={form.width} min={0.5} max={40} step={0.1} onChange={v => set('width', v)} />
+              <Dim label="Alto (m)" value={form.height} min={1.5} max={10} step={0.1} onChange={v => set('height', v)} />
             </div>
           </div>
 
@@ -159,6 +160,10 @@ export default function EsquemaInteractivoCamara() {
           </p>
         </CardContent>
       </Card>
+
+      <div className="lg:col-span-2">
+        <PlanoCamara datos={{ largo: toNum(form.length, 3), ancho: toNum(form.width, 2.5), alto: toNum(form.height, 2.4), espesor: form.panel_thickness, tCamara: toNum(form.cold_room_temp), tipo: form.cold_room_type, gas: form.refrigerant_type, tuberia: toNum(form.pipe_distance), cargaW: result.loadW, equipoKw: result.equip.power_kw }} />
+      </div>
     </div>
   );
 }
@@ -174,6 +179,19 @@ function Slider({ label, value, min, max, step, onChange, color = 'blue' }) {
         onChange={e => onChange(Number(e.target.value))}
         className={`w-full ${accent}`}
       />
+    </div>
+  );
+}
+
+/** Medida con cuadro numérico (se puede escribir cualquier valor) y deslizador. */
+function Dim({ label, value, min, max, step, onChange }) {
+  return (
+    <div>
+      <label className="text-[11px] text-gray-500 block mb-1">{label}</label>
+      <input type="number" inputMode="decimal" min={min} step={step} value={value}
+        onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))}
+        className="w-full rounded border bg-white px-2 py-1.5 text-sm font-semibold text-gray-900" data-prueba={`dim-${label.split(' ')[0].toLowerCase()}`} />
+      <input type="range" min={min} max={max} step={step} value={Number(value) || min} onChange={e => onChange(Number(e.target.value))} className="mt-1 w-full accent-blue-600" />
     </div>
   );
 }
