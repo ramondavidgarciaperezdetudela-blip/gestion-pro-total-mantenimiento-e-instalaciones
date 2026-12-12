@@ -79,3 +79,66 @@ Estructura	EQ-PILAR	Pilar	0.4	0.4
 Estructura	EQ-PUERTA	Puerta	1	0.15
 Estructura	EQ-VENTANA	Ventana	1.2	0.15
 Estructura	EQ-DESAGUE	Desagüe	0.2	0.2
+Electricidad / Aparamenta	EQ-FUSIBLE	Fusible / portafusibles	0.2	0.1
+Electricidad / Aparamenta	EQ-SECCIONADOR	Seccionador	0.2	0.2
+Electricidad / Aparamenta	EQ-INTERRUPTOR_SECCIONADOR	Interruptor-seccionador	0.2	0.2
+Electricidad / Aparamenta	EQ-SPD_TRANSITORIAS	Protector sobretensiones transitorias (SPD)	0.2	0.3
+Electricidad / Aparamenta	EQ-RELE_SOBRETENSION	Protector sobretensiones permanentes (relé)	0.2	0.2
+Electricidad / Aparamenta	EQ-CONTADOR_KWH	Contador de energía	0.2	0.2
+Electricidad / Aparamenta	EQ-TRANSFORMADOR	Transformador	0.4	0.3
+Electricidad / Aparamenta	EQ-MOTOR_TRIFASICO	Motor trifásico	0.3	0.3
+Electricidad / Aparamenta	EQ-MOTOR_MONOFASICO	Motor monofásico	0.3	0.3
+Electricidad / Aparamenta	EQ-PULSADOR	Pulsador	0.2	0.2
+Electricidad / Aparamenta	EQ-CONMUTADOR	Conmutador	0.2	0.2
+Electricidad / Aparamenta	EQ-LAMPARA	Punto de luz	0.2	0.2
+Electricidad / Aparamenta	EQ-ENCHUFE_SCHUKO	Base de enchufe 16 A (schuko)	0.2	0.2
+Electricidad / Aparamenta	EQ-CAJA_REGISTRO	Caja de registro	0.15	0.15
+Electricidad / Aparamenta	EQ-BANDEJA_PORTACABLES	Bandeja portacables	1	0.2
+Electricidad / Aparamenta	EQ-CUADRO_SECUNDARIO	Cuadro secundario / subcuadro	0.6	0.3
+Electricidad / Aparamenta	EQ-REGLETA_BORNAS	Regleta de bornas	0.4	0.1
+Electricidad / Aparamenta	EQ-PICA_TIERRA	Pica de puesta a tierra	0.2	0.4
+Electricidad / Aparamenta	EQ-RELE_TERMICO	Relé térmico	0.2	0.2
+Electricidad / Aparamenta	EQ-TEMPORIZADOR	Temporizador / reloj programador	0.2	0.2
+Electricidad / Aparamenta	EQ-TRANSFORMADOR_INTENSIDAD	Transformador de intensidad	0.2	0.2
+Electricidad / Aparamenta	EQ-ANALIZADOR_RED	Analizador de red / multímetro	0.2	0.15
+Electricidad / Aparamenta	EQ-VOLTIMETRO	Voltímetro	0.2	0.2
+Electricidad / Aparamenta	EQ-AMPERIMETRO	Amperímetro	0.2	0.2
+Electricidad / Aparamenta	EQ-CARGADOR_VE	Punto de recarga vehículo eléctrico	0.3	0.2
+Electricidad / Aparamenta	EQ-SAI_UPS	SAI / UPS	0.4	0.3
+Electricidad / Aparamenta	EQ-CGP	Caja general de protección (CGP)	0.4	0.3
+Electricidad / Aparamenta	EQ-SENSOR_PRESENCIA	Detector de presencia	0.2	0.2
+Hidráulica / calefacción / ACS	EQ-CALDERA	Caldera	0.6	0.7
+Hidráulica / calefacción / ACS	EQ-AEROTERMIA	Bomba de calor aerotérmica	1.1	0.7
+Hidráulica / calefacción / ACS	EQ-RADIADOR	Radiador	0.8	0.5
+Hidráulica / calefacción / ACS	EQ-COLECTOR_SUELO_RADIANTE	Colector de suelo radiante	0.8	0.4
+Hidráulica / calefacción / ACS	EQ-INTERCAMBIADOR_PLACAS	Intercambiador de placas	0.3	0.5
+Hidráulica / calefacción / ACS	EQ-ACUMULADOR_ACS	Acumulador ACS	0.55	1.5
+Hidráulica / calefacción / ACS	EQ-DEPOSITO_INERCIA	Depósito de inercia	0.6	1.4
+Hidráulica / calefacción / ACS	EQ-VASO_EXPANSION	Vaso de expansión	0.3	0.45
+Hidráulica / calefacción / ACS	EQ-BOMBA_CIRCULADORA	Bomba circuladora	0.25	0.25
+Hidráulica / calefacción / ACS	EQ-VALVULA_3_VIAS	Válvula de 3 vías	0.25	0.25
+Hidráulica / calefacción / ACS	EQ-VALVULA_ZONA	Válvula de zona motorizada	0.25	0.25
+Hidráulica / calefacción / ACS	EQ-VALVULA_RETENCION	Válvula de retención	0.2	0.2
+Hidráulica / calefacción / ACS	EQ-VALVULA_SEGURIDAD_HIDR	Válvula de seguridad hidráulica	0.2	0.3
+Hidráulica / calefacción / ACS	EQ-MANOMETRO	Manómetro	0.15	0.2
+Hidráulica / calefacción / ACS	EQ-TERMOMETRO_HIDR	Termómetro / sonda de temperatura	0.1	0.3
+Hidráulica / calefacción / ACS	EQ-FILTRO_AGUA	Filtro de agua	0.2	0.2
+Hidráulica / calefacción / ACS	EQ-PURGADOR_AIRE	Purgador de aire	0.12	0.2
+Hidráulica / calefacción / ACS	EQ-CONTADOR_AGUA	Contador de agua / energía térmica	0.25	0.2
+Climatización	EQ-TERMOSTATO_AMBIENTE	Termostato ambiente	0.1	0.1
+Climatización	EQ-SONDA_HUMEDAD	Sonda de humedad	0.1	0.1
+Climatización	EQ-DIFUSOR_4_VIAS	Difusor cuadrado 4 vías	0.6	0.6
+Climatización	EQ-COMPUERTA_REGULACION	Compuerta de regulación	0.4	0.15
+Climatización	EQ-HUMIDIFICADOR	Humidificador	0.6	0.4
+Climatización	EQ-BATERIA_CALOR	Batería de calor / frío (de agua)	0.8	0.4
+Climatización	EQ-FILTRO_AIRE	Filtro de aire	0.5	0.2
+Placas solares	EQ-CAJA_CADENAS	Caja de protecciones de cadenas (string box)	0.4	0.3
+Placas solares	EQ-OPTIMIZADOR_SOLAR	Optimizador de potencia	0.15	0.1
+Placas solares	EQ-MICROINVERSOR	Microinversor	0.25	0.2
+Placas solares	EQ-REGULADOR_MPPT	Regulador de carga MPPT	0.3	0.2
+Placas solares	EQ-ESTRUCTURA_SOLAR	Estructura de montaje de placas	1.2	0.1
+Placas solares	EQ-PARARRAYOS	Pararrayos / captador	0.15	0.5
+Placas solares	EQ-SPD_DC_SOLAR	Protector sobretensiones DC	0.2	0.3
+Placas solares	EQ-SECCIONADOR_DC_SOLAR	Seccionador DC	0.2	0.2
+Placas solares	EQ-CONTADOR_PRODUCCION	Contador de producción	0.2	0.2
+Placas solares	EQ-CADENA_FV	Cadena de placas (string)	3	1.2

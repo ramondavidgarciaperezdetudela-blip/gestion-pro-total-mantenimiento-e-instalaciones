@@ -8,7 +8,7 @@ const ESTAND = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100];
 const trif = (m) => /^(3P|4P)/i.test(m.polos || '');
 const n1 = (x) => Math.round(x * 10) / 10;
 
-function reflow(q) {
+export function reflow(q) {
   for (let i = 0; i < q.filas.length; i++) {
     const f = q.filas[i]; let u = 0; const quedan = [];
     for (let k = 0; k < f.modulos.length; k++) { const w = unidadesDe(f.modulos[k]); if (u + w > U_POR_FILA && k > 0) { quedan.push(...f.modulos.slice(k)); f.modulos = f.modulos.slice(0, k); break; } u += w; }
@@ -131,4 +131,35 @@ export function corregirNormativa(orig) {
   if (q.solar) corregirSolar(q, cambios);
   const r = revisarNormativa(q);
   return { cuadro: q, cambios, pendientes: r.items.filter((i) => i.estado === 'error' || i.estado === 'aviso'), revision: r };
+}
+
+// ---- dibujo manual: añadir elementos respetando la estructura diferencial → térmicos ----
+export const grupoDe = (q, difId) => circuitos(q).filter((c) => c.dif?.id === difId).map((c) => c.m);
+/** Cierra el cuadro tras editarlo a mano: reparte en filas, numera C1.., D1.. y rellena secciones vacías. */
+export function completarCuadro(q) { reflow(q); asignarCodigos(q); rellenarSecciones(q); return q; }
+/** Añade un magnetotérmico colgando del diferencial (al final de su grupo, en su fila). */
+export function anadirTermico(q, difId, extra = {}) {
+  for (const f of q.filas) {
+    const i = f.modulos.findIndex((m) => m.id === difId); if (i < 0) continue;
+    let j = i + 1; while (j < f.modulos.length && f.modulos[j].tipo === 'magneto') j++;
+    const dif = f.modulos[i]; const m = nuevoModulo('magneto', { polos: '1P+N', amp: 16, curva: 'C', etiqueta: 'Circuito nuevo', ...extra });
+    if (/^3P|^4P/.test(dif.polos || '') && !extra.polos) m.polos = '3P';
+    f.modulos.splice(j, 0, m); return m;
+  }
+  return null;
+}
+/** Diferencial nuevo en la fila indicada con `n` magnetotérmicos debajo. */
+export function anadirGrupo(q, filaIdx, n = 3) {
+  const f = q.filas[Math.min(Math.max(filaIdx, 0), q.filas.length - 1)]; const tri = q.filas.flatMap((x) => x.modulos).some((m) => /^(3P|4P)/.test(m.polos || '') && m.tipo === 'magneto');
+  const d = nuevoModulo('diferencial', { polos: tri ? '4P' : '2P', amp: 40, sens: 30, etiqueta: 'Grupo' }); f.modulos.push(d);
+  for (let k = 0; k < n; k++) f.modulos.push(nuevoModulo('magneto', { polos: '1P+N', amp: 16, curva: 'C', etiqueta: `Circuito ${k + 1}` }));
+  return d;
+}
+/** Protección contra sobretensiones: 'transitoria' (SPD), 'permanente' (relé) o 'ambas'. Devuelve los módulos nuevos. */
+export function anadirSobretension(q, tipo = 'ambas', clase = 'T2') {
+  const todos = q.filas.flatMap((f) => f.modulos); const tri = todos.some((m) => /^(3P|4P)/.test(m.polos || '') && !['inversor', 'fusible_dc', 'seccionador_dc', 'spd_dc'].includes(m.tipo));
+  const nuevos = []; const f0 = q.filas[0]; let pos = f0.modulos.findIndex((m) => m.tipo === 'general') + 1;
+  if ((tipo === 'transitoria' || tipo === 'ambas') && !todos.some((m) => m.tipo === 'spd')) { const m = nuevoModulo('spd', { polos: tri ? '3P+N' : '1P+N', clase, etiqueta: 'SPD' }); f0.modulos.splice(pos++, 0, m); nuevos.push(m); }
+  if ((tipo === 'permanente' || tipo === 'ambas') && !todos.some((m) => m.tipo === 'rele_tension')) { const m = nuevoModulo('rele_tension', { polos: '1P+N', etiqueta: 'Sobretensión' }); f0.modulos.splice(pos++, 0, m); nuevos.push(m); }
+  return nuevos;
 }

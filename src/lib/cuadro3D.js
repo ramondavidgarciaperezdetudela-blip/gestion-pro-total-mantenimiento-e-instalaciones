@@ -135,7 +135,11 @@ export function construirEscenaCuadro(cuadro) {
         const col = COLOR_FASE[t] || '#444';
         // terminal de cable (casquillo) y manguito con rótulo
         const casq = new THREE.Mesh(new THREE.CylinderGeometry(0.0034, 0.0034, 0.011, 14), metal('#2a2d31', { metalness: 0.3 })); casq.position.set(px, yTerm + 0.003, FONDO / 2 + 0.003); grupo.add(casq);
-        const manguito = caja(0.007, 0.016, 0.005, plastico('#f2c200'), 0.0012); manguito.position.set(px, yTerm + 0.016, FONDO / 2 + 0.006); grupo.add(manguito);
+        // rótulo del cable (número de circuito y conductor): delante de todos los cables y raíles, para que ninguno lo tape
+        const rotulo = `${m.codigo ? m.codigo + ' ' : ''}${t === '+' ? 'DC+' : t === '-' ? 'DC-' : t}`;
+        const tex = textura(64, 256, (c, W, H) => { c.fillStyle = '#fafafa'; c.fillRect(0, 0, W, H); c.strokeStyle = '#222'; c.lineWidth = 4; c.strokeRect(2, 2, W - 4, H - 4); c.fillStyle = col; c.fillRect(0, 0, W, 14); c.translate(W / 2, H / 2 + 6); c.rotate(-Math.PI / 2); c.fillStyle = '#111'; c.font = 'bold 40px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(rotulo, 0, 0); });
+        const manguito = new THREE.Mesh(new THREE.PlaneGeometry(0.0078, 0.03), tex ? new THREE.MeshBasicMaterial({ map: tex }) : new THREE.MeshBasicMaterial({ color: '#f2c200' }));
+        manguito.position.set(px, yTerm + 0.027, FONDO / 2 + 0.034); manguito.userData.rotulo = rotulo; grupo.add(manguito);
         const r = 0.012;
         grupo.add(cable([new THREE.Vector3(px, yTerm + 0.009, FONDO / 2 + 0.006), new THREE.Vector3(px, yRail - r, z), new THREE.Vector3(px - r * 0.3, yRail - r * 0.3, z), new THREE.Vector3(px - r, yRail, z)], col)); cables++;
         rieles[t] = Math.max(rieles[t] ?? 0, px);

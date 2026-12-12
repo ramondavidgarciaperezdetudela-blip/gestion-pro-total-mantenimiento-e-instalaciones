@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { createPortal } from 'react-dom';
-import { Sparkles, Plus, Trash2, Download, Printer, Sun, Zap, ClipboardList, Scale, PenTool, Loader2, ImagePlus, ArrowLeft, ArrowRight, Maximize2, Minimize2 } from 'lucide-react';
+import { Sparkles, Plus, Trash2, Download, Printer, Sun, Zap, ClipboardList, Scale, PenTool, Loader2, ImagePlus, ArrowLeft, ArrowRight, Maximize2, Minimize2, Wand2 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import NavBar from '@/components/NavBar';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,10 @@ import {
 import { SIM_DEF, normalizarSim } from '@/lib/solarSim';
 import { dimensionadoSolar } from '@/lib/normativa';
 import { memoriaHtml } from '@/lib/memoriaSolar';
-import { corregirNormativa, rellenarSecciones, seccionCircuito } from '@/lib/normativaAuto';
+import { corregirNormativa, rellenarSecciones, seccionCircuito, completarCuadro, anadirTermico, anadirGrupo, anadirSobretension, grupoDe } from '@/lib/normativaAuto';
 import { svgUnifilar } from '@/lib/unifilar';
+import { unifilarADxf } from '@/lib/dxfEsquemas';
+import { revisarNormativa } from '@/lib/normativa';
 
 const Vista3DCuadro = lazy(() => import('@/components/Vista3DCuadro'));
 const SimuladorSolar = lazy(() => import('@/components/SimuladorSolar'));
@@ -69,7 +71,7 @@ export default function CuadroElectrico() {
   useEffect(() => { const t = setTimeout(() => { try { localStorage.setItem(CLAVE, JSON.stringify(dos.e)); if (dos.s) localStorage.setItem(CLAVE_SOLAR, JSON.stringify(dos.s)); } catch { /* sin espacio */ } }, 400); return () => clearTimeout(t); }, [dos]);
   const sim = useMemo(() => normalizarSim(cuadro.solar?.sim), [cuadro.solar?.sim]);
   const setSim = (fn) => setCuadro((prev) => (prev?.solar ? { ...prev, solar: { ...prev.solar, sim: typeof fn === 'function' ? fn(normalizarSim(prev.solar.sim)) : fn } } : prev));
-  const cambiar = (fn) => { const q = JSON.parse(JSON.stringify(cuadro)); fn(q); poner(q); };
+  const cambiar = (fn) => { const q = JSON.parse(JSON.stringify(cuadro)); fn(q); if (!q.solar) completarCuadro(q); poner(q); }; // a mano o automático: siempre numerado, repartido en filas y con secciones
   const svg = useMemo(() => svgCuadro(cuadro), [cuadro]);
   const unifilar = useMemo(() => (vista === 'unifilar' ? svgUnifilar(cuadro) : ''), [cuadro, vista]);
   const corregir = () => { const r = corregirNormativa(cuadro); setAuto({ previo: cuadro, cambios: r.cambios, pendientes: r.pendientes }); poner(r.cuadro); setSel(null); toast.success(r.cambios.length ? `${r.cambios.length} corrección(es) aplicadas` : 'No hacía falta corregir nada'); };
@@ -103,8 +105,8 @@ export default function CuadroElectrico() {
       toast.error(String(e?.message || e), { description: esIAApagada(e) ? 'Sin IA puedes usar «Desde una lista de circuitos», que funciona sin internet.' : undefined });
     } finally { setTrabajando(false); }
   };
-  const abrirCad = async () => {
-    const dxf = cuadroADxf(cuadro); const nombre = (cuadro.nombre || 'cuadro').replace(/[^\w-]+/g, '_');
+  const abrirCad = async (que = 'cuadro') => {
+    const dxf = que === 'unifilar' ? unifilarADxf(cuadro) : cuadroADxf(cuadro); const nombre = `${(cuadro.nombre || 'cuadro').replace(/[^\w-]+/g, '_')}${que === 'unifilar' ? '_unifilar' : ''}`;
     const puente = typeof window !== 'undefined' ? window.gptCadcraft : null;
     if (puente?.abrirLibre) {
       const r = await puente.abrirLibre({ dxf, nombre }).catch((e) => ({ ok: false, error: String(e?.message || e) }));
@@ -194,9 +196,11 @@ export default function CuadroElectrico() {
                 <Button size="sm" variant="outline" onClick={png}><Download className="mr-1 h-4 w-4" />PNG</Button>
                 <Button size="sm" variant="outline" onClick={vista === 'unifilar' ? imprimirUnifilar : imprimir}><Printer className="mr-1 h-4 w-4" />Imprimir / PDF</Button>
                 <Button size="sm" variant="outline" onClick={imprimirMemoria} data-prueba="memoria"><Printer className="mr-1 h-4 w-4" />Memoria</Button>
-                <Button size="sm" onClick={abrirCad} data-prueba="cuadro-cad"><PenTool className="mr-1 h-4 w-4" />Abrir en CADCraft (DXF)</Button>
+                <Button size="sm" onClick={() => abrirCad('cuadro')} data-prueba="cuadro-cad"><PenTool className="mr-1 h-4 w-4" />Cuadro en CADCraft</Button>
+                <Button size="sm" onClick={() => abrirCad('unifilar')} data-prueba="unifilar-cad"><PenTool className="mr-1 h-4 w-4" />Unifilar en CADCraft</Button>
               </div>
             </div>
+            {vista === 'unifilar' && hayCuadro && (() => { const rv = revisarNormativa(cuadro); return rv.cuenta.error + rv.cuenta.aviso > 0 ? <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-2 text-xs" data-prueba="unifilar-fallos"><span>El esquema tiene {rv.cuenta.error} incumplimiento(s) y {rv.cuenta.aviso} aviso(s) de normativa.</span><Button size="sm" onClick={corregir} data-prueba="unifilar-corregir"><Wand2 className="mr-1 h-4 w-4" />Corregir y redibujar</Button></div> : <p className="rounded-xl border border-emerald-300 bg-emerald-50 p-2 text-xs text-emerald-800" data-prueba="unifilar-ok">El esquema cumple la revisión de normativa.</p>; })()}
             {!hayCuadro ? (
               <p className="rounded-xl border bg-white p-6 text-sm text-slate-600" data-prueba="solar-vacio">Rellena las placas y el inversor a la izquierda y pulsa «Dibujar cuadro y esquema solar». Después tendrás el cuadro, el conexionado, el 3D, el simulador de sombras y la revisión de normativa.</p>
             ) : vista === 'simulador' && cuadro.solar ? (
@@ -222,6 +226,20 @@ export default function CuadroElectrico() {
 
           {/* Edición */}
           <div className={`space-y-3 ${ancho ? 'hidden' : ''}`}>
+            {tipo === 'cuadro' && <section className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs" data-prueba="dibujo-manual">
+              <h2 className="mb-1 text-sm font-semibold">Dibujo manual</h2>
+              <p className="mb-2 text-slate-600">Hace lo mismo que el modo automático: numera C1, D1…, rellena secciones y reparte en filas.</p>
+              <div className="grid gap-1">
+                <button className="rounded border bg-white px-2 py-1 text-left hover:bg-sky-100" data-prueba="man-grupo" onClick={() => cambiar((q) => { const d = anadirGrupo(q, fila, 3); setSel(d.id); })}>+ Diferencial con 3 térmicos debajo</button>
+                <button className="rounded border bg-white px-2 py-1 text-left hover:bg-sky-100 disabled:opacity-40" disabled={modulo?.tipo !== 'diferencial'} data-prueba="man-termico" onClick={() => cambiar((q) => { anadirTermico(q, sel); })}>+ Térmico bajo el diferencial seleccionado</button>
+                <div className="flex gap-1">
+                  <button className="flex-1 rounded border bg-white px-2 py-1 hover:bg-sky-100" data-prueba="man-spd-t" onClick={() => cambiar((q) => { anadirSobretension(q, 'transitoria'); })}>+ SPD transitorias</button>
+                  <button className="flex-1 rounded border bg-white px-2 py-1 hover:bg-sky-100" data-prueba="man-spd-p" onClick={() => cambiar((q) => { anadirSobretension(q, 'permanente'); })}>+ Permanentes</button>
+                  <button className="flex-1 rounded border bg-white px-2 py-1 hover:bg-sky-100" data-prueba="man-spd-a" onClick={() => cambiar((q) => { anadirSobretension(q, 'ambas'); })}>+ Ambas</button>
+                </div>
+              </div>
+              {modulo?.tipo === 'diferencial' && <p className="mt-2 rounded bg-white p-2" data-prueba="grupo-protege"><b>{modulo.codigo}</b> protege: {grupoDe(cuadro, modulo.id).map((m) => m.codigo).join(', ') || 'ningún térmico todavía'}</p>}
+            </section>}
             <section className="rounded-xl border bg-white p-3">
               <h2 className="mb-2 font-semibold">Añadir módulo</h2>
               <div className="mb-2 flex flex-wrap items-center gap-1 text-xs">
@@ -232,7 +250,7 @@ export default function CuadroElectrico() {
               <div className="grid max-h-56 grid-cols-1 gap-1 overflow-auto">
                 {Object.entries(TIPOS).map(([id, t]) => (
                   <button key={id} className="rounded border px-2 py-1 text-left text-xs hover:bg-slate-100" data-prueba={`anadir-${id}`}
-                    onClick={() => cambiar((q) => { const fl = q.filas[Math.min(fila, q.filas.length - 1)]; const m = nuevoModulo(id); fl.modulos.push(m); setSel(m.id); })}>
+                    onClick={() => cambiar((q) => { const m = nuevoModulo(id); const fl = q.filas.find((x) => x.modulos.some((y) => y.id === sel)); if (fl) fl.modulos.splice(fl.modulos.findIndex((y) => y.id === sel) + 1, 0, m); else q.filas[Math.min(fila, q.filas.length - 1)].modulos.push(m); setSel(m.id); })}>
                     + {t.nombre}
                   </button>
                 ))}
@@ -251,6 +269,9 @@ export default function CuadroElectrico() {
                   <label className="text-xs">Potencia (W){campo('potencia', 'number')}</label>
                   {'curva' in modulo && <label className="text-xs">Curva (B/C/D){campo('curva')}</label>}
                   {'sens' in modulo && <label className="text-xs">Sensib. (mA){campo('sens', 'number')}</label>}
+                  {modulo.tipo === 'spd' && <label className="text-xs">Tipo de SPD
+                    <select className="w-full rounded border px-2 py-1 text-sm" value={modulo.clase || 'T2'} onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); m.clase = e.target.value; })} data-prueba="spd-clase">
+                      <option value="T1">Tipo 1 (rayo directo)</option><option value="T1+2">Tipo 1+2</option><option value="T2">Tipo 2 (cuadro)</option><option value="T3">Tipo 3 (final)</option></select></label>}
                   {modulo.tipo === 'inversor' && <label className="text-xs">kW{campo('kw', 'number')}</label>}
                 </div>
                 {['magneto', 'magneto_dif'].includes(modulo.tipo) && <div className="grid grid-cols-2 gap-2">

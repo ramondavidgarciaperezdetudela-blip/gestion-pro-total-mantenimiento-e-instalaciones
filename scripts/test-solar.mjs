@@ -7,6 +7,8 @@ import { memoriaHtml } from '../src/lib/memoriaSolar.js';
 import { svgPlano } from '../src/lib/solarPlano.js';
 import * as A from '../src/lib/normativaAuto.js';
 import { svgUnifilar } from '../src/lib/unifilar.js';
+import { unifilarADxf, dxfDeSvg } from '../src/lib/dxfEsquemas.js';
+import { ELEMENTOS } from '../src/lib/planoFrigorificoCatalogo.js';
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const cerca = (a, b, t, m) => ok(Math.abs(a - b) <= t, `${m} (${a.toFixed(2)} vs ${b})`);
 
@@ -91,7 +93,26 @@ const fix = A.corregirNormativa(malo); ok(fix.revision.cuenta.error === 0 && fix
 ok(N.circuitos(malo).some((c) => !c.dif), 'el cuadro original no se modifica (se puede deshacer)');
 const largo = Q.cuadroSolar({ cadenas: [{ paneles: 16, wp: 450 }], inversorKw: 8, sim: S.SIM_DEF() }); ok(N.revisarNormativa(largo).items.some((i) => i.estado === 'error'), 'cadena de 16 placas con 8 kW monofásico: hay errores');
 const fs = A.corregirNormativa(largo); ok(fs.revision.cuenta.error === 0 && fs.cuadro.solar.trifasico && fs.cuadro.solar.cadenas[0].paneles < 16, 'solar: reparte placas dentro del rango del inversor y pasa a trifásico por encima de 5 kW');
-const ue = svgUnifilar(fix.cuadro); ok(ue.includes('ESQUEMA UNIFILAR') && ue.includes('>C1<') && ue.includes('D1') && ue.includes('Interruptor general') && ue.includes('Derivación individual') && ue.includes('SPD tipo 2'), 'unifilar eléctrico completo: acometida, general, SPD, C1.., D1..');
+const ue = svgUnifilar(fix.cuadro); ok(ue.includes('ESQUEMA UNIFILAR') && ue.includes('>C1<') && ue.includes('D1') && ue.includes('Interruptor general') && ue.includes('Derivación individual') && ue.includes('SPD T2'), 'unifilar eléctrico completo: acometida, general, SPD, C1.., D1..');
 const us = svgUnifilar(fs.cuadro); ok(us.includes('INVERSOR') && us.includes('Seccionador DC') && us.includes('Contador') && us.includes('H1Z2Z2-K') && us.includes('Cálculos de dimensionado'), 'unifilar solar: cadenas, DC, inversor, AC, contador y cálculos');
 ok(memoriaHtml(fs.cuadro).includes('Esquema unifilar'), 'la memoria incluye el unifilar');
+
+// ---- Dibujo manual, protectores de sobretensión, DXF y catálogo ----
+const man = Q.nuevoCuadro('Manual'); man.filas[0].modulos.push(Q.nuevoModulo('general', { polos: '2P', amp: 40 }));
+const d1 = A.anadirGrupo(man, 0, 2); A.completarCuadro(man);
+ok(A.grupoDe(man, d1.id).length === 2 && d1.codigo === 'D1', 'manual: un diferencial con 2 térmicos debajo (D1 protege C1 y C2)');
+const t3 = A.anadirTermico(man, d1.id, { etiqueta: 'Enchufes salón', potencia: 2000 }); A.completarCuadro(man);
+ok(A.grupoDe(man, d1.id).map((m) => m.codigo).join() === 'C1,C2,C3' && t3.codigo === 'C3' && t3.seccion >= 2.5, 'manual: el térmico nuevo cuelga del diferencial, se numera C3 y recibe sección');
+ok(Q.svgCuadro(man).includes('D1 → C1–C3'), 'el dibujo 2D muestra la llave D1 → C1–C3');
+ok(A.anadirSobretension(man, 'ambas').length === 2 && man.filas.flatMap((f) => f.modulos).some((m) => m.tipo === 'rele_tension') && man.filas.flatMap((f) => f.modulos).some((m) => m.tipo === 'spd' && m.clase === 'T2'), 'protector transitorio (SPD tipo 2) y permanente (relé) añadidos');
+ok(A.anadirSobretension(man, 'ambas').length === 0, 'no duplica los protectores');
+const fixM = A.corregirNormativa(man); const umf = svgUnifilar(fixM.cuadro);
+ok(fixM.revision.cuenta.error === 0 && umf.includes('Sobretensión permanente') && umf.includes('SPD T2') && umf.includes('D1 · '), 'unifilar de un cuadro dibujado a mano: correcto, con SPD T2, protección permanente y D1');
+ok(Q.svgCuadro(fixM.cuadro).includes('C1 L1'), 'el cable lleva su número (C1 L1)');
+const dxfC = Q.cuadroADxf(fixM.cuadro); ok(dxfC.includes('CUADRO-NUMERACION') && dxfC.includes('CUADRO-DIFERENCIAL') && dxfC.includes('CUADRO-GRUPOS') && /^[\x00-\x7f]*$/.test(dxfC), 'DXF del cuadro: capas por tipo, numeración de cables, grupos y solo ASCII');
+const dxfU = unifilarADxf(fixM.cuadro); ok(dxfU.includes('ESQUEMA-TRAZO') && dxfU.includes('UNIFILAR') && /^[\x00-\x7f]*$/.test(dxfU) && (dxfU.match(/\nLINE\n/g) || []).length > 150, 'DXF del unifilar con líneas, textos y solo ASCII');
+ok(unifilarADxf(fs.cuadro).includes('INVERSOR'), 'DXF del unifilar solar');
+ok(dxfDeSvg('<svg><g transform="rotate(-90 10 10)"><line x1="10" y1="10" x2="20" y2="10" stroke="#111"/></g></svg>').includes('ENTITIES'), 'conversor SVG→DXF con giros');
+ok(ELEMENTOS.length >= 140 && ['fusible', 'spd_transitorias', 'rele_sobretension', 'caldera', 'aerotermia', 'valvula_3_vias', 'caja_cadenas', 'optimizador_solar', 'cargador_ve'].every((id) => ELEMENTOS.some((e) => e.id === id)) && ELEMENTOS.some((e) => e.cat === 'hidraulica'), 'catálogo ampliado: eléctrico, hidráulica, clima y solar');
+ok(new Set(ELEMENTOS.map((e) => e.id)).size === ELEMENTOS.length, 'sin identificadores repetidos en el catálogo');
 console.log(`test:solar OK (${n} comprobaciones)`);

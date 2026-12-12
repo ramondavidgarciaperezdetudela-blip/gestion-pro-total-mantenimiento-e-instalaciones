@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import { ELEMENTOS, CATEGORIAS } from '../src/lib/planoFrigorificoCatalogo.js';
 
-const ACI = { refrigeracion: 4, clima: 30, ventilacion: 3, electrico: 2, solar: 5, seguridad: 1, estructura: 6, ia: 5 };
+const ACI = { refrigeracion: 4, clima: 30, ventilacion: 3, electrico: 2, hidraulica: 3, solar: 5, seguridad: 1, estructura: 6, ia: 5 };
 const num = (n) => Number(n).toFixed(4);
 const sin = (s) => String(s).replace(/"/g, "'");
 const nombreLisp = (id) => 'EQ-' + id.toUpperCase().replace(/[^A-Z0-9]/g, '_');
