@@ -6,7 +6,7 @@ import { revisarNormativa } from '@/lib/normativa';
 const ICONO = { ok: [CheckCircle2, 'text-emerald-600'], aviso: [AlertTriangle, 'text-amber-600'], error: [XCircle, 'text-red-600'], info: [Info, 'text-sky-600'] };
 const ORDEN = { error: 0, aviso: 1, ok: 2, info: 3 };
 
-export default function RevisionNormativa({ cuadro, onImprimir, onUso, onCorregir, auto, onDeshacer }) {
+export default function RevisionNormativa({ cuadro, onImprimir, onUso, onCorregir, auto, onDeshacer, onGrado, onConfirmar }) {
   const r = useMemo(() => revisarNormativa(cuadro), [cuadro]);
   const grupos = ['REBT', 'Solar'].filter((g) => r.items.some((i) => i.grupo === g));
   const d = r.solar?.dim; const a = r.solar?.anual;
@@ -14,12 +14,17 @@ export default function RevisionNormativa({ cuadro, onImprimir, onUso, onCorregi
     <div className="space-y-3" data-prueba="revision-normativa">
       <section className={`rounded-xl border p-3 ${r.cumple ? 'border-emerald-300 bg-emerald-50' : 'border-red-300 bg-red-50'}`}>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-base font-semibold" data-prueba="veredicto">{r.cumple ? (r.cuenta.aviso ? 'Sin incumplimientos graves, con avisos' : 'Sin incumplimientos detectados') : `${r.cuenta.error} incumplimiento(s) que corregir`}</h2>
+          <h2 className="text-base font-semibold" data-prueba="veredicto">{r.todoOk ? '✔ Todo correcto: cumple la normativa revisada' : r.cumple ? (r.cuenta.aviso ? 'Sin incumplimientos graves, con avisos' : 'Sin incumplimientos detectados') : `${r.cuenta.error} incumplimiento(s) que corregir`}</h2>
           <span className="text-xs">✔ {r.cuenta.ok} correctos · ⚠ {r.cuenta.aviso} avisos · ✖ {r.cuenta.error} errores · ℹ {r.cuenta.info} notas</span>
           <label className="ml-auto text-xs">Uso de la instalación
             <select className="ml-2 rounded border px-2 py-1 text-sm" value={cuadro.uso || 'vivienda'} onChange={(e) => onUso(e.target.value)}><option value="vivienda">Vivienda (ITC-BT-25)</option><option value="otro">Local, industria u otro</option></select></label>
           {onImprimir && <Button size="sm" onClick={onImprimir} data-prueba="imprimir-memoria"><Printer className="mr-1 h-4 w-4" />Imprimir memoria</Button>}
         </div>
+        {onGrado && (cuadro.uso || 'vivienda') === 'vivienda' && (
+          <label className="mt-2 block text-xs">Grado de electrificación (ITC-BT-10)
+            <select className="ml-2 rounded border px-2 py-1 text-sm" value={cuadro.electrificacion || ''} onChange={(e) => onGrado(e.target.value)} data-prueba="grado-electrificacion"><option value="">Sin definir</option><option value="basica">Básica (5.750 W, general ≥ 25 A)</option><option value="elevada">Elevada (9.200 W, general ≥ 40 A)</option></select>
+          </label>
+        )}
         {onCorregir && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={onCorregir} data-prueba="autocorregir"><Wand2 className="mr-1 h-4 w-4" />Corregir automáticamente según el reglamento</Button>
@@ -52,7 +57,7 @@ export default function RevisionNormativa({ cuadro, onImprimir, onUso, onCorregi
           <h3 className="mb-2 text-sm font-semibold">{g === 'REBT' ? 'Instalación eléctrica (REBT)' : 'Instalación solar fotovoltaica'}</h3>
           <ul className="space-y-1.5">
             {r.items.filter((i) => i.grupo === g).sort((x, y) => ORDEN[x.estado] - ORDEN[y.estado]).map((i, k) => { const [Ic, col] = ICONO[i.estado]; return (
-              <li key={k} className="flex gap-2 text-sm" data-estado={i.estado}><Ic className={`mt-0.5 h-4 w-4 shrink-0 ${col}`} /><div><div><span className="font-medium">{i.titulo}</span> <span className="rounded bg-slate-100 px-1.5 text-[10px] text-slate-600">{i.ref}</span></div>{i.detalle && <div className="text-xs text-slate-600">{i.detalle}</div>}</div></li>); })}
+              <li key={k} className="flex gap-2 text-sm" data-estado={i.estado}><Ic className={`mt-0.5 h-4 w-4 shrink-0 ${col}`} /><div><div><span className="font-medium">{i.titulo}</span> <span className="rounded bg-slate-100 px-1.5 text-[10px] text-slate-600">{i.ref}</span></div>{i.detalle && <div className="text-xs text-slate-600">{i.detalle}</div>}{i.confirmar && onConfirmar && <label className="mt-0.5 flex items-center gap-1.5 text-xs text-sky-800"><input type="checkbox" onChange={() => onConfirmar(i.confirmar)} data-prueba={`confirmar-${i.confirmar}`} />Lo he comprobado y cumple (queda marcado en verde)</label>}</div></li>); })}
           </ul>
         </section>
       ))}

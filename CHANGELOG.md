@@ -15,6 +15,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.182.0]
+
+### Añadido
+- **Revisión de normativa con todo en verde.** «Corregir automáticamente» ahora también fija el grado de electrificación (básica/elevada), pone sección y longitud típica en los circuitos que no la tenían, asigna el poder de corte de cada automático y añade el relé de sobretensión permanente. Los puntos marcados con la «i» que solo puede comprobar el instalador (puesta a tierra, inversor certificado, batería, proyecto) se pasan a verde marcando «Lo he comprobado y cumple».
+- **Grado de electrificación y poder de corte editables** a mano en la revisión y en el editor de módulos.
+- **Cliente vinculado al cuadro o a la instalación solar**: se asigna un cliente, el proyecto se guarda solo en su ficha (documentos del cliente) y se puede recuperar desde la misma pantalla.
+
+### Cambiado
+- **Memoria técnica al imprimir o exportar a PDF**: cada apartado y cada esquema sale completo en una hoja A4, escalado automáticamente al margen de la hoja; los esquemas verticales usan hoja vertical y los demás apaisada. Solo las tablas muy largas continúan en la hoja siguiente.
+
 ## [1.181.0]
 
 ### Añadido
