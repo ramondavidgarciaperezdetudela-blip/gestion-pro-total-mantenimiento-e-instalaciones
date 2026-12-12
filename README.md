@@ -47,6 +47,7 @@ Ve a la **[última versión (Releases)](../../releases/latest)** y descarga:
 - **Inteligencia artificial:** asistente, presupuestos, planificación, informes y búsqueda inteligente.
 - **Documentos:** plantillas, presupuestos públicos, tarjetas de visita, normativa y manuales.
 - **Administración:** configuración de empresa, actualizaciones, copias de seguridad, auditoría y exportación de datos.
+- **Guía de Supabase y paquete completo:** [`GUIA-SUPABASE.md`](./GUIA-SUPABASE.md). **Licencia:** [`LICENCIA.md`](./LICENCIA.md).
 - **Licencias:** sistema de activación por firma **ECDSA P-256** con planes y portal de suscripción.
 
 ## 🖥️ Tecnología
