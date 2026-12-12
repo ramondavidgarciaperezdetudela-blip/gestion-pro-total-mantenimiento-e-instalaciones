@@ -44,7 +44,7 @@ ok(Q.cuadroSolar({ inversorKw: 10, trifasico: true }).filas[2].modulos[0].polos 
 
 // DXF
 const dxf = Q.cuadroADxf(q);
-ok(dxf.includes('SECTION') && dxf.trim().endsWith('EOF') && dxf.includes('CUADRO-MODULOS') && dxf.includes('CUADRO-CABLE-L3'), 'DXF con capas');
+ok(dxf.includes('SECTION') && dxf.trim().endsWith('EOF') && dxf.includes('CUADRO-DIFERENCIAL') && dxf.includes('CUADRO-CABLE-L3'), 'DXF con capas');
 ok((dxf.match(/\nLINE\n/g) || []).length > 60 && (dxf.match(/\nCIRCLE\n/g) || []).length > 30, 'líneas y bornes');
 ok(!/NaN|undefined/.test(dxf), 'sin NaN');
 

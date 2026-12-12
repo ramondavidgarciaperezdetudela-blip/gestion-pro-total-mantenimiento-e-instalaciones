@@ -21,12 +21,15 @@
  * letras), precio y campos.
  */
 
+import { ELEMENTOS_EXTRA } from './planoSimbolosExtra.js';
+
 export const CATEGORIAS = [
   { id: 'refrigeracion', label: 'Refrigeración', color: '#06B6D4', capa: 'frio' },
   { id: 'clima', label: 'Climatización', color: '#F59E0B', capa: 'frio' },
   { id: 'ventilacion', label: 'Ventilación / Conductos', color: '#10b981', capa: 'ventilacion' },
   { id: 'electrico', label: 'Electricidad / Aparamenta', color: '#EAB308', capa: 'electrico' },
   { id: 'solar', label: 'Placas solares', color: '#2563EB', capa: 'electrico' },
+  { id: 'hidraulica', label: 'Hidráulica / calefacción / ACS', color: '#0EA5E9', capa: 'frio' },
   { id: 'seguridad', label: 'Seguridad', color: '#EF4444', capa: 'seguridad' },
   { id: 'estructura', label: 'Estructura', color: '#A855F7', capa: 'estructura' },
   // Apartado aparte para los iconos que el usuario genere con IA: así puede
@@ -277,6 +280,8 @@ export const ELEMENTOS = [
     campos: [{ id: 'ancho_cm', etiqueta: 'Ancho (cm)', tipo: 'numero', porDefecto: 120 }] },
   { id: 'desague', cat: 'estructura', label: 'Desagüe', w_m: 0.2, h_m: 0.2, glyph: 'DE', precio: 0, campos: [] },
 ];
+
+ELEMENTOS.push(...ELEMENTOS_EXTRA);
 
 export const ELEMENTO_POR_ID = ELEMENTOS.reduce((m, e) => { m[e.id] = e; return m; }, {});
 

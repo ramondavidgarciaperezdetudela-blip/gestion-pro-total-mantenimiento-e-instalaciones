@@ -15,6 +15,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.179.0]
+### Añadido
+- **Dibujo manual del cuadro** igual de completo que el automático: diferencial con sus térmicos debajo (D1 → C1–C5, con llave en el dibujo), añadir térmicos a un diferencial, numeración C1.., D1.. y secciones rellenadas solas al editar a mano. Al abrir el unifilar, si falla algún apartado ofrece «Corregir y redibujar».
+- **Protectores de sobretensiones**: transitorias (SPD tipo 1, 1+2, 2 o 3) y permanentes (relé U>), por separado o ambos; salen en 2D, 3D, unifilar, DXF y normativa.
+- **CADCraft**: el cuadro se exporta en módulos con capas por tipo, palancas y bornes, rótulos ajustados al ancho y numeración de cables; nuevo botón «Unifilar en CADCraft». DXF solo ASCII.
+- **63 símbolos nuevos** en la biblioteca (aparamenta y mecanismos, hidráulica/calefacción/ACS, clima y solar).
+### Cambiado
+- 3D: los cables llevan un rótulo con su número (C1 L1…) delante del cable, que ya no lo tapa.
+
 ## [1.178.0]
 ### Añadido
 - **Corrección automática según el reglamento**: en «Normativa», un botón ajusta calibres, secciones, diferenciales, interruptor general, protector de sobretensiones y, en solar, las cadenas de placas y el inversor; lista cada cambio y permite deshacerlo.
