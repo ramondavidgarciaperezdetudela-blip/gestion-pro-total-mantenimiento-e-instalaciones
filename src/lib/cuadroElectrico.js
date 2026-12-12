@@ -6,7 +6,7 @@
 
 export const U = 44;          // ancho de una unidad (un polo / 17,5 mm) en el dibujo
 export const ALTO = 236;      // alto de un módulo
-export const ZONA = 190;      // espacio de cables sobre cada fila
+export const ZONA = 230;      // espacio de cables sobre cada fila
 export const MM_POR_U = 17.5; // para el DXF: 1 unidad = 17,5 mm reales
 export const U_POR_FILA = 24; // módulos por fila de un carril típico
 
@@ -174,42 +174,70 @@ export function disposicion(cuadro) {
 
 const yRail = (fila, t) => fila.y - ({ L1: 150, L2: 136, L3: 122, N: 108, PE: 94, '+': 150, '-': 136 }[t] ?? 110);
 
+/** Un cable con relieve (sombra, funda, color y brillo). */
+function trazoCable(d, c, grueso = 6) {
+  return `<path d="${d}" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="${grueso + 3}" stroke-linecap="round" stroke-linejoin="round" transform="translate(2,3)"/>`
+    + `<path d="${d}" fill="none" stroke="#0b0b0b" stroke-opacity="0.55" stroke-width="${grueso + 2}" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<path d="${d}" fill="none" stroke="${c}" stroke-width="${grueso}" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<path d="${d}" fill="none" stroke="#fff" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" transform="translate(-1.4,0)"/>`;
+}
+const nudo = (x, y) => `<circle cx="${x}" cy="${y}" r="5.5" fill="#d9a400" stroke="#4a3500" stroke-width="1"/><circle cx="${x}" cy="${y}" r="2" fill="#4a3500"/>`;
+
+function x0Etiqueta() { return 4; }
 function svgCables(fila, idx, todas) {
   let s = '';
   const colorDe = (t) => COLOR_FASE[t] || '#444';
-  // cables de cada módulo hacia su rail, y el rail de la fila
   const usados = new Map();
+  const gen = idx === 0 ? fila.mods.find((q) => q.m.tipo === 'general') : null; // el general recibe la acometida del contador y alimenta las barras
+  const yTop = fila.y - ZONA + 40;
   for (const { m, x, u } of fila.mods) {
     if (m.tipo === 'borna') continue;
     const ts = terminales(m); const cw = (u * U) / (m.tipo === 'inversor' ? 4 : ts.length);
+    const esGen = gen && m === gen.m;
     ts.forEach((t, i) => {
       if (u !== ts.length && m.tipo !== 'inversor') return;
       const cx = x + cw * i + cw / 2; const yr = yRail(fila, t); const c = colorDe(t);
       const yt = fila.y + 24 - 13;
-      const trazo = `M${cx} ${yt - 22} V${yr + 14} Q${cx} ${yr} ${cx - 14} ${yr}`;
-      s += `<path d="${trazo}" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="9" stroke-linecap="round" transform="translate(2,3)"/>`;
-      s += `<path d="${trazo}" fill="none" stroke="#0b0b0b" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round"/>`;
-      s += `<path d="${trazo}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
-      s += `<path d="${trazo}" fill="none" stroke="#fff" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round" transform="translate(-1.4,0)"/>`;
-      s += `<rect x="${cx - 8}" y="${yt - 24}" width="16" height="22" rx="2" fill="url(#gNegro)" stroke="#000" stroke-width="0.8"/><rect x="${cx - 9}" y="${yt - 62}" width="18" height="40" rx="2" fill="url(#gAmarillo)" stroke="#7a6100"/><rect x="${cx - 6}" y="${yt - 60}" width="3" height="36" rx="1.5" fill="#fff" opacity="0.45"/>`;
+      const trazo = esGen ? `M${cx} ${yt - 22} V${yTop + 4}` : `M${cx} ${yt - 22} V${yr + 14} Q${cx} ${yr} ${cx - 14} ${yr}`;
+      s += trazoCable(trazo, c);
+      s += `<rect x="${cx - 8}" y="${yt - 24}" width="16" height="22" rx="2" fill="url(#gNegro)" stroke="#000" stroke-width="0.8"/><rect x="${cx - 9}" y="${yt - 62}" width="18" height="40" rx="2" fill="#f2c200" stroke="#7a5f00" stroke-width="0.8"/>`;
       s += `<text transform="translate(${cx + 4},${yt - 24}) rotate(-90)" font-size="${m.codigo ? 9 : 11}" font-weight="700" fill="#111">${limpio((m.codigo ? m.codigo + ' ' : '') + t)}</text>`;
-      const prev = usados.get(t); usados.set(t, Math.max(prev ?? 0, cx));
+      if (!esGen) { const prev = usados.get(t); usados.set(t, Math.max(prev ?? 0, cx)); }
     });
+    if (esGen) {
+      // salida del general (bornes de abajo) hasta el principio de las barras: por debajo de la fila y por la izquierda
+      ts.forEach((t, i) => {
+        const cx = x + cw * i + cw / 2; const yb = fila.y + ALTO - 11; const yf = fila.y + ALTO + 50 + i * 8; const xv = -66 - i * 9; const yr = yRail(fila, t);
+        s += trazoCable(`M${cx} ${yb} V${yf} H${xv} V${yr} H-30`, colorDe(t), 5);
+        s += nudo(-30, yr);
+        if (!usados.has(t)) usados.set(t, -30);
+      });
+      s += `<text x="${x + 330}" y="${fila.y + ALTO + 44}" font-size="11" font-weight="700" fill="#0b4a99">SALIDA DEL GENERAL → BARRAS DE REPARTO</text>`;
+      // acometida: del contador al general
+      const gx = x + (u * U) / 2;
+      s += `<circle cx="${gx}" cy="${yTop - 14}" r="17" fill="#fff" stroke="#111" stroke-width="2"/><text x="${gx}" y="${yTop - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#111">kWh</text>`;
+      s += `<line x1="${gx}" y1="${yTop - 31}" x2="${gx}" y2="${yTop - 52}" stroke="#111" stroke-width="2"/>`;
+      s += `<text x="${gx + 26}" y="${yTop - 16}" font-size="13" font-weight="700" fill="#0b4a99">ENTRADA: desde el contador (derivación individual)</text>`;
+      s += `<text x="${gx + 26}" y="${yTop - 2}" font-size="11" fill="#444">Los cables de abajo entran por los bornes superiores del interruptor general</text>`;
+      s += `<path d="M${gx - 6} ${yTop + 18} l6 9 l6 -9" fill="#0b4a99"/>`;
+    }
   }
   for (const [t, xmax] of usados) {
     const yr = yRail(fila, t);
-    s += `<line x1="-30" y1="${yr + 2}" x2="${xmax}" y2="${yr + 2}" stroke="#000" stroke-opacity="0.3" stroke-width="8" stroke-linecap="round"/><line x1="-30" y1="${yr}" x2="${xmax}" y2="${yr}" stroke="${colorDe(t)}" stroke-width="6" stroke-linecap="round"/><line x1="-30" y1="${yr - 1.4}" x2="${xmax}" y2="${yr - 1.4}" stroke="#fff" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"/>`;
+    s += `<line x1="-30" y1="${yr + 2}" x2="${xmax}" y2="${yr + 2}" stroke="#000" stroke-opacity="0.3" stroke-width="8" stroke-linecap="round"/><line x1="-30" y1="${yr}" x2="${xmax}" y2="${yr}" stroke="#0b0b0b" stroke-opacity="0.55" stroke-width="8" stroke-linecap="round"/><line x1="-30" y1="${yr}" x2="${xmax}" y2="${yr}" stroke="${colorDe(t)}" stroke-width="6" stroke-linecap="round"/>`;
   }
-  // acometida entre filas (por el lado izquierdo)
+  // alimentación entre filas: las barras de la fila de arriba continúan en la de abajo (con nudo de conexión en cada extremo)
   if (idx > 0) {
     const ant = todas[idx - 1]; let k = 0;
     const previos = new Set(ant.mods.flatMap(({ m }) => (m.tipo === 'borna' ? [] : terminales(m))));
     for (const t of ['L1', 'L2', 'L3', 'N']) {
       if (!usados.has(t) || !previos.has(t)) continue;
       const xv = -30 - k * 9; k++;
-      const y0 = yRail(ant, t) ; const y1 = yRail(fila, t);
-      s += `<path d="M${-30} ${y0} H${xv} V${y1} H${-30}" fill="none" stroke="${colorDe(t)}" stroke-width="5" stroke-linejoin="round"/>`;
+      const y0 = yRail(ant, t); const y1 = yRail(fila, t);
+      s += trazoCable(`M-30 ${y0} H${xv} V${y1} H-30`, colorDe(t), 5);
+      s += nudo(-30, y0) + nudo(-30, y1);
     }
+    if (k) s += `<text x="${x0Etiqueta()}" y="${yRail(fila, 'L1') - 14}" font-size="11" font-weight="700" fill="#0b4a99">viene de la fila ${idx}</text>`;
   }
   return s;
 }
@@ -240,11 +268,32 @@ function svgGrupos(fila, grupos) {
   return s;
 }
 
-export function svgCuadro(cuadro, { conCables = true, titulo = true } = {}) {
+/** Leyenda: qué es cada módulo, el color de cada conductor y los rótulos del dibujo. */
+export function svgLeyendaCuadro(x0, y0) {
+  let s = `<g data-leyenda="cuadro"><text x="${x0}" y="${y0}" font-size="15" font-weight="700" fill="#111">LEYENDA</text>`;
+  const cond = [['L1 (fase 1)', COLOR_FASE.L1], ['L2 (fase 2)', COLOR_FASE.L2], ['L3 (fase 3)', COLOR_FASE.L3], ['N (neutro)', COLOR_FASE.N], ['PE (tierra)', 'url(#gPE)']];
+  s += `<defs><linearGradient id="gPE" x1="0" x2="1"><stop offset="0" stop-color="#2e9c40"/><stop offset=".5" stop-color="#2e9c40"/><stop offset=".5" stop-color="#f2d200"/><stop offset="1" stop-color="#f2d200"/></linearGradient></defs>`;
+  cond.forEach(([t, c], i) => { const x = x0 + i * 130; s += `<rect x="${x}" y="${y0 + 12}" width="34" height="9" rx="4" fill="${c}" stroke="#222" stroke-width="0.6"/><text x="${x + 42}" y="${y0 + 21}" font-size="12" fill="#222">${t}</text>`; });
+  const mod = [
+    ['#2f6fe0', 'Magnetotérmico (C16 = curva C, 16 A): protege el circuito de sobrecarga y cortocircuito'],
+    ['#14449f', 'Diferencial (botón T, 30 mA): protege a las personas de contactos indirectos'],
+    ['#444', 'Interruptor general (ICP/IGA): corta toda la instalación'],
+    ['#f5d76e', 'Protector de sobretensiones transitorias (SPD, rayo y maniobras)'],
+    ['#b01818', 'Relé de sobretensión permanente (U>): corte si la tensión se mantiene alta'],
+    ['#1b2430', 'Contador / medida de energía (kWh)'],
+  ];
+  mod.forEach(([c, t], i) => { const col = i % 2; const row = Math.floor(i / 2); const x = x0 + col * 520; const y = y0 + 40 + row * 20; s += `<rect x="${x}" y="${y - 10}" width="16" height="13" rx="2" fill="${c}" stroke="#111" stroke-width="0.7"/><text x="${x + 24}" y="${y + 1}" font-size="12" fill="#222">${t}</text>`; });
+  const y2 = y0 + 106;
+  s += `<rect x="${x0}" y="${y2 - 11}" width="13" height="16" rx="2" fill="#f2c200" stroke="#7a5f00"/><text x="${x0 + 20}" y="${y2 + 1}" font-size="12" fill="#222">Manguito del cable: circuito y conductor (C1 L1 = circuito 1, fase 1)</text>`;
+  s += `<path d="M${x0 + 520} ${y2 - 6} v6 h40 v-6" fill="none" stroke="#c0392b" stroke-width="1.6"/><text x="${x0 + 568}" y="${y2 + 1}" font-size="12" fill="#222">D1 → C1–C5: el diferencial D1 protege los térmicos C1 a C5</text>`;
+  return s + '</g>';
+}
+
+export function svgCuadro(cuadro, { conCables = true, titulo = true, leyenda = true } = {}) {
   const lay = disposicion(cuadro);
-  const ancho = Math.max(U_POR_FILA * U, ...lay.filas.map((f) => f.ancho)) + 140;
-  const alto = lay.alto + 20;
-  const ox = 70;
+  const ancho = Math.max(U_POR_FILA * U, ...lay.filas.map((f) => f.ancho)) + 300;
+  const alto = leyenda ? lay.alto - ZONA + 90 + 140 : lay.alto - ZONA + 60;
+  const ox = 150;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-ox} ${-30} ${ancho} ${alto + 40}" width="${ancho}" height="${alto + 40}" font-family="Arial, Helvetica, sans-serif" data-cuadro="1">`;
   s += DEFS_REALISTAS;
   s += `<rect x="${-ox}" y="-30" width="${ancho}" height="${alto + 40}" fill="#fff"/>`;
@@ -259,6 +308,7 @@ export function svgCuadro(cuadro, { conCables = true, titulo = true } = {}) {
     s += `<text x="0" y="${fila.y + ALTO + 18}" font-size="13" fill="#555">${limpio(fila.f.nombre || `Fila ${i + 1}`)} · ${fila.mods.reduce((a, q) => a + q.u, 0)} / ${U_POR_FILA} módulos</text>`;
     s += '</g>';
   });
+  if (leyenda) s += svgLeyendaCuadro(0, lay.alto - ZONA + 100);
   return s + '</svg>';
 }
 

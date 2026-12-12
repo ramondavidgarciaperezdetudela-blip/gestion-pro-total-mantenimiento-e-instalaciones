@@ -15,6 +15,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.180.0]
+
+### Corregido
+- Cuadro 2D y 3D: los cables ya no salen cortados. Se marca la **entrada desde el contador** (derivación individual) en los bornes superiores del interruptor general, la **salida del general hacia las barras de reparto** (con nudos de conexión) y la **conexión de la fila 2 con la fila 1** (barras unidas con nudos y rótulo «viene de la fila 1»).
+- Unifilar: barra de PE verde que une cada circuito y la toma de tierra, SPD con su magnetotérmico y tierra, bajada al embarrado sin pisar textos, nota de conexión de la instalación solar (ITC-BT-40).
+
+### Añadido
+- **Leyenda** de colores de cable (L1/L2/L3/N/PE), módulos (magnetotérmico, diferencial, general, SPD, relé U>, contador) y manguitos en 2D, 3D y en el unifilar (cuadro y solar, con placas, inversor y cable DC).
+
 ## [1.179.0]
 ### Añadido
 - **Dibujo manual del cuadro** igual de completo que el automático: diferencial con sus térmicos debajo (D1 → C1–C5, con llave en el dibujo), añadir térmicos a un diferencial, numeración C1.., D1.. y secciones rellenadas solas al editar a mano. Al abrir el unifilar, si falla algún apartado ofrece «Corregir y redibujar».

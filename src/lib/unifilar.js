@@ -36,6 +36,24 @@ function marco(w, h, titulo, nombre, subtit) {
 }
 const cabecera = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-unifilar="1" style="background:#fff">${s}</svg>`;
 
+
+/** Leyenda de símbolos y líneas del unifilar (varias filas). */
+function leyendaUnifilar(y0, W, { solar = false } = {}) {
+  const rele = (x, y) => `<rect x="${x - 9}" y="${y + 6}" width="18" height="26" fill="#fff" stroke="${INK}" stroke-width="1.5"/>` + txt(x, y + 24, 'U>', { size: 11, anchor: 'middle', bold: true, color: ROJO }) + linea(x, y, x, y + 6) + linea(x, y + 32, x, y + 42);
+  const muestra = (c, w = 2.2) => (x, y) => linea(x - 16, y + 20, x + 16, y + 20, c, w);
+  const placa = (x, y) => `<rect x="${x - 16}" y="${y + 8}" width="32" height="24" fill="#e9f1fb" stroke="${AZUL}" stroke-width="1.4"/>` + linea(x - 5, y + 8, x - 5, y + 32, AZUL, 0.8) + linea(x + 6, y + 8, x + 6, y + 32, AZUL, 0.8) + linea(x - 16, y + 20, x + 16, y + 20, AZUL, 0.8);
+  const inv = (x, y) => `<rect x="${x - 16}" y="${y + 6}" width="32" height="28" fill="#fdf2e0" stroke="${INK}" stroke-width="1.5"/>` + linea(x - 16, y + 34, x + 16, y + 6, INK, 1) + txt(x - 9, y + 18, '=', { size: 11, bold: true }) + txt(x + 9, y + 31, '~', { size: 11, bold: true });
+  const items = [
+    [magneto, ['Magnetotérmico', 'protege cada circuito']], [diferencial, ['Diferencial', 'protege a las personas']], [(x, y) => magneto(x, y, { rcd: true }), ['Magneto + diferencial', 'circuito con RCBO']],
+    [(x, y) => interruptor(x, y), ['Interruptor general', 'ICP / IGA']], [fusible, ['Fusible CGP', 'caja general de protección']], [(x, y) => spd(x, y - 8), ['Protector sobretensiones', 'transitorias (SPD)']], [rele, ['Relé U>', 'sobretensión permanente']], [(x, y) => contador(x, y), ['Contador', 'medida de energía']],
+    [(x, y) => tierra(x, y + 10), ['Tierra / PE', 'toma de tierra']], [(x, y) => conductores(x, y + 16, 3), ['Nº de conductores', 'marcas sobre la línea']], [muestra(INK, 3), ['Línea de potencia', 'fases y neutro']], [muestra(VERDE, 2), ['Conductor PE', 'protección (verde)']],
+  ];
+  if (solar) items.push([placa, ['Placas FV', 'cadena en serie']], [inv, ['Inversor', 'DC → AC']], [muestra(ROJO, 2.2), ['Cable DC +', 'rojo (negro = DC −)']]);
+  const porFila = Math.max(4, Math.floor((W - 60) / 170)); let s = linea(24, y0 - 8, W - 24, y0 - 8, '#b8c4d6', 1) + txt(24, y0 + 8, 'LEYENDA', { size: 12, bold: true });
+  items.forEach(([f, t], i) => { const x = 54 + (i % porFila) * 170; const y = y0 + 18 + Math.floor(i / porFila) * 62; s += `<g data-leyenda-item="1">${f(x, y)}</g>` + txt(x + 22, y + 18, t[0], { size: 10, bold: true }) + txt(x + 22, y + 31, t[1], { size: 9, color: '#44505f' }); });
+  return { svg: `<g data-leyenda="unifilar">${s}</g>`, alto: 26 + Math.ceil(items.length / porFila) * 62 };
+}
+
 /** Unifilar de un cuadro eléctrico de vivienda/local. */
 export function svgUnifilarCuadro(cuadro) {
   cuadro = JSON.parse(JSON.stringify(cuadro)); asignarCodigos(cuadro);
@@ -47,14 +65,15 @@ export function svgUnifilarCuadro(cuadro) {
   const grupos = []; let g = null;
   for (const c of lista) { if (c.propio) { grupos.push({ dif: null, c: [c] }); g = null; } else { if (!g || g.dif !== c.dif) { g = { dif: c.dif, c: [] }; grupos.push(g); } g.c.push(c); } }
   const COLW = 124; const ncol = Math.max(1, lista.length); const W = Math.max(1180, 150 + ncol * COLW + 70);
+  const lg = leyendaUnifilar(676, W); const HC = 676 + lg.alto + 40;
   const Y = { cadena: 96, bus: 262, dif: 292, sub: 356, mag: 380, fin: 560 };
-  let s = marco(W, 760, 'ESQUEMA UNIFILAR', cuadro.nombre || 'Cuadro', `${tri ? 'trifásico 3N~ 400/230 V' : 'monofásico 1N~ 230 V'} · 50 Hz · esquema de distribución TT`);
+  let s = marco(W, HC, 'ESQUEMA UNIFILAR', cuadro.nombre || 'Cuadro', `${tri ? 'trifásico 3N~ 400/230 V' : 'monofásico 1N~ 230 V'} · 50 Hz · esquema de distribución TT`);
   // ---- cabecera: acometida hasta el embarrado ----
   const ch = [['RED', 'Red de distribución', null], ['CGP', 'Caja general de protección', 'f'], ['LGA', 'Línea general de alimentación', 'l'], ['CONT', 'Contador', 'c'], ['DI', 'Derivación individual', 'l'], ['ICP', gen ? `Interruptor general ${gen.amp} A` : 'Interruptor general (falta)', 'i']];
   const x0 = 64; const paso = 168; const yc = Y.cadena;
   const iDI = Math.max(Number(gen?.amp) || 0, ibTot * 0.6, 25); const dimLGA = SECCIONES.find((x) => izDe(x, tri) >= iDI && x >= 10) || 10; const secDI = SECCIONES.find((x) => x >= 6 && izDe(x, tri) >= iDI) || 6;
   // línea horizontal de acometida
-  s += linea(x0, yc + 18, x0 + paso * 5 + 30, yc + 18);
+  s += linea(x0, yc + 18, x0 + paso * 5 + 78, yc + 18);
   ch.forEach(([id, nom, t], i) => {
     const x = x0 + i * paso;
     if (i > 0) s += linea(x - paso + 20, yc + 18, x, yc + 18);
@@ -69,15 +88,15 @@ export function svgUnifilarCuadro(cuadro) {
     s += etiqueta(x, yc + 54, [nom, ...det], { anchor: 'middle' });
   });
   // bajada al embarrado
-  const xb = x0 + 5 * paso; s += linea(xb + 30, yc + 18, xb + 30, Y.bus - 70) + conductores(xb + 30, Y.bus - 100, fases);
+  const xb = x0 + 5 * paso; const xd = xb + 78; s += linea(xd, yc + 18, xd, Y.bus - 70) + conductores(xd, Y.bus - 100, fases);
   // SPD en cabecera del cuadro
   const xBus0 = 44; const xBus1 = 150 + ncol * COLW - 30;
-  s += linea(xb + 30, Y.bus - 70, xb + 30, Y.bus - 20) ;
-  s += `<path d="M ${xb + 30} ${Y.bus - 20} V ${Y.bus} H ${xBus1}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
+  s += linea(xd, Y.bus - 70, xd, Y.bus - 20) ;
+  s += `<path d="M ${xd} ${Y.bus - 20} V ${Y.bus} H ${xBus1}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
   const spdM = todos.find((m) => m.tipo === 'spd'); const releM = todos.find((m) => m.tipo === 'rele_tension');
-  if (hayS) { const xs = xb + 30; s += linea(xs, Y.bus - 46, xs + 56, Y.bus - 46) + spd(xs + 56, Y.bus - 46) + txt(xs + 74, Y.bus - 24, `SPD ${spdM?.clase || 'T2'} · transitorias`, { size: 10, bold: true }); }
-  if (releM) { const xs = xb + 30; s += linea(xs, Y.bus - 46, xs - 56, Y.bus - 46) + `<rect x="${xs - 74}" y="${Y.bus - 46}" width="36" height="30" fill="#fff" stroke="${INK}" stroke-width="1.5"/>` + txt(xs - 56, Y.bus - 26, 'U>', { size: 13, anchor: 'middle', bold: true, color: ROJO }) + linea(xs - 56, Y.bus - 16, xs - 56, Y.bus - 4, ROJO, 1.5) + txt(xs - 56, Y.bus + 22, 'Sobretensión permanente', { size: 10, anchor: 'middle', bold: true }) + txt(xs - 56, Y.bus + 35, 'relé U> + bobina del general', { size: 9, anchor: 'middle', color: '#44505f' }); }
-  s += linea(xBus0, Y.bus, xb + 30, Y.bus, INK, 3.2) + linea(xBus0, Y.bus, xBus1, Y.bus, INK, 3.2) + txt(xBus0, Y.bus - 8, `Embarrado ${tri ? 'L1·L2·L3·N' : 'F·N'} + barra de tierra (PE)`, { size: 10, color: '#44505f' });
+  if (hayS) { const xs = xd; s += linea(xs, Y.bus - 46, xs + 56, Y.bus - 46) + spd(xs + 56, Y.bus - 46) + txt(xs + 74, Y.bus - 24, `SPD ${spdM?.clase || 'T2'} · transitorias`, { size: 10, bold: true }); }
+  if (releM) { const xs = xd; s += linea(xs, Y.bus - 46, xs - 56, Y.bus - 46) + `<rect x="${xs - 74}" y="${Y.bus - 46}" width="36" height="30" fill="#fff" stroke="${INK}" stroke-width="1.5"/>` + txt(xs - 56, Y.bus - 26, 'U>', { size: 13, anchor: 'middle', bold: true, color: ROJO }) + linea(xs - 56, Y.bus - 16, xs - 56, Y.bus - 4, ROJO, 1.5) + txt(xs - 56, Y.bus + 22, 'Sobretensión permanente', { size: 10, anchor: 'middle', bold: true }) + txt(xs - 56, Y.bus + 35, 'relé U> + bobina del general', { size: 9, anchor: 'middle', color: '#44505f' }); }
+  s += linea(xBus0, Y.bus, xd, Y.bus, INK, 3.2) + linea(xBus0, Y.bus, xBus1, Y.bus, INK, 3.2) + txt(xBus0, Y.bus - 8, `Embarrado ${tri ? 'L1·L2·L3·N' : 'F·N'} + barra de tierra (PE)`, { size: 10, color: '#44505f' });
   // ---- circuitos ----
   let col = 0; const tablaFilas = [];
   for (const gr of grupos) {
@@ -111,15 +130,16 @@ export function svgUnifilarCuadro(cuadro) {
     if (nombreG && n > 1) s += `<rect x="${xi - 40}" y="${Y.dif - 8}" width="${xf - xi + 80}" height="${Y.fin - Y.dif + 90}" fill="none" stroke="#b8c4d6" stroke-dasharray="5 4" rx="8"/>`;
     col += n;
   }
-  // toma de tierra
-  s += linea(xBus0, Y.bus, xBus0, Y.bus + 90, VERDE, 2) + tierra(xBus0, Y.bus + 90) + txt(24, Y.bus + 124, 'Toma de tierra', { size: 10, color: VERDE, bold: true }) + txt(24, Y.bus + 137, 'RT ≤ 37 Ω', { size: 9, color: '#44505f' });
-  // leyenda
-  const yl = 668;
-  s += `<line x1="24" y1="${yl - 10}" x2="${W - 24}" y2="${yl - 10}" stroke="#b8c4d6"/>`;
-  s += txt(24, yl + 6, 'Leyenda', { size: 11, bold: true });
-  s += magneto(70, yl + 12).replace(/y="/g, 'y="') + txt(100, yl + 40, 'Magnetotérmico', { size: 10 }) + diferencial(250, yl + 12) + txt(280, yl + 40, 'Diferencial', { size: 10 }) + magneto(400, yl + 12, { rcd: true }) + txt(440, yl + 40, 'Magnetotérmico + diferencial', { size: 10 }) + spd(640, yl + 8) + txt(660, yl + 36, 'Protector sobretensiones', { size: 10 }) + tierra(850, yl + 18) + txt(870, yl + 40, 'Tierra', { size: 10 }) + conductores(940, yl + 22, 3) + txt(956, yl + 30, 'nº de conductores', { size: 10 });
-  s += txt(W - 24, 752, 'Esquema generado a partir de los datos introducidos · orientativo, no sustituye al proyecto o memoria técnica de diseño firmada.', { size: 9, anchor: 'end', color: '#6a7686' });
-  return { svg: cabecera(W, 760, s), tabla: tablaFilas };
+  // barra de PE: une el borne de tierra de cada circuito, la barra del cuadro y el electrodo (ITC-BT-18/26)
+  const yPE = Y.fin + 84; const xUlt = 150 + (ncol - 1) * COLW;
+  s += linea(xBus0, Y.bus + 6, xBus0, yPE, VERDE, 2.2) + linea(xBus0, yPE, xUlt, yPE, VERDE, 2.2);
+  for (let k = 0; k < ncol; k++) { const x = 150 + k * COLW; s += linea(x, Y.fin + 64, x, yPE, VERDE, 1.4) + `<circle cx="${x}" cy="${yPE}" r="2.6" fill="${VERDE}"/>`; }
+  s += txt(xBus0 + 8, yPE - 6, 'Barra de PE (conductor de protección de cada circuito)', { size: 9, color: VERDE, bold: true });
+  s += linea(xBus0, Y.bus + 70, 24, Y.bus + 70, VERDE, 2) + tierra(24, Y.bus + 70) + txt(52, Y.bus + 106, 'Toma de tierra', { size: 9, color: VERDE, bold: true }) + txt(52, Y.bus + 118, 'RT ≤ 37 Ω', { size: 9, color: '#44505f' });
+  if (hayS) s += txt(xd + 74, Y.bus - 12, 'protegido por su propio magnetotérmico (C 20–25 A) y a PE', { size: 9, color: '#44505f' });
+  s += lg.svg;
+  s += txt(W - 24, HC - 12, 'Esquema generado a partir de los datos introducidos · orientativo, no sustituye al proyecto o memoria técnica de diseño firmada.', { size: 9, anchor: 'end', color: '#6a7686' });
+  return { svg: cabecera(W, HC, s), tabla: tablaFilas };
 }
 const ESTAND_CGP = (ib) => [40, 63, 80, 100, 125, 160, 200, 250].find((a) => a >= Math.max(ib * 1.25, 40)) || 250;
 
@@ -127,7 +147,7 @@ const ESTAND_CGP = (ib) => [40, 63, 80, 100, 125, 160, 200, 250].find((a) => a >
 export function svgUnifilarSolar(cuadro) {
   const solar = cuadro.solar; const sim = normalizarSim(solar.sim); const d = dimensionadoSolar(solar, sim);
   const cad = solar.cadenas; const n = cad.length; const colStr = 96; const H = Math.max(640, 300 + n * 0);
-  const W = 1500; const HS = 600; const xs = 90; const yIni = 130; const sep = Math.min(110, Math.max(70, 360 / Math.max(1, n)));
+  const W = 1500; const lgS = leyendaUnifilar(600, 1500, { solar: true }); const HS = 600 + lgS.alto + 40; const xs = 90; const yIni = 130; const sep = Math.min(110, Math.max(70, 360 / Math.max(1, n)));
   const yMid = yIni + ((n - 1) * sep) / 2 + 20; const tri = d.tri; const fases = tri ? 4 : 2;
   let s = marco(W, HS, 'ESQUEMA UNIFILAR — INSTALACIÓN FOTOVOLTAICA', cuadro.nombre, `${d.N} placas · ${n1(d.kwp)} kWp · inversor ${d.kw} kW ${tri ? 'trifásico' : 'monofásico'} · conectada a red`);
   const xFus = 330; const xBus = 470; const xSec = 560; const xSpdDc = 660; const xInv = 790; const xMag = 1000; const xDif = 1085; const xSpdAc = 1170; const xCnt = 1260; const xRed = 1390;
@@ -182,6 +202,8 @@ export function svgUnifilarSolar(cuadro) {
     [`Tensión máx. cadena en frío (${d.sim.tmin} °C)`, `${Math.round(d.vocFrio)} V ≤ ${d.sim.inversor.vmax} V`], [`Tensión en caliente (70 °C)`, `${Math.round(d.vmpCal)} V ≥ ${d.sim.inversor.mpptMin} V`], ['Corriente por MPPT', `${n1(d.porMppt * d.sim.panel.isc)} A ≤ ${d.sim.inversor.imax} A`],
     ['Cable de cadena (1,25·Isc)', `${d.secDc} mm² · ${n1(d.iDcMin)} A · ΔU ${n1(d.caidaDc)} %`], ['Cable de salida AC (1,25·In)', `${d.secAc} mm² · ${n1(d.iAc)} A · ΔU ${n1(d.caidaAc)} %`], ['Relación placas/inversor', `${n1(d.ratio)} (${n1(d.kwp)} kWp / ${d.kw} kW)`]];
   filas.forEach(([a, b], i) => { const x = 24 + (i % 3) * 480; const y = yT + 22 + Math.floor(i / 3) * 34; s += txt(x, y, a, { size: 10, color: '#44505f' }) + txt(x, y + 14, b, { size: 11, bold: true }); });
+  s += txt(W - 24, yac + 188, 'Conexión a la red interior: aguas abajo del general, protegida por magnetotérmico + diferencial (ITC-BT-40, RD 244/2019)', { size: 9, color: '#44505f', anchor: 'end' });
+  s += lgS.svg;
   s += txt(W - 24, HS - 12, 'Esquema generado a partir de los datos introducidos · orientativo, no sustituye al proyecto o memoria técnica de diseño firmada.', { size: 9, anchor: 'end', color: '#6a7686' });
   return { svg: cabecera(W, HS, s), tabla: filas };
 }
