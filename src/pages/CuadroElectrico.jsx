@@ -11,7 +11,7 @@ import { reducirImagen } from '@/components/plano_frigorifico/DialogoBocetoIA';
 import { esIAApagada } from '@/lib/modoSinIA';
 import {
   TIPOS, nuevoCuadro, nuevaFila, nuevoModulo, svgCuadro, svgEsquemaSolar, resumenCuadro, equilibrarFases, unidadesDe, U_POR_FILA,
-  circuitosDeTexto, cuadroDeCircuitos, cuadroSolar, cuadroADxf, svgLeyendaCuadro, dibujarCuadroIA, EJEMPLO_VIVIENDA, equiposSolar,
+  circuitosDeTexto, cuadroDeCircuitos, cuadroSolar, cuadroADxf, svgLeyendaSuelta, dibujarCuadroIA, EJEMPLO_VIVIENDA, equiposSolar,
 } from '@/lib/cuadroElectrico';
 import { SIM_DEF, normalizarSim } from '@/lib/solarSim';
 import { dimensionadoSolar } from '@/lib/normativa';
@@ -213,7 +213,7 @@ export default function CuadroElectrico() {
                 <Vista3DCuadro key={vista} modo={vista === 'solar3d' ? 'solar' : 'cuadro'} cuadro={cuadro} solar={cuadro.solar ? { cadenas: cuadro.solar.cadenas, inversorKw: cuadro.solar.inversorKw, bateria: cuadro.solar.bateria } : undefined}
                   onFallo={(e) => setFalloWebgl(String(e?.message || e || 'sin WebGL'))} nombreArchivo={`${cuadro.nombre || 'cuadro'}-3d`} />
               </Suspense>
-              {vista === 'cuadro3d' && <div className="mt-2 overflow-auto rounded-xl border bg-white p-2" data-prueba="leyenda-3d" dangerouslySetInnerHTML={{ __html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 150" width="100%">${svgLeyendaCuadro(10, 20)}</svg>` }} />}
+              {vista === 'cuadro3d' && <div className="mt-2 overflow-auto rounded-xl border bg-white p-2" data-prueba="leyenda-3d" dangerouslySetInnerHTML={{ __html: svgLeyendaSuelta(cuadro, 1000) }} />}
               </>
             ) : (
               <>

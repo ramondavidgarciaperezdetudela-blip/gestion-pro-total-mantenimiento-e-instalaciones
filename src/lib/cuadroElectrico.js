@@ -161,13 +161,32 @@ function svgModulo(m, x, y) {
   return s + '</g>';
 }
 
+export const SW = 164;          // ancho del cuadro de información de salida
+export const CARD_H = 62;       // alto del cuadro de información
+export const PASO_N = 70;       // separación entre niveles de cuadros de información
+export const SALIDA_TOP = 96;   // distancia entre el módulo y el primer nivel de cuadros
+
+/** Reparte los cuadros de información de salida en niveles para que no se pisen entre sí ni con las líneas. */
+function colocarSalidas(mods) {
+  // El cuadro de cada módulo nace en su línea y se extiende hacia la derecha; de derecha a izquierda cada uno baja un nivel
+  // más que los que quedan bajo él, así ninguna línea atraviesa un cuadro y ningún cuadro pisa a otro.
+  const lista = mods.filter((q) => q.m.tipo !== 'borna'); let max = 0;
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const q = lista[i]; const cx = q.x + (q.u * U) / 2; let nv = 0;
+    for (let j = i + 1; j < lista.length; j++) { const cj = lista[j].x + (lista[j].u * U) / 2; if (cj <= cx - 8 + SW + 10) nv = Math.max(nv, lista[j].nivel + 1); }
+    q.nivel = nv; q.cx = cx; q.cardX = cx - 8; max = Math.max(max, nv);
+  }
+  return max;
+}
+
 /** Posición de cada fila y de cada módulo (en unidades de dibujo). */
 export function disposicion(cuadro) {
   const filas = []; let y = ZONA;
   for (const f of cuadro.filas) {
     let x = 0; const mods = [];
     for (const m of f.modulos) { const u = unidadesDe(m); mods.push({ m, x, u }); x += u * U; }
-    filas.push({ f, y, ancho: x, mods }); y += ALTO + ZONA;
+    const niv = colocarSalidas(mods); const salida = SALIDA_TOP + niv * PASO_N + CARD_H + 40;
+    filas.push({ f, y, ancho: x, mods, salida }); y += ALTO + salida + ZONA;
   }
   return { filas, alto: y };
 }
@@ -212,7 +231,6 @@ function svgCables(fila, idx, todas) {
         s += nudo(-30, yr);
         if (!usados.has(t)) usados.set(t, -30);
       });
-      s += `<text x="${x + 330}" y="${fila.y + ALTO + 44}" font-size="11" font-weight="700" fill="#0b4a99">SALIDA DEL GENERAL → BARRAS DE REPARTO</text>`;
       // acometida: del contador al general
       const gx = x + (u * U) / 2;
       s += `<circle cx="${gx}" cy="${yTop - 14}" r="17" fill="#fff" stroke="#111" stroke-width="2"/><text x="${gx}" y="${yTop - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="#111">kWh</text>`;
@@ -268,47 +286,130 @@ function svgGrupos(fila, grupos) {
   return s;
 }
 
-/** Leyenda: qué es cada módulo, el color de cada conductor y los rótulos del dibujo. */
-export function svgLeyendaCuadro(x0, y0) {
+const COL_TIPO = { magneto: '#2f6fe0', magneto_dif: '#2f6fe0', diferencial: '#14449f', general: '#444', spd: '#b8860b', spd_dc: '#b8860b', rele_tension: '#b01818', contador: '#1b2430' };
+const num1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+/** Texto del cuadro de información que sale de cada módulo: a dónde va la línea y la carga total del circuito. */
+export function infoSalida(m, grupos, total) {
+  const ts = terminales(m); const tri = ts.filter((t) => /^L/.test(t)).length > 1; const V = tri ? Math.sqrt(3) * 400 : 230;
+  const cod = m.codigo || ''; const nombre = String(m.etiqueta || '').replace(/\s*C\d+.*$/, '').trim();
+  const col = COL_TIPO[m.tipo] || '#555'; const corta = (t, n = 30) => (t.length > n ? t.slice(0, n - 1) + '…' : t);
+  const carga = (w) => (w ? `Carga: ${Math.round(w)} W · ${num1(w / V)} A` : 'Carga: sin indicar');
+  if (['magneto', 'magneto_dif', 'contactor', 'reloj'].includes(m.tipo)) {
+    const w = Number(m.potencia) || 0; const sec = Number(m.seccion) || 0; const l = Number(m.longitud) || 0;
+    return { col, tit: `${cod || 'Circuito'} · ${m.curva || ''}${m.amp || ''} A${m.tipo === 'magneto_dif' ? ` +${m.sens || 30}mA` : ''}`, l: [corta(`Va a: ${nombre || 'receptor'}`), carga(w), sec ? `${tri ? 4 : 2}×${sec} mm² Cu${l ? ` · ${l} m` : ''}` : 'Sección: por definir'] };
+  }
+  if (m.tipo === 'diferencial') {
+    const hijos = grupos?.get(m.id)?.hijos || []; const w = hijos.reduce((a, h) => a + (Number(h.potencia) || 0), 0);
+    return { col, tit: `${cod || 'Dif.'} · ${m.amp || ''} A · ${m.sens || 30} mA`, l: [corta(`Alimenta: ${hijos.map((h) => h.codigo || '?').join(', ') || 'ningún circuito'}`), `Carga total: ${Math.round(w)} W`, w ? `Corriente: ${num1(w / V)} A` : 'Clase A'] };
+  }
+  if (m.tipo === 'general') return { col, tit: `${cod || 'General'} · ${m.amp || ''} A`, l: ['Va a: barras de reparto', `Carga total: ${Math.round(total || 0)} W`, total ? `Corriente: ${num1(total / V)} A` : 'Corta toda la instalación'] };
+  if (m.tipo === 'spd' || m.tipo === 'spd_dc') return { col, tit: `SPD ${m.clase || 'T2'}${m.tipo === 'spd_dc' ? ' DC' : ''}`, l: ['Va a: tierra (PE)', 'Descarga sobretensiones', 'transitorias (rayo, maniobras)'] };
+  if (m.tipo === 'rele_tension') return { col, tit: 'Relé U> · permanente', l: ['Actúa sobre: bobina del', 'interruptor general', 'Corta si la tensión sube'] };
+  if (m.tipo === 'contador') return { col, tit: 'Contador', l: ['Va a: derivación individual', 'Mide la energía (kWh)', ''] };
+  if (m.tipo === 'inversor') return { col, tit: 'Inversor', l: ['Va a: red / cuadro general', `${m.kw || ''} kW`, 'Conectado a la red'] };
+  return { col, tit: corta(TIPOS[m.tipo]?.nombre || m.tipo, 24), l: ['Va a: instalación', '', ''] };
+}
+/** Cuadro de información (SVG). */
+function svgTarjeta(x, y, info) {
+  let t = `<g data-tarjeta="1"><rect x="${x + 2}" y="${y + 3}" width="${SW}" height="${CARD_H}" rx="5" fill="#000" opacity="0.18"/><rect x="${x}" y="${y}" width="${SW}" height="${CARD_H}" rx="5" fill="#fff" stroke="${info.col}" stroke-width="1.8"/><path d="M${x} ${y + 17} v-12 a5 5 0 0 1 5 -5 h${SW - 10} a5 5 0 0 1 5 5 v12 z" fill="${info.col}"/>`;
+  t += `<text x="${x + SW / 2}" y="${y + 12.5}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${limpio(info.tit)}</text>`;
+  info.l.forEach((l, i) => { if (l) t += `<text x="${x + 6}" y="${y + 31 + i * 12}" font-size="9.5" ${i === 0 ? 'font-weight="700"' : ''} fill="#1b2430">${limpio(l)}</text>`; });
+  return t + '</g>';
+}
+/** Línea de salida de cada módulo hasta su cuadro de información (a dónde va y qué carga lleva). */
+function svgSalidas(fila, grupos, total) {
+  let s = '';
+  for (const q of fila.mods) {
+    if (q.m.tipo === 'borna') continue;
+    const info = infoSalida(q.m, grupos, total); const yTarj = fila.y + ALTO + SALIDA_TOP + q.nivel * PASO_N; const cx = q.cx;
+    if (q.m.tipo !== 'general') {
+      const c = COLOR_FASE[terminales(q.m)[0]] || '#444'; const yb = fila.y + ALTO - 11;
+      s += trazoCable(`M${cx} ${yb} V${yTarj - 7}`, c, 4);
+      s += `<path d="M${cx - 6} ${yTarj - 8} h12 l-6 8 z" fill="${info.col}"/>`;
+    }
+    s += svgTarjeta(q.cardX, yTarj, info);
+  }
+  return s;
+}
+
+const LEY_BASE = ['general', 'magneto', 'diferencial', 'magneto_dif', 'spd', 'rele_tension'];
+const LEY_DESC = {
+  general: ['Interruptor general', 'ICP / IGA: corta toda la instalación'],
+  magneto: ['Magnetotérmico (C16 = curva C, 16 A)', 'Protege cada circuito de sobrecarga y cortocircuito'],
+  diferencial: ['Diferencial (botón T, 30 mA)', 'Protege a las personas de contactos indirectos'],
+  magneto_dif: ['Magnetotérmico + diferencial', 'Los dos en un solo aparato (un circuito)'],
+  spd: ['Protector sobretensiones transitorias', 'SPD: rayo y maniobras (ventana amarilla)'],
+  rele_tension: ['Protector sobretensiones permanentes', 'Relé U>: corta si la tensión se mantiene alta'],
+  contador: ['Contador de energía', 'Medida en kWh (pantalla)'],
+  contactor: ['Contactor', 'Maniobra a distancia de cargas'],
+  reloj: ['Reloj programador', 'Conecta y desconecta a una hora'],
+  borna: ['Bloque de distribución', 'Reparte fases, neutro o tierra'],
+  fusible_dc: ['Portafusibles DC', 'Protege cada cadena de placas'],
+  seccionador_dc: ['Seccionador DC', 'Corta la corriente continua de las placas'],
+  spd_dc: ['Protector sobretensiones DC', 'SPD del lado de las placas'],
+  inversor: ['Inversor solar', 'Convierte la corriente continua en alterna'],
+};
+function tiposLeyenda(cuadro) {
+  const usados = new Set((cuadro?.filas || []).flatMap((f) => f.modulos.map((m) => m.tipo)));
+  const tipos = [...LEY_BASE]; for (const t of Object.keys(LEY_DESC)) if (usados.has(t) && !tipos.includes(t)) tipos.push(t);
+  return tipos;
+}
+const ICON_H = 96;
+export function altoLeyenda(cuadro, ancho = 1300) {
+  const cols = Math.max(2, Math.floor(ancho / 330)); return 128 + Math.ceil(tiposLeyenda(cuadro).length / cols) * ICON_H + 120;
+}
+/** Leyenda: icono de cada elemento del cuadro (el mismo dibujo, en pequeño), colores de conductor y rótulos. */
+export function svgLeyendaCuadro(x0, y0, cuadro, ancho = 1300) {
   let s = `<g data-leyenda="cuadro"><text x="${x0}" y="${y0}" font-size="15" font-weight="700" fill="#111">LEYENDA</text>`;
   const cond = [['L1 (fase 1)', COLOR_FASE.L1], ['L2 (fase 2)', COLOR_FASE.L2], ['L3 (fase 3)', COLOR_FASE.L3], ['N (neutro)', COLOR_FASE.N], ['PE (tierra)', 'url(#gPE)']];
   s += `<defs><linearGradient id="gPE" x1="0" x2="1"><stop offset="0" stop-color="#2e9c40"/><stop offset=".5" stop-color="#2e9c40"/><stop offset=".5" stop-color="#f2d200"/><stop offset="1" stop-color="#f2d200"/></linearGradient></defs>`;
-  cond.forEach(([t, c], i) => { const x = x0 + i * 130; s += `<rect x="${x}" y="${y0 + 12}" width="34" height="9" rx="4" fill="${c}" stroke="#222" stroke-width="0.6"/><text x="${x + 42}" y="${y0 + 21}" font-size="12" fill="#222">${t}</text>`; });
-  const mod = [
-    ['#2f6fe0', 'Magnetotérmico (C16 = curva C, 16 A): protege el circuito de sobrecarga y cortocircuito'],
-    ['#14449f', 'Diferencial (botón T, 30 mA): protege a las personas de contactos indirectos'],
-    ['#444', 'Interruptor general (ICP/IGA): corta toda la instalación'],
-    ['#f5d76e', 'Protector de sobretensiones transitorias (SPD, rayo y maniobras)'],
-    ['#b01818', 'Relé de sobretensión permanente (U>): corte si la tensión se mantiene alta'],
-    ['#1b2430', 'Contador / medida de energía (kWh)'],
-  ];
-  mod.forEach(([c, t], i) => { const col = i % 2; const row = Math.floor(i / 2); const x = x0 + col * 520; const y = y0 + 40 + row * 20; s += `<rect x="${x}" y="${y - 10}" width="16" height="13" rx="2" fill="${c}" stroke="#111" stroke-width="0.7"/><text x="${x + 24}" y="${y + 1}" font-size="12" fill="#222">${t}</text>`; });
-  const y2 = y0 + 106;
-  s += `<rect x="${x0}" y="${y2 - 11}" width="13" height="16" rx="2" fill="#f2c200" stroke="#7a5f00"/><text x="${x0 + 20}" y="${y2 + 1}" font-size="12" fill="#222">Manguito del cable: circuito y conductor (C1 L1 = circuito 1, fase 1)</text>`;
-  s += `<path d="M${x0 + 520} ${y2 - 6} v6 h40 v-6" fill="none" stroke="#c0392b" stroke-width="1.6"/><text x="${x0 + 568}" y="${y2 + 1}" font-size="12" fill="#222">D1 → C1–C5: el diferencial D1 protege los térmicos C1 a C5</text>`;
+  cond.forEach(([t, c], i) => { const x = x0 + i * 140; s += `<rect x="${x}" y="${y0 + 12}" width="34" height="9" rx="4" fill="${c}" stroke="#222" stroke-width="0.6"/><text x="${x + 42}" y="${y0 + 21}" font-size="12" fill="#222">${t}</text>`; });
+  s += `<text x="${x0}" y="${y0 + 52}" font-size="13" font-weight="700" fill="#111">ELEMENTOS DEL CUADRO (mismo dibujo que en el esquema)</text>`;
+  const cols = Math.max(2, Math.floor(ancho / 330)); const tipos = tiposLeyenda(cuadro);
+  tipos.forEach((t, i) => {
+    const x = x0 + (i % cols) * 330; const y = y0 + 64 + Math.floor(i / cols) * ICON_H;
+    const mod = nuevoModulo(t, t === 'magneto' ? { amp: 16, curva: 'C' } : {});
+    const ic = svgModulo(mod, 0, 0).replace(/data-modulo="[^"]*"/, 'data-leyenda-icono="' + t + '"');
+    const esc = t === "inversor" ? 0.26 : 0.36; const w = unidadesDe(mod) * U * esc;
+    s += `<g transform="translate(${x + (64 - Math.min(w, 64)) / 2},${y}) scale(${esc})">${ic}</g><rect x="${x - 2}" y="${y - 2}" width="${Math.min(w, 64) + 4 + (64 - Math.min(w, 64))}" height="${ALTO * esc + 4}" fill="none"/>`;
+    s += `<text x="${x + 72}" y="${y + 24}" font-size="12.5" font-weight="700" fill="#111">${limpio(LEY_DESC[t][0])}</text><text x="${x + 72}" y="${y + 40}" font-size="11" fill="#444">${limpio(LEY_DESC[t][1])}</text>`;
+  });
+  const y2 = y0 + 64 + Math.ceil(tipos.length / cols) * ICON_H + 8;
+  s += `<text x="${x0}" y="${y2}" font-size="13" font-weight="700" fill="#111">LÍNEAS Y RÓTULOS</text>`;
+  s += `<rect x="${x0}" y="${y2 + 12}" width="13" height="16" rx="2" fill="#f2c200" stroke="#7a5f00"/><text x="${x0 + 20}" y="${y2 + 25}" font-size="12" fill="#222">Manguito del cable: circuito y conductor (C1 L1 = circuito 1, fase 1)</text>`;
+  s += `<path d="M${x0 + 560} ${y2 + 20} v6 h40 v-6" fill="none" stroke="#c0392b" stroke-width="1.6"/><text x="${x0 + 608}" y="${y2 + 25}" font-size="12" fill="#222">D1 → C1–C5: el diferencial D1 protege los térmicos C1 a C5</text>`;
+  s += nudo(x0 + 6, y2 + 50) + `<text x="${x0 + 20}" y="${y2 + 54}" font-size="12" fill="#222">Nudo de conexión (cable que se une a otro)</text>`;
+  s += svgTarjeta(x0 + 560, y2 + 38, { col: '#2f6fe0', tit: 'C1 · C10 A', l: ['Va a: a dónde lleva la línea', 'Carga: W y A del circuito', '2×1,5 mm² Cu · longitud'] });
+  s += `<text x="${x0 + 740}" y="${y2 + 60}" font-size="12" fill="#222">Cuadro de información de cada salida:</text><text x="${x0 + 740}" y="${y2 + 75}" font-size="12" fill="#222">código, protección, destino y carga total.</text>`;
   return s + '</g>';
+}
+/** Leyenda como SVG independiente (para ponerla bajo la vista 3D). */
+export function svgLeyendaSuelta(cuadro, ancho = 1000) {
+  const al = altoLeyenda(cuadro, ancho) + 20;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ancho} ${al}" width="100%" font-family="Arial, Helvetica, sans-serif" data-leyenda-3d="1">${DEFS_REALISTAS}${svgLeyendaCuadro(10, 24, cuadro, ancho)}</svg>`;
 }
 
 export function svgCuadro(cuadro, { conCables = true, titulo = true, leyenda = true } = {}) {
   const lay = disposicion(cuadro);
   const ancho = Math.max(U_POR_FILA * U, ...lay.filas.map((f) => f.ancho)) + 300;
-  const alto = leyenda ? lay.alto - ZONA + 90 + 140 : lay.alto - ZONA + 60;
+  const alto = leyenda ? lay.alto - ZONA + 90 + altoLeyenda(cuadro, ancho) : lay.alto - ZONA + 60;
   const ox = 150;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-ox} ${-30} ${ancho} ${alto + 40}" width="${ancho}" height="${alto + 40}" font-family="Arial, Helvetica, sans-serif" data-cuadro="1">`;
   s += DEFS_REALISTAS;
   s += `<rect x="${-ox}" y="-30" width="${ancho}" height="${alto + 40}" fill="#fff"/>`;
   if (titulo) s += `<text x="0" y="-8" font-size="20" font-weight="700" fill="#111">${limpio(cuadro.nombre || 'Cuadro eléctrico')} — ${limpio(cuadro.tension || '')}</text>`;
-  const grupos = gruposDeDiferenciales(cuadro);
+  const grupos = gruposDeDiferenciales(cuadro); const total = resumenCuadro(cuadro).total;
   lay.filas.forEach((fila, i) => {
     s += `<g data-fila="${limpio(fila.f.id)}">`;
     s += `<rect x="-6" y="${fila.y + 6}" width="${Math.max(fila.ancho, U * 8) + 12}" height="${ALTO - 12}" fill="url(#gCarril)" opacity="0.9"/><line x1="-6" y1="${fila.y + 30}" x2="${Math.max(fila.ancho, U * 8) + 6}" y2="${fila.y + 30}" stroke="#7f878f" stroke-width="1"/><line x1="-6" y1="${fila.y + ALTO - 30}" x2="${Math.max(fila.ancho, U * 8) + 6}" y2="${fila.y + ALTO - 30}" stroke="#7f878f" stroke-width="1"/>`; // carril DIN
     if (conCables) s += svgCables(fila, i, lay.filas);
     for (const { m, x } of fila.mods) s += svgModulo(m, x, fila.y);
+    s += svgSalidas(fila, grupos, total);
     s += svgGrupos(fila, grupos);
-    s += `<text x="0" y="${fila.y + ALTO + 18}" font-size="13" fill="#555">${limpio(fila.f.nombre || `Fila ${i + 1}`)} · ${fila.mods.reduce((a, q) => a + q.u, 0)} / ${U_POR_FILA} módulos</text>`;
+    s += `<text x="0" y="${fila.y + ALTO + fila.salida - 14}" font-size="13" fill="#555">${limpio(fila.f.nombre || `Fila ${i + 1}`)} · ${fila.mods.reduce((a, q) => a + q.u, 0)} / ${U_POR_FILA} módulos</text>`;
     s += '</g>';
   });
-  if (leyenda) s += svgLeyendaCuadro(0, lay.alto - ZONA + 100);
+  if (leyenda) s += svgLeyendaCuadro(0, lay.alto - ZONA + 100, cuadro, ancho - 300);
   return s + '</svg>';
 }
 

@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.181.0]
+
+### Añadido
+- Cuadro 2D y 3D: de cada magnetotérmico, diferencial, general, protector de sobretensiones, relé, etc. sale su **línea de salida** hasta un **cuadro de información** con el código, la protección, **a dónde va la línea** y la **carga total** (W y A) del circuito; el diferencial suma la carga de todos sus circuitos y el general la de toda la instalación. Los cuadros bajan en escalera para que ninguna línea atraviese otro cuadro.
+- **Leyenda con iconos**: cada elemento del cuadro (general, magnetotérmico, diferencial, magneto + diferencial, SPD, relé U>, y los que haya en el cuadro como contador, contactor, inversor…) aparece con su mismo dibujo en pequeño, en el 2D y bajo la vista 3D.
+
 ## [1.180.0]
 
 ### Corregido
