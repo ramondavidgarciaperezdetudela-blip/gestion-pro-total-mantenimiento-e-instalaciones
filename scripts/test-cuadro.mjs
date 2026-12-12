@@ -65,11 +65,15 @@ ok(e3.modulos === todos.length && e3.cables > 20, '3D: un bloque por módulo y c
 ok(sz.x > 0.3 && sz.x < 0.8 && sz.y > 0.05 && sz.y < 1, `3D: tamaño real del cuadro (${sz.x.toFixed(2)} × ${sz.y.toFixed(2)} m)`);
 // Conexiones 2D/3D y leyendas (1.180.0)
 const svg2 = Q.svgCuadro(q);
-ok(svg2.includes('ENTRADA: desde el contador') && svg2.includes('SALIDA DEL GENERAL') && svg2.includes('data-leyenda="cuadro"'), '2D: entrada del contador, salida del general y leyenda');
+ok(svg2.includes('ENTRADA: desde el contador') && svg2.includes('Va a: barras de reparto') && svg2.includes('data-leyenda="cuadro"'), '2D: entrada del contador, salida del general y leyenda');
+ok((svg2.match(/data-tarjeta="1"/g) || []).length >= todos.filter((m) => m.tipo !== 'borna').length && svg2.includes('Va a:') && svg2.includes('Carga total:'), '2D: cada salida con su línea y cuadro de destino y carga');
+ok(['magneto', 'diferencial', 'general', 'spd', 'rele_tension'].every((t) => svg2.includes(`data-leyenda-icono="${t}"`)), 'leyenda 2D con el icono de cada elemento');
+ok(Q.svgLeyendaSuelta(q, 1000).includes('data-leyenda-icono="magneto"'), 'leyenda 3D con iconos');
 const qf = JSON.parse(JSON.stringify(q)); qf.filas.push({ nombre: 'Fila 2', modulos: [] });
 const U = await import('../src/lib/unifilar.js');
 const uni = U.svgUnifilar(q);
 ok(uni.includes('data-leyenda="unifilar"') && uni.includes('Barra de PE') && uni.includes('Fusible CGP'), 'unifilar: leyenda de símbolos y barra de PE');
+ok(e3.grupo.children.filter((c) => c.userData?.tarjeta).length >= 8, '3D: cuadros de información de salida');
 ok(e3.grupo.children.some((c) => c.userData?.rotulo) && e3.cables > 24, '3D: rótulos y cables de entrada/salida');
 const s3 = E.construirEscenaSolar({ cadenas: [{ paneles: 10, wp: 450 }, { paneles: 8, wp: 450 }], inversorKw: 5, bateria: true });
 ok(s3.paneles === 18 && Math.abs(s3.kwp - 8.1) < 1e-6, '3D solar: 18 paneles, 8,1 kWp');

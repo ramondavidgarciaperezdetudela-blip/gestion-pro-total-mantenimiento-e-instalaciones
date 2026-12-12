@@ -3,7 +3,7 @@
 // pantallas con textura, placas con celdas y cristal brillante, casa con ventanas, sombras y reflejos.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { U, ALTO, ZONA, disposicion, terminales, unidadesDe, COLOR_FASE } from './cuadroElectrico.js';
+import { U, ALTO, ZONA, SW, CARD_H, PASO_N, SALIDA_TOP, gruposDeDiferenciales, resumenCuadro, infoSalida, disposicion, terminales, unidadesDe, COLOR_FASE } from './cuadroElectrico.js';
 
 const K = 0.09 / ALTO; // píxel de dibujo → metros (un módulo real mide unos 9 cm de alto)
 const FONDO = 0.065;   // fondo de un módulo
@@ -124,7 +124,7 @@ export function construirEscenaCuadro(cuadro) {
   for (const [w, h, x, y] of [[W + 2 * e, e, cx, cy + H / 2 + e / 2], [W + 2 * e, e, cx, cy - H / 2 - e / 2], [e, H, cx - W / 2 - e / 2, cy], [e, H, cx + W / 2 + e / 2, cy]]) {
     const b = caja(w, h, 0.05, metal('#aab3bb', { roughness: 0.45, metalness: 0.6 })); b.position.set(x, y, -FONDO / 2 + 0.012); grupo.add(b);
   }
-  let modulos = 0; let cables = 0;
+  let modulos = 0; let cables = 0; const gruposC = gruposDeDiferenciales(cuadro); const totalC = resumenCuadro(cuadro).total;
   lay.filas.forEach((fila, idx) => {
     const gen = idx === 0 ? fila.mods.find((q) => q.m.tipo === 'general') : null;
     const ancho = Math.max(fila.ancho, U * 8) * K;
@@ -164,6 +164,21 @@ export function construirEscenaCuadro(cuadro) {
         grupo.add(cable([new THREE.Vector3(px, yTerm + 0.009, FONDO / 2 + 0.006), new THREE.Vector3(px, yRail - r, z), new THREE.Vector3(px - r * 0.3, yRail - r * 0.3, z), new THREE.Vector3(px - r, yRail, z)], col)); cables++;
         rieles[t] = Math.max(rieles[t] ?? 0, px);
       });
+    }
+    // línea de salida de cada módulo y cuadro de información (a dónde va y carga total)
+    for (const q of fila.mods) {
+      if (q.m.tipo === 'borna') continue;
+      const info = infoSalida(q.m, gruposC, totalC); const yT = -(fila.y + ALTO + SALIDA_TOP + q.nivel * PASO_N) * K; const px = q.cx * K;
+      if (q.m.tipo !== 'general') {
+        const c0 = COLOR_FASE[terminales(q.m)[0]] || '#444';
+        grupo.add(cable([new THREE.Vector3(px, -(fila.y + ALTO - 11) * K, FONDO / 2 + 0.012), new THREE.Vector3(px, yT + 0.004, FONDO / 2 + 0.012)], c0, 0.0016)); cables++;
+      }
+      const tex = textura(656, 248, (c, W, H) => {
+        c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.strokeStyle = info.col; c.lineWidth = 8; c.strokeRect(4, 4, W - 8, H - 8);
+        c.fillStyle = info.col; c.fillRect(4, 4, W - 8, 62); c.fillStyle = '#fff'; c.font = 'bold 42px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(info.tit, W / 2, 36);
+        c.fillStyle = '#1b2430'; c.textAlign = 'left'; info.l.forEach((l, i) => { c.font = `${i === 0 ? 'bold ' : ''}36px Arial`; c.fillText(l, 18, 100 + i * 48); });
+      });
+      const tarj = plano(SW * K, CARD_H * K, tex); tarj.position.set((q.cardX + SW / 2) * K, yT - (CARD_H / 2) * K, FONDO / 2 + 0.02); tarj.userData.tarjeta = info.tit; grupo.add(tarj);
     }
     if (gen) {
       const gx = (gen.x + (gen.u * U) / 2) * K; const yEnt = -(fila.y - ZONA + 40) * K;
