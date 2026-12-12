@@ -3,7 +3,7 @@
 // pantallas con textura, placas con celdas y cristal brillante, casa con ventanas, sombras y reflejos.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { U, ALTO, disposicion, terminales, unidadesDe, COLOR_FASE } from './cuadroElectrico.js';
+import { U, ALTO, ZONA, disposicion, terminales, unidadesDe, COLOR_FASE } from './cuadroElectrico.js';
 
 const K = 0.09 / ALTO; // píxel de dibujo → metros (un módulo real mide unos 9 cm de alto)
 const FONDO = 0.065;   // fondo de un módulo
@@ -38,6 +38,13 @@ function cable(puntos, color, r = 0.0014) {
   const m = new THREE.Mesh(new THREE.TubeGeometry(curva, Math.max(4, puntos.length * 8), r, 10, false), plastico(color, { roughness: 0.35, clearcoat: 0.6 }));
   m.castShadow = true; return m;
 }
+
+/** Cable de tramos rectos con codos redondeados (para conexiones que no deben verse cortadas). */
+function polilinea(grupo, pts, color, r = 0.0019) {
+  for (let i = 0; i < pts.length - 1; i++) grupo.add(cable([pts[i], pts[i + 1]], color, r));
+  for (let i = 0; i < pts.length; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), plastico(color, { roughness: 0.35 })); b.position.copy(pts[i]); grupo.add(b); }
+}
+function nudo3D(grupo, x, y, z) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 14, 10), metal('#e0a800', { metalness: 0.6 })); n.position.set(x, y, z); grupo.add(n); }
 
 function tornillo3D(x, y, z) {
   const g = new THREE.Group();
@@ -118,7 +125,8 @@ export function construirEscenaCuadro(cuadro) {
     const b = caja(w, h, 0.05, metal('#aab3bb', { roughness: 0.45, metalness: 0.6 })); b.position.set(x, y, -FONDO / 2 + 0.012); grupo.add(b);
   }
   let modulos = 0; let cables = 0;
-  lay.filas.forEach((fila) => {
+  lay.filas.forEach((fila, idx) => {
+    const gen = idx === 0 ? fila.mods.find((q) => q.m.tipo === 'general') : null;
     const ancho = Math.max(fila.ancho, U * 8) * K;
     const yc = -(fila.y + ALTO / 2) * K;
     const carril = caja(ancho + 0.02, 0.035, 0.0045, metal('#b9c0c7'), 0.0008); carril.position.set(ancho / 2 - 0.004, yc, -FONDO / 2 + 0.001); grupo.add(carril);
@@ -129,6 +137,7 @@ export function construirEscenaCuadro(cuadro) {
       if (m.tipo === 'borna') continue;
       const ts = terminales(m); const n = m.tipo === 'inversor' ? 4 : ts.length; if (u !== ts.length && m.tipo !== 'inversor') continue;
       const cw = (u * U) / n;
+      const esGen = gen && m === gen.m;
       ts.forEach((t, c) => {
         const px = (x + cw * c + cw / 2) * K; const yTerm = -(fila.y + 11) * K;
         const yRail = -(fila.y - (Y_RAIL[t] ?? 110)) * K; const z = FONDO / 2 + 0.012 + (Z_RAIL[t] || 0);
@@ -141,9 +150,38 @@ export function construirEscenaCuadro(cuadro) {
         const manguito = new THREE.Mesh(new THREE.PlaneGeometry(0.0078, 0.03), tex ? new THREE.MeshBasicMaterial({ map: tex }) : new THREE.MeshBasicMaterial({ color: '#f2c200' }));
         manguito.position.set(px, yTerm + 0.027, FONDO / 2 + 0.034); manguito.userData.rotulo = rotulo; grupo.add(manguito);
         const r = 0.012;
+        if (esGen) {
+          // entrada: los bornes de arriba del general suben hasta el contador (derivación individual)
+          const yEnt = -(fila.y - ZONA + 40) * K;
+          grupo.add(cable([new THREE.Vector3(px, yTerm + 0.009, FONDO / 2 + 0.006), new THREE.Vector3(px, yEnt, FONDO / 2 + 0.006)], col, 0.0022)); cables++;
+          // salida: bornes de abajo → por debajo de la fila → por la izquierda → principio de las barras
+          const yb = -(fila.y + ALTO - 11) * K; const yf = -(fila.y + ALTO + 30 + c * 8) * K; const xv = -0.035 - c * 0.007; const zf = FONDO / 2 + 0.012 + (Z_RAIL[t] || 0);
+          polilinea(grupo, [new THREE.Vector3(px, yb, FONDO / 2 + 0.006), new THREE.Vector3(px, yf, zf), new THREE.Vector3(xv, yf, zf), new THREE.Vector3(xv, yRail, zf), new THREE.Vector3(-0.02, yRail, zf)], col); cables++;
+          nudo3D(grupo, -0.02, yRail, zf);
+          if (rieles[t] === undefined) rieles[t] = -0.02 + 0.012;
+          return;
+        }
         grupo.add(cable([new THREE.Vector3(px, yTerm + 0.009, FONDO / 2 + 0.006), new THREE.Vector3(px, yRail - r, z), new THREE.Vector3(px - r * 0.3, yRail - r * 0.3, z), new THREE.Vector3(px - r, yRail, z)], col)); cables++;
         rieles[t] = Math.max(rieles[t] ?? 0, px);
       });
+    }
+    if (gen) {
+      const gx = (gen.x + (gen.u * U) / 2) * K; const yEnt = -(fila.y - ZONA + 40) * K;
+      const kwh = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.01, 32), plastico('#f4f5f6')); kwh.rotation.x = Math.PI / 2; kwh.position.set(gx, yEnt + 0.02, FONDO / 2 + 0.01); grupo.add(kwh);
+      const tk = textura(512, 96, (c, W, H) => { c.fillStyle = '#0b4a99'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.font = 'bold 30px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('ENTRADA DESDE CONTADOR (D.I.)', W / 2, H / 2); });
+      const et = plano(0.12, 0.0225, tk); et.position.set(gx + 0.085, yEnt + 0.02, FONDO / 2 + 0.04); grupo.add(et);
+      const tc = textura(128, 64, (c, W, H) => { c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.fillStyle = '#111'; c.font = 'bold 36px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('kWh', W / 2, H / 2); });
+      const ec = plano(0.024, 0.012, tc); ec.position.set(gx, yEnt + 0.02, FONDO / 2 + 0.02); grupo.add(ec);
+    }
+    if (idx > 0) {
+      const ant = lay.filas[idx - 1]; const previos = new Set(ant.mods.flatMap(({ m }) => (m.tipo === 'borna' ? [] : terminales(m)))); let kk = 0;
+      for (const t of ['L1', 'L2', 'L3', 'N']) {
+        if (rieles[t] === undefined || !previos.has(t)) continue;
+        const z = FONDO / 2 + 0.012 + (Z_RAIL[t] || 0); const xv = -0.035 - kk * 0.007; kk++;
+        const y0 = -(ant.y - (Y_RAIL[t] ?? 110)) * K; const y1 = -(fila.y - (Y_RAIL[t] ?? 110)) * K;
+        polilinea(grupo, [new THREE.Vector3(-0.02, y0, z), new THREE.Vector3(xv, y0, z), new THREE.Vector3(xv, y1, z), new THREE.Vector3(-0.02, y1, z)], COLOR_FASE[t] || '#444'); cables++;
+        nudo3D(grupo, -0.02, y0, z); nudo3D(grupo, -0.02, y1, z);
+      }
     }
     for (const [t, xm] of Object.entries(rieles)) {
       const yRail = -(fila.y - (Y_RAIL[t] ?? 110)) * K; const z = FONDO / 2 + 0.012 + (Z_RAIL[t] || 0);
