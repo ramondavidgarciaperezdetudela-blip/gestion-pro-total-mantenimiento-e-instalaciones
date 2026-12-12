@@ -89,6 +89,9 @@ exacto y el modelo de autoliquidación en tu registro territorial.
 - [ ] Copia del DNI/NIE (y poder/escritura si es sociedad).
 - [ ] Modelo de solicitud oficial cumplimentado.
 - [ ] Tasa abonada y justificante adjunto.
+- [ ] `LICENCIA.md` y `docs/legal/LICENCIAS-TERCEROS.md` revisados (sobre todo la biblioteca GPL de importación DWG).
+- [ ] Versión de la memoria, la declaración y el inventario igual a la del ZIP de código depositado.
+- [ ] Datos de la empresa o autónomo en el EULA, términos y política de privacidad.
 
 ---
 
