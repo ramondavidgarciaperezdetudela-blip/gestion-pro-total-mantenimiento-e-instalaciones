@@ -1,7 +1,7 @@
 // Corrección automática: ajusta el cuadro y la instalación solar para cumplir lo que la revisión detecta como error o aviso
 // (calibres, diferenciales, secciones, protecciones que faltan, cadenas fuera de rango...). Devuelve la lista de cambios.
 import { nuevoModulo, nuevaFila, cuadroSolar, asignarCodigos, equilibrarFases, unidadesDe, resumenCuadro, U_POR_FILA } from './cuadroElectrico.js';
-import { revisarNormativa, circuitos, tipoCircuito, SECCIONES, izDe, caidaPct, dimensionadoSolar } from './normativa.js';
+import { revisarNormativa, circuitos, tipoCircuito, SECCIONES, izDe, caidaPct, dimensionadoSolar, longitudTipica, gradoElectrificacion, pdcMinimo, pdcNormal } from './normativa.js';
 import { normalizarSim, simularAnual } from './solarSim.js';
 
 const ESTAND = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100];
@@ -66,6 +66,7 @@ function corregirREBT(q, cambios) {
     const t = tipoCircuito(m.etiqueta); const tri = trif(m); const w = Number(m.potencia) || 0; const ib = w ? w / (tri ? Math.sqrt(3) * 400 : 230) : 0; const nom = m.etiqueta || 'Circuito';
     if (ib && (Number(m.amp) || 0) < ib) { const a = ESTAND.find((x) => x >= ib) || 100; cambios.push(`${nom}: calibre ${m.amp} A → ${a} A (la carga necesita ${n1(ib)} A).`); m.amp = a; }
     if (viv && t && m.amp > t.amp && (!ib || ib <= t.amp)) { cambios.push(`${nom}: calibre ${m.amp} A → ${t.amp} A (máximo de ${t.id}, ITC-BT-25).`); m.amp = t.amp; }
+    if (!Number(m.longitud)) { m.longitud = longitudTipica(m); m.longitudEstimada = true; cambios.push(`${nom}: longitud ${m.longitud} m (valor típico: cámbiala por la real).`); }
     const min = viv && t ? t.sec : 1.5; const lim = t?.caida ?? (/alumbr/i.test(nom) ? 3 : 5); const l = Number(m.longitud) || 0;
     const sec = SECCIONES.find((s) => s >= min && izDe(s, tri) >= m.amp && (!l || caidaPct({ i: ib || m.amp, l, s, tri }) <= lim)) || 95;
     if (!Number(m.seccion) || Number(m.seccion) < sec) { cambios.push(`${nom}: sección ${m.seccion ? m.seccion + ' → ' : 'puesta a '}${sec} mm²${l ? ` (caída ≤ ${lim} % con ${l} m)` : ' (mínimo para su calibre y tipo)'}.`); m.seccion = sec; }
@@ -125,12 +126,32 @@ function corregirSolar(q, cambios) {
   if (rehacer) { const nuevoQ = cuadroSolar({ cadenas: s.cadenas, inversorKw: s.inversorKw, trifasico: s.trifasico, bateria: s.bateria, nombre: q.nombre, sim }); q.filas = nuevoQ.filas; q.solar = nuevoQ.solar; }
 }
 
+
+/** Lo que queda al final: grado de electrificación, calibre del general, poder de corte y protección contra sobretensiones permanentes. */
+function cierre(q, cambios) {
+  const viv = (q.uso || 'vivienda') === 'vivienda'; const todos = q.filas.flatMap((f) => f.modulos);
+  if (!circuitos(q).length) return;
+  if (viv) {
+    const g = gradoElectrificacion(q); const gen = todos.find((m) => m.tipo === 'general');
+    if (!q.electrificacion) { q.electrificacion = g.grado; cambios.push(`Electrificación ${g.grado === 'elevada' ? 'elevada (9.200 W)' : 'básica (5.750 W)'}${g.motivos.length ? ` por ${g.motivos.join(', ')}` : ''} (ITC-BT-10).`); }
+    else if (q.electrificacion === 'basica' && g.grado === 'elevada') { q.electrificacion = 'elevada'; cambios.push(`Electrificación básica → elevada (9.200 W) por ${g.motivos.join(', ')} (ITC-BT-10).`); }
+    const min = q.electrificacion === 'elevada' ? 40 : 25;
+    if (gen && (Number(gen.amp) || 0) < min) { cambios.push(`Interruptor general: ${gen.amp} A → ${min} A (mínimo de la electrificación ${q.electrificacion === 'elevada' ? 'elevada' : 'básica'}).`); gen.amp = min; }
+  }
+  const cuenta = { n: 0 };
+  for (const m of todos) if (['general', 'magneto', 'magneto_dif'].includes(m.tipo)) { const min = pdcMinimo(m, q); if (!Number(m.pdc) || Number(m.pdc) < min) { m.pdc = pdcNormal(m); cuenta.n++; } }
+  if (cuenta.n) cambios.push(`Poder de corte: ${cuenta.n} aparato(s) puestos a 6 kA (10 kA el general trifásico), por encima del mínimo de 4,5 kA / 6 kA (UNE-EN 60898).`);
+  if (!todos.some((m) => m.tipo === 'rele_tension')) { const n = anadirSobretension(q, 'permanente'); if (n.length) { reflow(q); cambios.push('Protección contra sobretensiones permanentes: se añade el relé U> (UNE 21186, recomendado).'); } }
+  asignarCodigos(q);
+}
+
 export function corregirNormativa(orig) {
   const q = JSON.parse(JSON.stringify(orig)); const cambios = [];
   corregirREBT(q, cambios);
   if (q.solar) corregirSolar(q, cambios);
+  cierre(q, cambios);
   const r = revisarNormativa(q);
-  return { cuadro: q, cambios, pendientes: r.items.filter((i) => i.estado === 'error' || i.estado === 'aviso'), revision: r };
+  return { cuadro: q, cambios, pendientes: r.items.filter((i) => i.estado === 'error' || i.estado === 'aviso' || (i.estado === 'info' && i.confirmar)), revision: r };
 }
 
 // ---- dibujo manual: añadir elementos respetando la estructura diferencial → térmicos ----

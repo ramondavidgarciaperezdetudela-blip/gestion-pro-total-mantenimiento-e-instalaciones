@@ -20,6 +20,7 @@ import { corregirNormativa, rellenarSecciones, seccionCircuito, completarCuadro,
 import { svgUnifilar } from '@/lib/unifilar';
 import { unifilarADxf } from '@/lib/dxfEsquemas';
 import { revisarNormativa } from '@/lib/normativa';
+import ProyectoCliente from '@/components/ProyectoCliente';
 
 const Vista3DCuadro = lazy(() => import('@/components/Vista3DCuadro'));
 const SimuladorSolar = lazy(() => import('@/components/SimuladorSolar'));
@@ -75,6 +76,10 @@ export default function CuadroElectrico() {
   const svg = useMemo(() => svgCuadro(cuadro), [cuadro]);
   const unifilar = useMemo(() => (vista === 'unifilar' ? svgUnifilar(cuadro) : ''), [cuadro, vista]);
   const corregir = () => { const r = corregirNormativa(cuadro); setAuto({ previo: cuadro, cambios: r.cambios, pendientes: r.pendientes }); poner(r.cuadro); setSel(null); toast.success(r.cambios.length ? `${r.cambios.length} corrección(es) aplicadas` : 'No hacía falta corregir nada'); };
+  const asignarCliente = (cli, pid) => setCuadro((q) => ({ ...q, cliente: cli || undefined, proyectoId: pid || q.proyectoId }));
+  const abrirProyecto = (q, t) => { setDos((d) => ({ ...d, [t === 'solar' ? 's' : 'e']: q })); setTipo(t === 'solar' ? 'solar' : 'cuadro'); setVista('cuadro'); setSel(null); setFila(0); setAuto(null); };
+  const cambiarGrado = (g) => cambiar((q) => { q.electrificacion = g || undefined; const gen = q.filas.flatMap((f) => f.modulos).find((m) => m.tipo === 'general'); const min = g === 'elevada' ? 40 : g === 'basica' ? 25 : 0; if (gen && min && Number(gen.amp) < min) gen.amp = min; });
+  const confirmar = (k) => cambiar((q) => { q.confirmado = { ...(q.confirmado || {}), [k]: true }; });
   const deshacerAuto = () => { if (auto) { poner(auto.previo); setAuto(null); } };
   const dim = useMemo(() => (cuadro.solar ? dimensionadoSolar(cuadro.solar, cuadro.solar.sim) : null), [cuadro.solar]);
   const esquema = useMemo(() => (cuadro.solar ? svgEsquemaSolar({ cadenas: cuadro.solar.cadenas, inversorKw: cuadro.solar.inversorKw, trifasico: cuadro.solar.trifasico, bateria: cuadro.solar.bateria, nombre: cuadro.nombre, sim, dim }) : ''), [cuadro, sim, dim]);
@@ -128,7 +133,7 @@ export default function CuadroElectrico() {
 
   const campo = (k, tipo = 'text') => (
     <input type={tipo} className="w-full rounded border px-2 py-1 text-sm" value={modulo?.[k] ?? ''}
-      onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); if (m) { m[k] = tipo === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value; if (['longitud', 'amp', 'potencia'].includes(k) && ['magneto', 'magneto_dif'].includes(m.tipo)) { const antes = m.seccion; rellenarSecciones({ ...q, filas: [{ nombre: 'x', modulos: [m] }] }); if (antes && m.seccion > antes) toast.info(`Sección subida a ${m.seccion} mm² por caída de tensión o calibre`); } } })} />
+      onChange={(e) => cambiar((q) => { const m = q.filas.flatMap((x) => x.modulos).find((y) => y.id === sel); if (m) { if (k === 'longitud') delete m.longitudEstimada; m[k] = tipo === 'number' ? (e.target.value === '' ? undefined : Number(e.target.value)) : e.target.value; if (['longitud', 'amp', 'potencia'].includes(k) && ['magneto', 'magneto_dif'].includes(m.tipo)) { const antes = m.seccion; rellenarSecciones({ ...q, filas: [{ nombre: 'x', modulos: [m] }] }); if (antes && m.seccion > antes) toast.info(`Sección subida a ${m.seccion} mm² por caída de tensión o calibre`); } } })} />
   );
   const mover = (d) => cambiar((q) => { const fl = q.filas.find((x) => x.modulos.some((m) => m.id === sel)); const i = fl.modulos.findIndex((m) => m.id === sel); const j = i + d; if (j < 0 || j >= fl.modulos.length) return; [fl.modulos[i], fl.modulos[j]] = [fl.modulos[j], fl.modulos[i]]; });
 
@@ -139,6 +144,7 @@ export default function CuadroElectrico() {
         <button className={`px-4 py-2 ${tipo === 'cuadro' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => { setTipo('cuadro'); setVista('cuadro'); setSel(null); }} data-prueba="tipo-cuadro"><Zap className="mr-1 inline h-4 w-4" />Cuadro eléctrico</button>
         <button className={`px-4 py-2 ${tipo === 'solar' ? 'bg-slate-800 text-white' : 'bg-white'}`} onClick={() => { setTipo('solar'); setVista('cuadro'); setSel(null); }} data-prueba="tipo-solar"><Sun className="mr-1 inline h-4 w-4" />Instalación solar</button>
       </div></div>
+      {hayCuadro && <div className={`mx-auto px-3 pt-2 ${pant ? 'max-w-none' : 'max-w-[1500px]'}`}><ProyectoCliente cuadro={cuadro} tipo={tipo} onCliente={asignarCliente} onAbrir={abrirProyecto} /></div>}
       <div className={`mx-auto space-y-3 p-3 ${pant ? 'max-w-none' : 'max-w-[1500px]'}`}>
         <div className={`grid gap-3 ${ancho ? '' : 'lg:grid-cols-[340px_1fr_300px]'}`}>
           {/* Crear */}
@@ -206,7 +212,7 @@ export default function CuadroElectrico() {
             ) : vista === 'simulador' && cuadro.solar ? (
               <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}><SimuladorSolar sim={sim} setSim={setSim} solar={cuadro.solar} /></Suspense>
             ) : vista === 'normativa' ? (
-              <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}><RevisionNormativa cuadro={cuadro} onImprimir={imprimirMemoria} onUso={(u) => cambiar((q) => { q.uso = u; })} onCorregir={corregir} auto={auto} onDeshacer={deshacerAuto} /></Suspense>
+              <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}><RevisionNormativa cuadro={cuadro} onImprimir={imprimirMemoria} onUso={(u) => cambiar((q) => { q.uso = u; })} onCorregir={corregir} auto={auto} onDeshacer={deshacerAuto} onGrado={cambiarGrado} onConfirmar={confirmar} /></Suspense>
             ) : (vista === 'cuadro3d' || vista === 'solar3d') && !falloWebgl ? (
               <>
               <Suspense fallback={<div className="h-[360px] animate-pulse rounded-xl bg-slate-100" />}>
@@ -269,6 +275,7 @@ export default function CuadroElectrico() {
                   </select></label>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="text-xs">Calibre (A){campo('amp', 'number')}</label>
+                  {['general', 'magneto', 'magneto_dif'].includes(modulo.tipo) && <label className="text-xs">Poder de corte (kA){campo('pdc', 'number')}</label>}
                   <label className="text-xs">Potencia (W){campo('potencia', 'number')}</label>
                   {'curva' in modulo && <label className="text-xs">Curva (B/C/D){campo('curva')}</label>}
                   {'sens' in modulo && <label className="text-xs">Sensib. (mA){campo('sens', 'number')}</label>}
