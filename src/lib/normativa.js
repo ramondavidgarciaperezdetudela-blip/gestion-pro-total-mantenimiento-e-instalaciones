@@ -111,7 +111,9 @@ function revisarREBT(cuadro) {
   if (sinDatos.length) r.push(info('ITC-BT-19', `${sinDatos.length} circuito(s) sin sección y longitud`, 'Pulsa un módulo y rellena «Sección» y «Longitud» para comprobar la intensidad admisible y la caída de tensión.'));
   // Sobretensiones (ITC-BT-23)
   if (!todos.some((m) => m.tipo === 'spd')) r.push(aviso('ITC-BT-23', 'No hay protector de sobretensiones', 'Es obligatorio cuando la instalación está en zona de riesgo (red aérea, categoría de sobretensión); en cualquier caso muy recomendable.'));
-  else r.push(ok('ITC-BT-23', 'Protector de sobretensiones instalado', ''));
+  else r.push(ok('ITC-BT-23', 'Protector de sobretensiones transitorias instalado', `Tipo ${todos.find((m) => m.tipo === 'spd').clase || 'T2'}.`));
+  if (!todos.some((m) => m.tipo === 'rele_tension')) r.push(info('ITC-BT-23 / UNE 21186', 'Sin protección contra sobretensiones permanentes', 'Las transitorias (rayo, maniobras) las cubre el SPD; las permanentes (corte del neutro, subida de tensión sostenida) las cubre un relé de sobretensión. Se puede añadir desde «Añadir módulo».'));
+  else r.push(ok('ITC-BT-23 / UNE 21186', 'Protección contra sobretensiones permanentes instalada', ''));
   // Fases
   if (tri) {
     const v = Object.values(resumen.potencia); const max = Math.max(...v); const min = Math.min(...v);

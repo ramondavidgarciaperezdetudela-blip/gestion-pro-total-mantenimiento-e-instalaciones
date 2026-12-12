@@ -19,8 +19,8 @@ export const TIPOS = {
   diferencial:   { nombre: 'Diferencial', polos: ['2P', '4P'], defecto: { polos: '2P', amp: 40, sens: 30 }, grupo: 'proteccion' },
   magneto_dif:   { nombre: 'Magnetotérmico + diferencial', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N', amp: 16, curva: 'C', sens: 30 }, grupo: 'proteccion' },
   contactor:     { nombre: 'Contactor', polos: ['2P', '4P'], defecto: { polos: '2P', amp: 20 }, grupo: 'maniobra' },
-  spd:           { nombre: 'Protector de sobretensiones', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N' }, grupo: 'proteccion' },
-  rele_tension:  { nombre: 'Relé de tensión', polos: ['1P+N'], defecto: { polos: '1P+N', amp: 63 }, grupo: 'proteccion' },
+  spd:           { nombre: 'Protector sobretensiones transitorias (SPD)', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N', clase: 'T2' }, grupo: 'proteccion' },
+  rele_tension:  { nombre: 'Protector sobretensiones permanentes (relé)', polos: ['1P+N'], defecto: { polos: '1P+N', amp: 63 }, grupo: 'proteccion' },
   contador:      { nombre: 'Contador de energía', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N' }, grupo: 'medida' },
   reloj:         { nombre: 'Reloj programador', polos: ['1P+N'], defecto: { polos: '1P+N', amp: 16 }, grupo: 'maniobra' },
   borna:         { nombre: 'Bloque de distribución', polos: ['4P'], defecto: { polos: '4P', amp: 125 }, grupo: 'distribucion' },
@@ -138,7 +138,7 @@ function svgModulo(m, x, y) {
     s += `<rect x="${x + 10}" y="${y + 80}" width="${w - 20}" height="110" rx="6" fill="#e8f1fb" stroke="#1d6fd6" stroke-width="2"/><text x="${x + w / 2}" y="${y + 125}" text-anchor="middle" font-size="18" font-weight="700" fill="#0b4a99">INVERSOR</text><text x="${x + w / 2}" y="${y + 150}" text-anchor="middle" font-size="16" fill="#0b4a99">${limpio(m.kw || '')} kW</text>`;
   } else if (m.tipo === 'spd' || m.tipo === 'spd_dc') {
     s += `<rect x="${x + 8}" y="${y + 90}" width="${w - 16}" height="70" fill="#fff3cd" stroke="#b58900" stroke-width="1.5"/><text x="${x + w / 2}" y="${y + 132}" text-anchor="middle" font-size="22" font-weight="700" fill="#b58900">⚡</text>`;
-    s += `<text x="${x + w / 2}" y="${y + 178}" text-anchor="middle" font-size="12" fill="#111">${m.tipo === 'spd_dc' ? 'SPD DC' : 'SPD'}${m.tension ? ' ' + m.tension + 'V' : ''}</text>`;
+    s += `<text x="${x + w / 2}" y="${y + 178}" text-anchor="middle" font-size="12" fill="#111">${m.tipo === 'spd_dc' ? 'SPD DC' : 'SPD ' + (m.clase || 'T2')}${m.tension ? ' ' + m.tension + 'V' : ''}</text>`;
   } else {
     // magnetotérmico / diferencial / general / contactor / portafusibles / seccionador
     const rotulo = m.tipo === 'fusible_dc' ? `${m.amp || ''}A gPV` : m.tipo === 'diferencial' ? `${m.amp || ''}A ${m.sens || 30}mA` : (m.tipo === 'contactor' || m.tipo === 'general' || m.tipo === 'seccionador_dc') ? `${m.amp || ''}A` : `${m.curva || ''}${m.amp || ''}`;
@@ -192,7 +192,7 @@ function svgCables(fila, idx, todas) {
       s += `<path d="${trazo}" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`;
       s += `<path d="${trazo}" fill="none" stroke="#fff" stroke-opacity="0.38" stroke-width="1.6" stroke-linecap="round" transform="translate(-1.4,0)"/>`;
       s += `<rect x="${cx - 8}" y="${yt - 24}" width="16" height="22" rx="2" fill="url(#gNegro)" stroke="#000" stroke-width="0.8"/><rect x="${cx - 9}" y="${yt - 62}" width="18" height="40" rx="2" fill="url(#gAmarillo)" stroke="#7a6100"/><rect x="${cx - 6}" y="${yt - 60}" width="3" height="36" rx="1.5" fill="#fff" opacity="0.45"/>`;
-      s += `<text transform="translate(${cx + 4},${yt - 24}) rotate(-90)" font-size="11" font-weight="700" fill="#111">${limpio(t)}</text>`;
+      s += `<text transform="translate(${cx + 4},${yt - 24}) rotate(-90)" font-size="${m.codigo ? 9 : 11}" font-weight="700" fill="#111">${limpio((m.codigo ? m.codigo + ' ' : '') + t)}</text>`;
       const prev = usados.get(t); usados.set(t, Math.max(prev ?? 0, cx));
     });
   }
@@ -215,6 +215,31 @@ function svgCables(fila, idx, todas) {
 }
 
 /** El cuadro como SVG (texto), con carril DIN, módulos, cables de colores y rótulos. */
+/** Cada diferencial con los magnetotérmicos que cuelgan de él (aguas abajo): [{dif, ids:[idMagneto…]}]. */
+export function gruposDeDiferenciales(cuadro) {
+  const g = new Map(); let dif = null;
+  for (const f of cuadro.filas) {
+    if (f.modulos.some((m) => m.tipo === 'inversor') || /^(continua|inversor|alterna)/i.test(f.nombre || '')) continue;
+    for (const m of f.modulos) {
+      if (m.tipo === 'diferencial') { dif = m; g.set(m.id, { dif: m, hijos: [] }); } else if (m.tipo === 'magneto' && dif) g.get(dif.id).hijos.push(m);
+      else if (m.tipo === 'magneto_dif' || m.tipo === 'general') dif = null;
+    }
+  }
+  return g;
+}
+/** Llave bajo la fila que une cada diferencial con sus magnetotérmicos, para ver de un vistazo qué protege cada uno. */
+function svgGrupos(fila, grupos) {
+  let s = ''; const y = fila.y + ALTO + 4;
+  for (const { dif, hijos } of grupos.values()) {
+    const xs = [dif, ...hijos].map((m) => fila.mods.find((q) => q.m.id === m.id)).filter(Boolean); if (xs.length < 2 && !fila.mods.some((q) => q.m.id === dif.id)) continue;
+    if (!xs.length) continue;
+    const x1 = Math.min(...xs.map((q) => q.x)) + 2; const x2 = Math.max(...xs.map((q) => q.x + q.u * U)) - 2;
+    const cod = hijos.map((h) => h.codigo).filter(Boolean); const txt = `${dif.codigo || 'Dif.'} → ${cod.length > 1 ? `${cod[0]}–${cod[cod.length - 1]}` : cod[0] || 'sin térmicos'}`;
+    s += `<path d="M${x1} ${y} v6 H${x2} v-6" fill="none" stroke="#c0392b" stroke-width="1.6"/><text x="${(x1 + x2) / 2}" y="${y + 19}" text-anchor="middle" font-size="12" font-weight="700" fill="#c0392b">${limpio(txt)}</text>`;
+  }
+  return s;
+}
+
 export function svgCuadro(cuadro, { conCables = true, titulo = true } = {}) {
   const lay = disposicion(cuadro);
   const ancho = Math.max(U_POR_FILA * U, ...lay.filas.map((f) => f.ancho)) + 140;
@@ -224,11 +249,13 @@ export function svgCuadro(cuadro, { conCables = true, titulo = true } = {}) {
   s += DEFS_REALISTAS;
   s += `<rect x="${-ox}" y="-30" width="${ancho}" height="${alto + 40}" fill="#fff"/>`;
   if (titulo) s += `<text x="0" y="-8" font-size="20" font-weight="700" fill="#111">${limpio(cuadro.nombre || 'Cuadro eléctrico')} — ${limpio(cuadro.tension || '')}</text>`;
+  const grupos = gruposDeDiferenciales(cuadro);
   lay.filas.forEach((fila, i) => {
     s += `<g data-fila="${limpio(fila.f.id)}">`;
     s += `<rect x="-6" y="${fila.y + 6}" width="${Math.max(fila.ancho, U * 8) + 12}" height="${ALTO - 12}" fill="url(#gCarril)" opacity="0.9"/><line x1="-6" y1="${fila.y + 30}" x2="${Math.max(fila.ancho, U * 8) + 6}" y2="${fila.y + 30}" stroke="#7f878f" stroke-width="1"/><line x1="-6" y1="${fila.y + ALTO - 30}" x2="${Math.max(fila.ancho, U * 8) + 6}" y2="${fila.y + ALTO - 30}" stroke="#7f878f" stroke-width="1"/>`; // carril DIN
     if (conCables) s += svgCables(fila, i, lay.filas);
     for (const { m, x } of fila.mods) s += svgModulo(m, x, fila.y);
+    s += svgGrupos(fila, grupos);
     s += `<text x="0" y="${fila.y + ALTO + 18}" font-size="13" fill="#555">${limpio(fila.f.nombre || `Fila ${i + 1}`)} · ${fila.mods.reduce((a, q) => a + q.u, 0)} / ${U_POR_FILA} módulos</text>`;
     s += '</g>';
   });
@@ -491,37 +518,66 @@ export function svgEsquemaSolar({ cadenas = [{ paneles: 10, wp: 450 }], inversor
 
 // ── DXF (CADCraft y cualquier CAD) ──────────────────────────────────────────
 /** DXF en milímetros reales: módulos, carriles, cables por fase y textos, en capas con color. */
+/** Texto seguro para DXF antiguo (ASCII): quita tildes y cambia símbolos que algunos lectores no entienden. */
+export const aAscii = (t) => String(t ?? '').replace(/×/g, 'x').replace(/²/g, '2').replace(/Ω/g, 'ohm').replace(/Δ/g, 'D').replace(/[≤]/g, '<=').replace(/[≥]/g, '>=').replace(/[·•]/g, '-').replace(/[–—−→]/g, '-').replace(/[°º]/g, 'o').replace(/η/g, 'n').replace(/⇄/g, '<>').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '?');
 export function cuadroADxf(cuadro) {
   const k = MM_POR_U / U; // dibujo → mm
-  const lay = disposicion(cuadro);
+  const lay = disposicion(cuadro); const grupos = gruposDeDiferenciales(cuadro);
   const ent = []; const capas = new Set(['0']);
-  const p = (g, v) => `${g}\n${v}`;
   const Y = (y) => -y * k;
-  const linea = (capa, x1, y1, x2, y2) => { capas.add(capa); ent.push(['0', 'LINE', '8', capa, '10', (x1 * k).toFixed(2), '20', Y(y1).toFixed(2), '30', '0', '11', (x2 * k).toFixed(2), '21', Y(y2).toFixed(2), '31', '0'].join('\n')); };
+  const f2 = (v) => Number(v).toFixed(2);
+  const linea = (capa, x1, y1, x2, y2) => { capas.add(capa); ent.push(['0', 'LINE', '8', capa, '10', f2(x1 * k), '20', f2(Y(y1)), '30', '0', '11', f2(x2 * k), '21', f2(Y(y2)), '31', '0'].join('\n')); };
   const rect = (capa, x, y, w, h) => { linea(capa, x, y, x + w, y); linea(capa, x + w, y, x + w, y + h); linea(capa, x + w, y + h, x, y + h); linea(capa, x, y + h, x, y); };
-  const circulo = (capa, cx, cy, r) => { capas.add(capa); ent.push(['0', 'CIRCLE', '8', capa, '10', (cx * k).toFixed(2), '20', Y(cy).toFixed(2), '30', '0', '40', (r * k).toFixed(2)].join('\n')); };
-  const texto = (capa, x, y, alto, t) => { capas.add(capa); ent.push(['0', 'TEXT', '8', capa, '10', (x * k).toFixed(2), '20', Y(y).toFixed(2), '30', '0', '40', (alto * k).toFixed(2), '1', String(t).replace(/[\r\n]+/g, ' ')].join('\n')); };
+  const circulo = (capa, cx, cy, r) => { capas.add(capa); ent.push(['0', 'CIRCLE', '8', capa, '10', f2(cx * k), '20', f2(Y(cy)), '30', '0', '40', f2(r * k)].join('\n')); };
+  const texto = (capa, x, y, alto, t, giro = 0) => { capas.add(capa); const e = ['0', 'TEXT', '8', capa, '10', f2(x * k), '20', f2(Y(y)), '30', '0', '40', f2(alto * k), '1', aAscii(t).replace(/[\r\n]+/g, ' ')]; if (giro) e.push('50', String(giro)); ent.push(e.join('\n')); };
+  // texto que cabe: el alto se reduce hasta que el rótulo entra en el ancho disponible (así no se solapan los nombres)
+  const ajustado = (capa, x, y, ancho, altoMax, t, giro = 0) => { const alto = Math.max(4, Math.min(altoMax, ancho / (Math.max(1, String(t).length) * 0.62))); texto(capa, x, y, alto, t, giro); };
+  const capaDe = (m) => (m.tipo === 'diferencial' || m.tipo === 'magneto_dif' ? 'DIFERENCIAL' : m.tipo === 'magneto' ? 'MAGNETOTERMICO' : m.tipo === 'general' ? 'GENERAL' : /spd|rele/.test(m.tipo) ? 'SOBRETENSIONES' : /contador/.test(m.tipo) ? 'MEDIDA' : /dc|inversor/.test(m.tipo) ? 'SOLAR' : 'OTROS');
   texto('CUADRO-TEXTO', 0, -14, 16, `${cuadro.nombre || 'Cuadro eléctrico'} ${cuadro.tension || ''}`);
   lay.filas.forEach((fila, i) => {
     rect('CUADRO-CARRIL', -6, fila.y + 6, Math.max(fila.ancho, U * 8) + 12, ALTO - 12);
-    texto('CUADRO-TEXTO', 0, fila.y + ALTO + 18, 11, fila.f.nombre || `Fila ${i + 1}`);
+    linea('CUADRO-CARRIL', -6, fila.y + 30, Math.max(fila.ancho, U * 8) + 6, fila.y + 30); linea('CUADRO-CARRIL', -6, fila.y + ALTO - 30, Math.max(fila.ancho, U * 8) + 6, fila.y + ALTO - 30);
+    texto('CUADRO-TEXTO', 0, fila.y + ALTO + 34, 11, `${fila.f.nombre || `Fila ${i + 1}`} · ${fila.mods.reduce((a, q) => a + q.u, 0)}/${U_POR_FILA} módulos`);
     for (const { m, x, u } of fila.mods) {
-      rect('CUADRO-MODULOS', x, fila.y, u * U, ALTO);
-      const ts = terminales(m); const n = m.tipo === 'inversor' ? 4 : ts.length; const cw = (u * U) / n;
-      for (let c = 0; c < n; c++) { circulo('CUADRO-BORNES', x + cw * c + cw / 2, fila.y + 24, 11); circulo('CUADRO-BORNES', x + cw * c + cw / 2, fila.y + ALTO - 24, 11); }
-      texto('CUADRO-TEXTO', x + 4, fila.y + 92, 12, `${TIPOS[m.tipo]?.nombre || m.tipo} ${m.curva || ''}${m.amp || ''}${m.tipo === 'inversor' ? ' ' + (m.kw || '') + 'kW' : ''}`.trim());
-      if (m.etiqueta) texto('CUADRO-TEXTO', x + 4, fila.y + 68, 10, m.etiqueta);
-      if (m.tipo !== 'borna' && u === ts.length) ts.forEach((t, c) => { const cx = x + cw * c + cw / 2; linea(`CUADRO-CABLE-${t === '+' ? 'DCP' : t === '-' ? 'DCN' : t}`, cx, fila.y + 11, cx, yRail(fila, t)); });
+      const w = u * U; const capa = `CUADRO-${capaDe(m)}`;
+      rect(capa, x, fila.y, w, ALTO);                                    // cuerpo del módulo
+      rect(capa, x + 3, fila.y + 40, w - 6, ALTO - 80);                  // frontal
+      if (['magneto', 'magneto_dif', 'diferencial', 'general', 'contactor', 'seccionador_dc'].includes(m.tipo)) {
+        const lw = Math.min(w - 12, U * 1.3); const lx = x + (w - lw) / 2;
+        rect('CUADRO-PALANCA', lx, fila.y + ALTO * 0.46, lw, ALTO * 0.2); linea('CUADRO-PALANCA', lx, fila.y + ALTO * 0.56, lx + lw, fila.y + ALTO * 0.56);
+        if (m.tipo === 'diferencial' || m.tipo === 'magneto_dif') { rect('CUADRO-PALANCA', x + 8, fila.y + ALTO * 0.7, 18, 12); texto('CUADRO-TEXTO', x + 11, fila.y + ALTO * 0.7 + 3, 7, 'T'); }
+      }
+      if (m.tipo === 'spd' || m.tipo === 'spd_dc') { rect('CUADRO-SOBRETENSIONES', x + 8, fila.y + 80, w - 16, 70); linea('CUADRO-SOBRETENSIONES', x + w * 0.55, fila.y + 88, x + w * 0.4, fila.y + 118); linea('CUADRO-SOBRETENSIONES', x + w * 0.4, fila.y + 118, x + w * 0.6, fila.y + 118); linea('CUADRO-SOBRETENSIONES', x + w * 0.6, fila.y + 118, x + w * 0.45, fila.y + 146); }
+      if (m.tipo === 'rele_tension' || /contador/.test(m.tipo)) { rect('CUADRO-MEDIDA', x + 8, fila.y + 84, w - 16, 56); texto('CUADRO-TEXTO', x + 12, fila.y + 118, 14, m.tipo === 'rele_tension' ? 'U>' : 'kWh'); }
+      if (m.tipo === 'inversor') { rect('CUADRO-SOLAR', x + 10, fila.y + 70, w - 20, 120); linea('CUADRO-SOLAR', x + 10, fila.y + 190, x + w - 10, fila.y + 70); texto('CUADRO-TEXTO', x + 20, fila.y + 175, 14, '='); texto('CUADRO-TEXTO', x + w - 40, fila.y + 95, 14, '~'); }
+      const ts = terminales(m); const n = m.tipo === 'inversor' ? 4 : ts.length; const cw = w / n;
+      for (let c = 0; c < n; c++) for (const yy of [fila.y + 24, fila.y + ALTO - 24]) { circulo('CUADRO-BORNES', x + cw * c + cw / 2, yy, 11); linea('CUADRO-BORNES', x + cw * c + cw / 2 - 7, yy, x + cw * c + cw / 2 + 7, yy); }
+      // rótulos: cada uno ajustado a su módulo; el nombre largo va en vertical para no pisar al vecino
+      const rotulo = m.tipo === 'inversor' ? `${m.kw || ''}kW` : m.tipo === 'diferencial' ? `${m.amp || ''}A/${m.sens || 30}mA` : m.tipo === 'spd' ? `SPD ${m.clase || 'T2'}` : ['rele_tension', 'contador', 'contador_bidi', 'spd_dc'].includes(m.tipo) ? '' : `${m.curva || ''}${m.amp || ''}${m.tipo === 'general' || m.tipo === 'contactor' ? 'A' : ''}`;
+      if (m.codigo) ajustado('CUADRO-TEXTO-CIRCUITO', x + 4, fila.y + ALTO * 0.3, w - 8, 18, m.codigo);
+      if (rotulo) ajustado('CUADRO-TEXTO', x + 4, fila.y + ALTO * 0.8, w - 8, 13, rotulo);
+      const nombre = m.etiqueta || TIPOS[m.tipo]?.nombre || '';
+      if (nombre) texto('CUADRO-TEXTO', x + w / 2 + 4, fila.y + ALTO * 0.78 + 80, Math.min(11, w / 3), String(nombre).slice(0, 18), 90);
+      if (m.tipo !== 'borna' && u === ts.length) ts.forEach((t, c) => {
+        const cx = x + cw * c + cw / 2; const yr = yRail(fila, t);
+        linea(`CUADRO-CABLE-${t === '+' ? 'DCP' : t === '-' ? 'DCN' : t}`, cx, fila.y + 11, cx, yr);
+        texto('CUADRO-NUMERACION', cx + 6, fila.y - 40, 8, `${m.codigo ? m.codigo + ' ' : ''}${t}`, 90); // número del cable, junto al cable (no encima)
+      });
+    }
+    for (const { dif, hijos } of grupos.values()) {
+      const xs = [dif, ...hijos].map((m) => fila.mods.find((q) => q.m.id === m.id)).filter(Boolean); if (!xs.length) continue;
+      const x1 = Math.min(...xs.map((q) => q.x)) + 2; const x2 = Math.max(...xs.map((q) => q.x + q.u * U)) - 2; const cod = hijos.map((h) => h.codigo).filter(Boolean);
+      linea('CUADRO-GRUPOS', x1, fila.y + ALTO + 4, x1, fila.y + ALTO + 10); linea('CUADRO-GRUPOS', x1, fila.y + ALTO + 10, x2, fila.y + ALTO + 10); linea('CUADRO-GRUPOS', x2, fila.y + ALTO + 10, x2, fila.y + ALTO + 4);
+      texto('CUADRO-GRUPOS', x1, fila.y + ALTO + 24, 10, `${dif.codigo || 'Dif.'} -> ${cod.length > 1 ? `${cod[0]}-${cod[cod.length - 1]}` : cod[0] || ''}`);
     }
   });
-  const colorCapas = { '0': 7, 'CUADRO-MODULOS': 7, 'CUADRO-CARRIL': 8, 'CUADRO-BORNES': 8, 'CUADRO-TEXTO': 2, 'CUADRO-CABLE-L1': ACI.L1, 'CUADRO-CABLE-L2': ACI.L2, 'CUADRO-CABLE-L3': ACI.L3, 'CUADRO-CABLE-N': ACI.N, 'CUADRO-CABLE-PE': ACI.PE, 'CUADRO-CABLE-DCP': 1, 'CUADRO-CABLE-DCN': 7 };
+  const colorCapas = { '0': 7, 'CUADRO-CARRIL': 8, 'CUADRO-BORNES': 8, 'CUADRO-TEXTO': 2, 'CUADRO-TEXTO-CIRCUITO': 4, 'CUADRO-NUMERACION': 6, 'CUADRO-GRUPOS': 1, 'CUADRO-MAGNETOTERMICO': 5, 'CUADRO-DIFERENCIAL': 1, 'CUADRO-GENERAL': 7, 'CUADRO-SOBRETENSIONES': 2, 'CUADRO-MEDIDA': 3, 'CUADRO-SOLAR': 4, 'CUADRO-OTROS': 7, 'CUADRO-PALANCA': 9, 'CUADRO-CABLE-L1': ACI.L1, 'CUADRO-CABLE-L2': ACI.L2, 'CUADRO-CABLE-L3': ACI.L3, 'CUADRO-CABLE-N': ACI.N, 'CUADRO-CABLE-PE': ACI.PE, 'CUADRO-CABLE-DCP': 1, 'CUADRO-CABLE-DCN': 7 };
   const tabla = [...capas].map((c) => ['0', 'LAYER', '2', c, '70', '0', '62', String(colorCapas[c] || 7), '6', 'CONTINUOUS'].join('\n')).join('\n');
   return ['0', 'SECTION', '2', 'HEADER', '9', '$ACADVER', '1', 'AC1009', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC',
     '0', 'SECTION', '2', 'TABLES', '0', 'TABLE', '2', 'LAYER', '70', String(capas.size), tabla, '0', 'ENDTAB', '0', 'ENDSEC',
     '0', 'SECTION', '2', 'ENTITIES', ent.join('\n'), '0', 'ENDSEC', '0', 'EOF'].join('\n') + '\n';
 }
 
-// ── IA (opcional) ───────────────────────────────────────────────────────────
 export const ESQUEMA_CUADRO = {
   type: 'object',
   properties: {

@@ -74,7 +74,9 @@ export function svgUnifilarCuadro(cuadro) {
   const xBus0 = 44; const xBus1 = 150 + ncol * COLW - 30;
   s += linea(xb + 30, Y.bus - 70, xb + 30, Y.bus - 20) ;
   s += `<path d="M ${xb + 30} ${Y.bus - 20} V ${Y.bus} H ${xBus1}" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
-  if (hayS) { const xs = xb + 30; s += linea(xs, Y.bus - 46, xs + 56, Y.bus - 46) + spd(xs + 56, Y.bus - 46) + txt(xs + 74, Y.bus - 24, 'SPD tipo 2', { size: 10, bold: true }); }
+  const spdM = todos.find((m) => m.tipo === 'spd'); const releM = todos.find((m) => m.tipo === 'rele_tension');
+  if (hayS) { const xs = xb + 30; s += linea(xs, Y.bus - 46, xs + 56, Y.bus - 46) + spd(xs + 56, Y.bus - 46) + txt(xs + 74, Y.bus - 24, `SPD ${spdM?.clase || 'T2'} · transitorias`, { size: 10, bold: true }); }
+  if (releM) { const xs = xb + 30; s += linea(xs, Y.bus - 46, xs - 56, Y.bus - 46) + `<rect x="${xs - 74}" y="${Y.bus - 46}" width="36" height="30" fill="#fff" stroke="${INK}" stroke-width="1.5"/>` + txt(xs - 56, Y.bus - 26, 'U>', { size: 13, anchor: 'middle', bold: true, color: ROJO }) + linea(xs - 56, Y.bus - 16, xs - 56, Y.bus - 4, ROJO, 1.5) + txt(xs - 56, Y.bus + 22, 'Sobretensión permanente', { size: 10, anchor: 'middle', bold: true }) + txt(xs - 56, Y.bus + 35, 'relé U> + bobina del general', { size: 9, anchor: 'middle', color: '#44505f' }); }
   s += linea(xBus0, Y.bus, xb + 30, Y.bus, INK, 3.2) + linea(xBus0, Y.bus, xBus1, Y.bus, INK, 3.2) + txt(xBus0, Y.bus - 8, `Embarrado ${tri ? 'L1·L2·L3·N' : 'F·N'} + barra de tierra (PE)`, { size: 10, color: '#44505f' });
   // ---- circuitos ----
   let col = 0; const tablaFilas = [];
