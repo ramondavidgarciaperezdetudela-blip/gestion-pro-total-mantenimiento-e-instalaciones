@@ -14,7 +14,7 @@
 |---|---|
 | **Título del programa** | Gestión Pro Total — Mantenimiento e Instalaciones |
 | **Tipo de obra** | Programa de ordenador (software) |
-| **Versión objeto de registro** | 1.63.0 |
+| **Versión objeto de registro** | 1.180.0 |
 | **Fecha de finalización / divulgación** | [fecha] |
 | **Clase de obra** | Aplicación informática de gestión empresarial (vertical SAT) |
 | **Soporte de depósito** | Listado de código fuente en soporte digital (PDF/ZIP) |
@@ -66,6 +66,8 @@ artificial de apoyo.
   firma, manuales y normativa aplicable.
 - **Inteligencia artificial**: asistente, generación de presupuestos, informes,
   planificación y búsqueda asistida.
+- **Cálculo y diagnóstico eléctrico y solar**: dibujo del cuadro eléctrico en 2D y 3D con conexionado por colores (entrada desde el contador, barras de reparto, filas), numeración de circuitos y diferenciales, protectores de sobretensiones transitorias y permanentes, corrección automática según el REBT, esquema unifilar con leyenda, instalación fotovoltaica con simulador de sombras, plano de situación y memoria técnica.
+- **CADCraft y planos**: editor de planos con más de 140 símbolos (eléctricos, climatización, frigoríficos, hidráulicos y solares), exportación DXF del cuadro por bloques y del unifilar.
 - **Administración**: configuración de empresa, registro de auditoría,
   automatizaciones, centro de copias de seguridad y exportación de datos.
 
@@ -85,8 +87,7 @@ ThermalCalculation, Note, CompanySettings, ChangeLog, AIConsultation, User.
   basados en Radix UI y Tailwind CSS.
 - **Gestión de estado y datos**: React Query (TanStack) y formularios con React
   Hook Form + Zod.
-- **Backend / persistencia**: servicios del proveedor **Base44** mediante su SDK
-  (`@base44/sdk`), consumidos a través de un cliente centralizado.
+- **Backend / persistencia**: según la variante, servicios de **Base44** (`@base44/sdk`) o almacén propio (solo en el dispositivo, **Supabase** o servidor propio, ver `GUIA-SUPABASE.md`).
 - **Visualización**: Recharts (gráficas), Leaflet (mapas/rutas), generación de
   PDF (jsPDF) y exportación a Excel (xlsx).
 - **Distribución**: web/PWA, empaquetado **Android (APK)** y **escritorio**
@@ -94,8 +95,8 @@ ThermalCalculation, Note, CompanySettings, ChangeLog, AIConsultation, User.
 
 ## 5. Volumen y estructura del código fuente
 
-- Aproximadamente **53.000 líneas** de código fuente original.
-- **51 páginas** funcionales y **137 componentes** reutilizables.
+- Aproximadamente **135.000 líneas** en `src` (147.000 contando scripts y configuración).
+- **91 páginas** funcionales y **297 componentes** reutilizables.
 - Organización en directorios: `src/pages`, `src/components`, `src/api`,
   `src/hooks`, `src/lib`, `src/utils`, además de configuración de construcción.
 
