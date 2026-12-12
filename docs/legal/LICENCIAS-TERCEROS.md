@@ -1,6 +1,6 @@
 # Licencias de componentes de terceros
 
-Gestión Pro Total 1.180.0 incluye bibliotecas de código abierto. **No forman parte de la autoría reclamada** y conservan su propia licencia. Esta lista sale de las dependencias directas de `package.json` (`dependencies`) y se regenera al publicar una versión.
+Gestión Pro Total 1.181.0 incluye bibliotecas de código abierto. **No forman parte de la autoría reclamada** y conservan su propia licencia. Esta lista sale de las dependencias directas de `package.json` (`dependencies`) y se regenera al publicar una versión.
 
 | Paquete | Versión | Licencia |
 |---|---|---|

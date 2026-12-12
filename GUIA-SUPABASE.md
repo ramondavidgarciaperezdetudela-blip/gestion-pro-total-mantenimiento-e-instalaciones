@@ -1,4 +1,4 @@
-# Guía de Supabase y del paquete completo — Gestión Pro Total 1.180.0
+# Guía de Supabase y del paquete completo — Gestión Pro Total 1.181.0
 
 Esta guía tiene dos partes:
 
@@ -113,7 +113,7 @@ Si guardas datos de clientes en Supabase, **eres el responsable del tratamiento*
 | Documento | Para qué sirve |
 |---|---|
 | `GUIA-REGISTRO` | Dónde, cómo y con qué tasa se registra (empieza por aquí) |
-| `MEMORIA-DESCRIPTIVA` | Descripción técnica y funcional de la versión 1.180.0 |
+| `MEMORIA-DESCRIPTIVA` | Descripción técnica y funcional de la versión 1.181.0 |
 | `DECLARACION-AUTORIA-Y-TITULARIDAD` | Declaración firmada de autoría |
 | `INVENTARIO-CODIGO-FUENTE` | Lista de ficheros del código depositado |
 
