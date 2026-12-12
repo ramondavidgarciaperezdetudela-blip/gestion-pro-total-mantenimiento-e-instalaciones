@@ -115,4 +115,21 @@ ok(unifilarADxf(fs.cuadro).includes('INVERSOR'), 'DXF del unifilar solar');
 ok(dxfDeSvg('<svg><g transform="rotate(-90 10 10)"><line x1="10" y1="10" x2="20" y2="10" stroke="#111"/></g></svg>').includes('ENTITIES'), 'conversor SVG→DXF con giros');
 ok(ELEMENTOS.length >= 140 && ['fusible', 'spd_transitorias', 'rele_sobretension', 'caldera', 'aerotermia', 'valvula_3_vias', 'caja_cadenas', 'optimizador_solar', 'cargador_ve'].every((id) => ELEMENTOS.some((e) => e.id === id)) && ELEMENTOS.some((e) => e.cat === 'hidraulica'), 'catálogo ampliado: eléctrico, hidráulica, clima y solar');
 ok(new Set(ELEMENTOS.map((e) => e.id)).size === ELEMENTOS.length, 'sin identificadores repetidos en el catálogo');
+
+// --- 1.182.0: todo en verde, confirmaciones y memoria en hojas A4 ---
+{
+  const v0 = Q.cuadroDeCircuitos(Q.circuitosDeTexto(Q.EJEMPLO_VIVIENDA), { modo: 'grupos' });
+  const cv = A.corregirNormativa(v0);
+  ok(cv.revision.todoOk === true && cv.revision.cuenta.error === 0 && cv.revision.cuenta.aviso === 0 && cv.revision.cuenta.info === 0, 'autocorrección: vivienda queda con todo en verde (sin errores, avisos ni pendientes)');
+  ok(['basica', 'elevada'].includes(cv.cuadro.electrificacion), 'autocorrección: fija el grado de electrificación');
+  ok(N.circuitos(cv.cuadro).every((c) => c.m.seccion && c.m.longitud), 'autocorrección: ningún circuito sin sección ni longitud');
+  ok(cv.cuadro.filas.flatMap((f) => f.modulos).filter((m) => ['general', 'magneto', 'magneto_dif'].includes(m.tipo)).every((m) => m.pdc >= 4.5), 'autocorrección: poder de corte asignado');
+  const sc = A.corregirNormativa(Q.cuadroSolar({ cadenas: [{ paneles: 10, wp: 450 }], inversorKw: 5, sim: S.SIM_DEF() }));
+  const pend = sc.revision.items.filter((i) => i.confirmar);
+  ok(pend.length > 0 && !sc.revision.todoOk, 'solar: lo que solo puede comprobar el instalador queda como confirmación pendiente');
+  const q = JSON.parse(JSON.stringify(sc.cuadro)); q.confirmado = Object.fromEntries(pend.map((i) => [i.confirmar, true]));
+  const rq = N.revisarNormativa(q); ok(rq.items.filter((i) => i.confirmar).length === 0 || rq.items.filter((i) => i.confirmar).every((i) => i.estado === 'ok'), 'al confirmar, los puntos pasan a correcto');
+  const mh = memoriaHtml(sc.cuadro);
+  ok((mh.match(/<section class="pag/g) || []).length >= 7 && mh.includes('page:vert') && mh.includes('@page vert') && mh.includes('break-before:page'), 'memoria: una hoja por apartado/esquema, con orientación automática');
+}
 console.log(`test:solar OK (${n} comprobaciones)`);
