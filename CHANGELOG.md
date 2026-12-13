@@ -15,6 +15,17 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.184.0]
+
+### Añadido
+- **Calefacción, ventilación, fontanería (agua fría y ACS), evacuación de aguas y gas.** Cada instalación tiene su cálculo con la normativa (RITE, CTE DB-HE, HS3, HS4, HS5 y reglamento de gas ITC-ICG), la revisión con ✔ por punto, el plano 2D, la vista 3D, la exportación a CADCraft/DXF/SVG y la memoria técnica en A4. Todas comparten las mismas estancias: se dibujan una vez y sirven para las cinco.
+- **Planos con el estilo del vídeo de referencia (Archicad MEP)**: conductos como bandas de color con eje de trazos, tuberías en doble línea, etiquetas «DN 125» con flecha, nombres de estancia en gris y paredes fantasma en 3D. El estilo está en un único archivo (`src/lib/instalaciones/estilo.js`).
+- **Menú reorganizado**: «Cálculos» (todo junto: aire acondicionado, cámaras, instalaciones, eléctrico y solar), «Planos y diseños» (todos los planos juntos) y «Memorias» (todas las memorias por cliente, para abrir o imprimir en A4).
+- **Cliente vinculado a las instalaciones**: el proyecto se guarda en la ficha del cliente y se recupera desde el propio cálculo o desde «Memorias».
+
+### Corregido
+- La prueba de copia en Drive fallaba con Node 18 (`crypto` no era global); ahora funciona también ahí.
+
 ## [1.183.0]
 
 ### Añadido

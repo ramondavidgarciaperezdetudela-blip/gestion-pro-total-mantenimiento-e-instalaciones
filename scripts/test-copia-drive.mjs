@@ -1,5 +1,7 @@
 // Prueba del flujo de copia en Drive EJECUTANDO el script real (drive-copias/script-google-drive.gs) con un Drive simulado.
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
+if (!globalThis.crypto) globalThis.crypto = webcrypto; // Node 18 no lo trae global
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { generarClave, scriptConClave, normalizarEnlace, crearSubidor, descargarCopiaDrive, listarCopiasDrive, probarDrive, TROZO } from '../src/lib/copiaDrive.js';

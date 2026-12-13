@@ -108,6 +108,8 @@ const GasesRefrigerantes = lazy(() => import('./pages/GasesRefrigerantes'));
 const GaleriaImagenes = lazy(() => import('./pages/GaleriaImagenes'));
 const CADCraft = lazy(() => import('./pages/CADCraft'));
 const CuadroElectrico = lazy(() => import('./pages/CuadroElectrico'));
+const Instalaciones = lazy(() => import('./pages/Instalaciones'));
+const Memorias = lazy(() => import('./pages/Memorias'));
 const PlanGamas = lazy(() => import('./pages/PlanGamas'));
 const InstrumentosTaller = lazy(() => import('./pages/InstrumentosTaller'));
 const LicenseActivation = lazy(() => import('./pages/LicenseActivation'));
@@ -191,6 +193,8 @@ export const PAGES = {
     "GaleriaImagenes": GaleriaImagenes,
     "CADCraft": CADCraft,
     "CuadroElectrico": CuadroElectrico,
+    "Instalaciones": Instalaciones,
+    "Memorias": Memorias,
     "PlanGamas": PlanGamas,
     "InstrumentosTaller": InstrumentosTaller,
     "LicenseActivation": LicenseActivation,
