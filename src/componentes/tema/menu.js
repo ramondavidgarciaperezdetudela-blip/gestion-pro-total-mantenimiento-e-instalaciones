@@ -53,19 +53,15 @@ export const AREAS = [
     apartados: [
       ap('Documents?type=presupuesto', 'Presupuestos', 'presupuesto', { id: 'Presupuestos' }),
       ap('AIBudget', 'Presupuesto con IA', 'presupuesto'),
-      ap('CalculoCamaraGPT', 'Cálculo de cámaras', 'calculo'),
-      ap('Visor3DGPT', 'Visor 3D de cámara', 'cubo3d'),
-      ap('PlanoFrigorifico', 'Plano frigorífico', 'plano'),
-      ap('PlanoIA', 'Plano y presupuesto', 'plano'),
-      ap('CADCraft', 'CADCraft (dibujo CAD)', 'plano', { detalle: 'CAD' }),
       ap('BusinessCards', 'Tarjeta de visita', 'cliente'),
       ap('Catalogs', 'Catálogos', 'plantilla')
     ]
   },
   {
-    id: 'calculo', texto: 'Cálculo y diagnóstico', icono: 'calculo',
+    id: 'calculo', texto: 'Cálculos', icono: 'calculo',
     apartados: [
       ap('ColdRoomCalc', 'Cámara frigorífica', 'calculo'),
+      ap('CalculoCamaraGPT', 'Cálculo de cámaras (por partidas)', 'calculo'),
       ap('DiagnosticoCarga', 'Diagnóstico de carga', 'medidas'),
       ap('PresionesGas', 'Presiones y carga', 'medidas'),
       ap('TablasRefrigerantes', 'Tablas de gases', 'medidas'),
@@ -73,17 +69,45 @@ export const AREAS = [
       ap('CapillaryCalc', 'Tubo capilar', 'calculo'),
       ap('FilterCalc', 'Filtros', 'calculo'),
       ap('DanfossTools', 'Herramientas Danfoss', 'calculo'),
-      ap('ThermalCalc', 'Cálculo térmico', 'calculo'),
-      ap('MultiAreaCalc', 'Multi-área', 'calculo'),
+      ap('ThermalCalc', 'Aire acondicionado: cálculo térmico', 'calculo'),
+      ap('MultiAreaCalc', 'Aire acondicionado: multi-área', 'calculo'),
       ap('ACPotenciaCalc', 'Potencia A/C', 'calculo'),
       ap('ACPlanAnalysis', 'Análisis A/C', 'calculo'),
-      ap('CodigosError', 'Códigos de error', 'avisos'),
+      ap('Instalaciones?tipo=calefaccion', 'Calefacción', 'calculo', { id: 'Calculo-calefaccion' }),
+      ap('Instalaciones?tipo=ventilacion', 'Ventilación', 'calculo', { id: 'Calculo-ventilacion' }),
+      ap('Instalaciones?tipo=agua', 'Fontanería (agua fría y ACS)', 'calculo', { id: 'Calculo-agua' }),
+      ap('Instalaciones?tipo=desague', 'Evacuación de aguas', 'calculo', { id: 'Calculo-desague' }),
+      ap('Instalaciones?tipo=gas', 'Gas', 'calculo', { id: 'Calculo-gas' }),
       ap('ElectricalCalc', 'Cálculo eléctrico', 'calculo'),
       ap('BatteryCalc', 'Baterías', 'calculo'),
       ap('SolarCalc', 'Cálculo solar', 'calculo'),
       ap('SolarBatteryCalc', 'Solar con batería', 'calculo'),
+      ap('CodigosError', 'Códigos de error', 'avisos')
+    ]
+  },
+  {
+    id: 'planos', texto: 'Planos y diseños', icono: 'plano',
+    apartados: [
+      ap('PlanoFrigorifico', 'Plano frigorífico', 'plano'),
+      ap('PlanoIA', 'Plano y presupuesto', 'plano'),
+      ap('Visor3DGPT', 'Visor 3D de cámara', 'cubo3d'),
+      ap('CADCraft', 'CADCraft (dibujo CAD)', 'plano', { detalle: 'CAD' }),
       ap('CuadroElectrico?tipo=cuadro', 'Cuadro eléctrico (dibujo y normativa)', 'plano', { id: 'CuadroElectrico' }),
-      ap('CuadroElectrico?tipo=solar', 'Instalación solar (esquema y sombras)', 'cubo3d', { id: 'InstalacionSolar' })
+      ap('CuadroElectrico?tipo=solar', 'Instalación solar (esquema y sombras)', 'cubo3d', { id: 'InstalacionSolar' }),
+      ap('Instalaciones?tipo=calefaccion&vista=plano', 'Plano de calefacción', 'plano', { id: 'Plano-calefaccion' }),
+      ap('Instalaciones?tipo=ventilacion&vista=plano', 'Plano de ventilación', 'plano', { id: 'Plano-ventilacion' }),
+      ap('Instalaciones?tipo=agua&vista=plano', 'Plano de fontanería', 'plano', { id: 'Plano-agua' }),
+      ap('Instalaciones?tipo=desague&vista=plano', 'Plano de evacuación de aguas', 'plano', { id: 'Plano-desague' }),
+      ap('Instalaciones?tipo=gas&vista=plano', 'Plano de gas', 'plano', { id: 'Plano-gas' }),
+      ap('Instalaciones?tipo=calefaccion&vista=3d', 'Vista 3D de instalaciones', 'cubo3d', { id: 'Plano-3d' })
+    ]
+  },
+  {
+    id: 'memorias', texto: 'Memorias', icono: 'informe',
+    apartados: [
+      ap('Memorias', 'Memorias de todos los proyectos (por cliente)', 'informe'),
+      ap('InformesTecnicos', 'Informes para aseguradoras', 'certificado'),
+      ap('Reports', 'Informes', 'informe')
     ]
   },
   {
@@ -104,7 +128,6 @@ export const AREAS = [
       ap('Documents?type=factura', 'Facturas', 'factura', { id: 'Facturas' }),
       ap('Documents?type=recibo', 'Recibos', 'cobro', { id: 'Recibos' }),
       ap('Documents', 'Todos los documentos', 'factura'),
-      ap('Reports', 'Informes', 'informe'),
       ap('AIReports', 'Informes con IA', 'informe'),
       ap('InformesTecnicos', 'Informes para aseguradoras', 'certificado')
     ]
@@ -177,8 +200,13 @@ const CUELGA_DE = { ContactDetail: 'Contacts', ClientPortal: 'ClientPortal' };
 export function ubicarPagina(nombrePagina, busqueda = '') {
   const pag = CUELGA_DE[basePagina(nombrePagina)] || basePagina(nombrePagina);
   const q = new URLSearchParams(busqueda);
-  const clave = q.get('type') ? 'type' : q.get('panel') ? 'panel' : q.get('id') ? 'id' : null;
+  const clave = q.get('type') ? 'type' : q.get('panel') ? 'panel' : q.get('id') ? 'id' : q.get('tipo') ? 'tipo' : null;
   const tipo = clave && q.get(clave);
+  const vista = q.get('vista');
+  if (tipo && vista) for (const a of AREAS) {
+    const ex = a.apartados.find((x) => x.pagina === pag + '?' + clave + '=' + tipo + '&vista=' + (vista === '3d' ? '3d' : 'plano'));
+    if (ex) return { area: a, apartado: ex };
+  }
   for (const a of AREAS) {
     const exacto = tipo && a.apartados.find((x) => x.pagina === pag + '?' + clave + '=' + tipo);
     if (exacto) return { area: a, apartado: exacto };
@@ -204,7 +232,7 @@ export const FONDO_POR_PAGINA = {
   ContactDetail: 'cliente', ContactForm: 'cliente',
   InstrumentosTaller: 'medidas', DiagnosticoCarga: 'medidas', PresionesGas: 'medidas', TablasRefrigerantes: 'medidas',
   GaleriaImagenes: 'fotos',
-  CalculoCamaraGPT: 'calculo', Visor3DGPT: 'calculo', ColdRoomCalc: 'calculo', PlanoFrigorifico: 'calculo', PlanoIA: 'calculo',
+  CalculoCamaraGPT: 'calculo', Visor3DGPT: 'calculo', ColdRoomCalc: 'calculo', PlanoFrigorifico: 'calculo', PlanoIA: 'calculo', Instalaciones: 'calculo', Memorias: 'calculo',
   CADCraft: 'calculo', CuadroElectrico: 'calculo', ThermalCalc: 'calculo', MultiAreaCalc: 'calculo', ACPotenciaCalc: 'calculo', ACPlanAnalysis: 'calculo',
   Home: 'logo'
 };
