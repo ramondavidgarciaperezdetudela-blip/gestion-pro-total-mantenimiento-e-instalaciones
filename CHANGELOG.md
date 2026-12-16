@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.186.2] - 2026-12-17
+
+### Corregido
+- **Error 404 «Page Not Found» con una ruta del tipo «2/6475» en la versión web**: los enlaces del documento ya no pueden cargar la aplicación dentro del visor, y una ruta suelta formada por dos números separados por una barra vuelve al inicio en vez de mostrar el 404.
+
 ## [1.186.1] - 2026-12-17
 
 ### Cambiado
