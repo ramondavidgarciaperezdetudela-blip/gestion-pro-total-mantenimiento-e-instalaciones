@@ -5,7 +5,7 @@ import { descargarInformePdf } from '@/lib/pdfInforme';
 import { printDocument, impresoraElegida } from '@/lib/printHelper';
 import { Capacitor } from '@capacitor/core';
 import { tabularizar } from '@/lib/tablasDatos';
-import { FUENTES, TAMANOS, leerFormato, guardarFormato, cssFormato, ponerEstilo, marcarLargos } from '@/lib/formatoInforme';
+import { FUENTES, TAMANOS, pxAZoom, zoomAPx, ZOOM_MIN, ZOOM_MAX, leerFormato, guardarFormato, cssFormato, ponerEstilo, marcarLargos } from '@/lib/formatoInforme';
 
 const EVENTO = 'gpt-ver-informe';
 
@@ -127,11 +127,19 @@ export default function VisorInformeGlobal() {
             {FUENTES.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-1 text-sm text-slate-600">Tamaño
-          <select value={fmt.zoom} onChange={(e) => cambiar({ zoom: Number(e.target.value) })} className={sel} data-prueba="visor-tamano">
+        <div className="flex items-center gap-1 text-sm text-slate-600">Tamaño
+          <button type="button" className={sel} onClick={() => cambiar({ zoom: pxAZoom(zoomAPx(fmt.zoom) - 1) })} data-prueba="visor-menos" title="Letra más pequeña">A-</button>
+          <input type="number" min={zoomAPx(ZOOM_MIN)} max={zoomAPx(ZOOM_MAX)} step="0.5" key={fmt.zoom} defaultValue={zoomAPx(fmt.zoom)}
+            onBlur={(e) => { const v = parseFloat(e.target.value); if (Number.isFinite(v) && v > 0) cambiar({ zoom: pxAZoom(v) }); }}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+            className={sel + ' w-16'} data-prueba="visor-tamano" title="Tamaño de letra en px (escribe el que necesites)" />
+          <span className="text-xs">px</span>
+          <button type="button" className={sel} onClick={() => cambiar({ zoom: pxAZoom(zoomAPx(fmt.zoom) + 1) })} data-prueba="visor-mas" title="Letra más grande">A+</button>
+          <select value="" onChange={(e) => e.target.value && cambiar({ zoom: Number(e.target.value) })} className={sel} data-prueba="visor-preset">
+            <option value="">Rápido</option>
             {TAMANOS.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
           </select>
-        </label>
+        </div>
         <div className="ml-auto flex flex-wrap gap-2">
           <button type="button" disabled={ocupado} data-prueba="visor-descargar"
             onClick={async () => { setOcupado(true); await bajarPdfConAviso(htmlExportar(), nombre, { horizontal: inf.horizontal, zoom: fmt.zoom }); setOcupado(false); }}

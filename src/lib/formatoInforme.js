@@ -26,13 +26,20 @@ export const TAMANOS = [
   { id: 180, nombre: 'Enorme (180 %)' },
 ];
 
+// Tamaño libre: la letra base del informe mide 11 px al 100 %.
+export const PX_BASE = 11;
+export const ZOOM_MIN = 55;
+export const ZOOM_MAX = 400;
+export const pxAZoom = (px) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round((Number(px) || PX_BASE) * 10000 / PX_BASE) / 100));
+export const zoomAPx = (z) => Math.round(z * PX_BASE / 10) / 10;
+
 export const FORMATO_DEF = { fuente: 'doc', zoom: 130 };
 const CLAVE = 'gpt_formato_informe';
 
 export function leerFormato() {
   try {
     const f = JSON.parse(localStorage.getItem(CLAVE) || 'null');
-    if (f && FUENTES.some((x) => x.id === f.fuente) && TAMANOS.some((x) => x.id === f.zoom)) return f;
+    if (f && FUENTES.some((x) => x.id === f.fuente) && Number.isFinite(f.zoom) && f.zoom >= ZOOM_MIN && f.zoom <= ZOOM_MAX) return f;
   } catch { /* sin almacenamiento */ }
   return { ...FORMATO_DEF };
 }
