@@ -67,7 +67,7 @@ export function htmlInformeCamara({ form, result, bd, cs = {}, cliente = null, e
   return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Cálculo de cámara frigorífica</title><style>
     @page{size:A4;margin:0} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{font-family:Arial,sans-serif;margin:0;font-size:11px;line-height:16px;color:#111;background:#fff}
-    [data-pagina]{width:210mm;min-height:296mm;padding:10mm 12mm;page-break-after:always;background:#fff}
+    [data-pagina]{width:auto;padding:2mm 0;page-break-after:always;break-after:page;background:#fff}[data-pagina]:last-child{page-break-after:auto;break-after:auto}
     .header{display:flex;align-items:center;gap:14px;border-bottom:3px solid #1e3a5f;padding-bottom:8px;margin-bottom:12px}
     .section{margin-top:12px;padding:10px;background:#f8fafc;border-left:4px solid #2563eb;border-radius:4px}
     .section-title{font-weight:700;font-size:12px;color:#2563eb;margin-bottom:6px}
@@ -77,8 +77,6 @@ export function htmlInformeCamara({ form, result, bd, cs = {}, cliente = null, e
     table{width:100%;border-collapse:collapse;font-size:10px}td,th{border:1px solid #e5e7eb;padding:4px 6px 6px;vertical-align:top;line-height:14px}th{background:#f3f4f6;text-align:left}
     svg{max-width:100%;height:auto}h2{font-size:14px;color:#1e3a5f;margin:0 0 8px}
     .pie{margin-top:14px;padding-top:6px;border-top:1px solid #e5e7eb;font-size:8px;color:#9ca3af;text-align:center}
-    body{background:#e5e7eb} [data-pagina]{margin:0 auto 8px;box-shadow:0 1px 4px rgba(0,0,0,.2)}
-    @media print{body{background:#fff}[data-pagina]{margin:0;box-shadow:none}}
   </style></head><body>
 
   <div data-pagina>${cabecera('Informe de cálculo · Cámara frigorífica')}
