@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Battery, Calculator, Save, ShoppingCart, Loader2, UserCheck } from 'lucide-react';
 import { format } from 'date-fns';
 import PrintButton from '../components/PrintButton';
+import { DatosClienteId } from '../components/DatosCliente';
 import CompanyHeader from '../components/CompanyHeader';
 import BatteryWiringDiagram from '../components/BatteryWiringDiagram';
 
@@ -287,6 +288,7 @@ Responde en formato JSON con esta estructura:
 
       {result && (
         <div ref={printRef} className="space-y-4">
+          <DatosClienteId id={form.contact_id} nombre={form.contact_name} />
           <CompanyHeader />
 
           {/* Resumen */}

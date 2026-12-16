@@ -1,7 +1,7 @@
 import React from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
-import { Printer, FileDown } from "lucide-react";
+import { Printer, FileDown, Eye } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { printDocument } from '@/lib/printHelper';
 import { cssDelDiseno } from '@/lib/disenoDocumento';
+import { clonarConLienzos } from '@/lib/pdfInforme';
+import { verInforme, bajarPdfConAviso } from '@/components/VisorInforme';
 
 function getPdfStyles(cfg = {}) {
   const mt = cfg.margin_top || 15;
@@ -158,17 +160,21 @@ function buildPrintHTML(title, content, cfg = {}) {
 }
 
 export default function PrintButton({ contentRef, title = "Documento", className = "" }) {
-  const openPrintWindow = async () => {
+  // Prepara el documento una sola vez: con los dibujos de los lienzos y los
+  // esquemas, la cabecera de empresa y los estilos de impresión.
+  const prepararHtml = async () => {
     const el = contentRef?.current;
-    if (!el) return;
+    if (!el) return null;
     let cfg = {};
     try {
       const settings = await base44.entities.CompanySettings.list();
       if (settings.length > 0) cfg = settings[0].printer_config || {};
     } catch(e) {}
-    const html = buildPrintHTML(title, el.innerHTML, cfg);
-    printDocument(html, title);
+    return buildPrintHTML(title, clonarConLienzos(el).innerHTML, cfg);
   };
+  const imprimir = async () => { const html = await prepararHtml(); if (html) printDocument(html, title); };
+  const ver = async () => { const html = await prepararHtml(); if (html) verInforme({ html, nombre: title }); };
+  const descargar = async () => { const html = await prepararHtml(); if (html) await bajarPdfConAviso(html, title); };
 
   return (
     <DropdownMenu>
@@ -179,13 +185,17 @@ export default function PrintButton({ contentRef, title = "Documento", className
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem onClick={openPrintWindow}>
+        <DropdownMenuItem onClick={ver}>
+          <Eye className="w-4 h-4 mr-2" />
+          Ver informe completo
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={descargar}>
+          <FileDown className="w-4 h-4 mr-2" />
+          Descargar PDF
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={imprimir}>
           <Printer className="w-4 h-4 mr-2" />
           Imprimir en papel
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={openPrintWindow}>
-          <FileDown className="w-4 h-4 mr-2" />
-          Exportar como PDF
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

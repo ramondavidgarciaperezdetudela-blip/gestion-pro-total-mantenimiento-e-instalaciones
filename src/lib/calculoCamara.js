@@ -4,6 +4,9 @@
 // tiempo real sin duplicar las fórmulas.
 
 import { COLD_ROOM_CATALOG } from '@/components/EquipmentSelector';
+import { elegirEvaporador } from '@/lib/evaporadorCamara';
+import { MIN_RECOMENDADOS, rangoTemperatura, elegirEquipos } from '@/lib/rangoEquipos';
+export { MIN_RECOMENDADOS, rangoTemperatura, elegirEquipos };
 
 export const REF_PRESSURES = {
   'R-404A': { '-35°C': 0.93, '-25°C': 1.67, '-15°C': 2.82, '-10°C': 3.64, '0°C': 5.72, '5°C': 7.0 },
@@ -33,9 +36,8 @@ export function buildResult(form, breakdown) {
   const { transmissionLoad, productLoad, ventLoad } = breakdown;
   const totalLoad = Math.round((transmissionLoad + productLoad + ventLoad) * 1.25);
 
-  const suitableCold = COLD_CATALOG.filter(e => e.power_kw * 1000 >= totalLoad * 0.9);
-  const equip = suitableCold[0] || COLD_CATALOG[COLD_CATALOG.length - 1];
-  const alternatives = suitableCold.slice(0, 3).length > 0 ? suitableCold.slice(0, 3) : COLD_CATALOG.slice(-3);
+  const alternatives = elegirEquipos(COLD_CATALOG, totalLoad, parseFloat(form.cold_room_temp), form.refrigerant_type, MIN_RECOMENDADOS);
+  const equip = alternatives[0];
   const actualDist = parseFloat(form.pipe_distance) || 8;
   const maxDist = equip.max_pipe_m;
   const extraGrams = actualDist > maxDist ? Math.round((actualDist - maxDist) * (EXTRA_REF_G_PER_M[form.refrigerant_type] || 18)) : 0;
@@ -65,9 +67,12 @@ export function buildResult(form, breakdown) {
   const cuadroPrecio = loadKW <= 5 ? 320 : loadKW <= 15 ? 480 : 680;
   const cuadroDesc = loadKW <= 5 ? 'Cuadro control monofásico básico' : loadKW <= 15 ? 'Cuadro control trifásico con termostato digital' : 'Cuadro control trifásico industrial con alarmas';
 
+  const evaporador = elegirEvaporador({ equipo: equip, cargaW: totalLoad, tCamara: coldTemp, largo: parseFloat(form.length) || 0, alto: parseFloat(form.height) || 0 });
   const materials = [
     { material: `Panel frigorífico ${form.panel_thickness}`, quantity: panelArea.toFixed(1), unit: 'm²', precio_ud: 45 },
-    { material: `Evaporador cámara`, quantity: 1, unit: 'unidad', precio_ud: null },
+    evaporador.integrado
+      ? { material: `Evaporador: incluido en el monobloc`, quantity: '—', unit: '', precio_ud: null, nota: 'todo junto' }
+      : { material: `${evaporador.tipo} ≥ ${evaporador.capacidadKw} kW (TD ${evaporador.td} K, aleta ${evaporador.pasoAleta})`, quantity: 1, unit: 'unidad', precio_ud: null },
     { material: `Unidad condensadora ${equip.brand} ${equip.model} ${equip.power_kw}kW`, quantity: 1, unit: 'unidad', precio_ud: null },
     { material: `Tubería líquido ${liquidDiam} Cu`, quantity: actualDist, unit: 'm', precio_ud: 6.5 },
     { material: `Tubería gas ${gasDiam} Cu`, quantity: actualDist, unit: 'm', precio_ud: 9 },
@@ -99,7 +104,7 @@ export function buildResult(form, breakdown) {
   const equipScore = Math.min(100, Math.round((equip.power_kw * 1000 / totalLoad) * 50));
 
   return {
-    loadW: totalLoad, equip, alternatives, extraGrams, evapPressure, condPressure, refCharge,
+    loadW: totalLoad, equip, alternatives, evaporador, extraGrams, evapPressure, condPressure, refCharge,
     panelArea: panelArea.toFixed(1), materials, maxDist, actualDist, pr,
     totalMateriales, vetOrificio,
     efficiencyScores: {

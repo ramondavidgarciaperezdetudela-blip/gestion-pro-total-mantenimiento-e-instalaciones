@@ -15,6 +15,7 @@ import InverterComparison from '../components/solar/InverterComparison';
 import { format } from 'date-fns';
 import PrintButton from '../components/PrintButton';
 import CompanyHeader from '../components/CompanyHeader';
+import { DatosClienteId } from '../components/DatosCliente';
 import SolarWiringDiagram from '../components/SolarWiringDiagram';
 import BatteryWiringDiagram from '../components/BatteryWiringDiagram';
 import AIReportPanel from '../components/solar/AIReportPanel';
@@ -655,6 +656,7 @@ export default function SolarBatteryCalc() {
           {solarResult && (
             <div ref={solarPrintRef} className="space-y-4">
               <CompanyHeader className="mb-2" />
+              <DatosClienteId id={solarForm.contact_id} nombre={solarForm.contact_name} />
               {/* Tabla datos introducidos */}
               <Card className="border-gray-200">
                 <CardHeader className="bg-gray-50 py-2"><CardTitle className="text-gray-700 text-sm">📋 Datos de la instalación</CardTitle></CardHeader>
@@ -781,6 +783,7 @@ export default function SolarBatteryCalc() {
           {batResult && (
             <div ref={batPrintRef} className="space-y-4">
               <CompanyHeader className="mb-2" />
+              <DatosClienteId id={batForm.contact_id} nombre={batForm.contact_name} />
               {/* Tabla datos introducidos */}
               <Card className="border-gray-200">
                 <CardHeader className="bg-gray-50 py-2"><CardTitle className="text-gray-700 text-sm">📋 Datos de la instalación</CardTitle></CardHeader>
@@ -924,6 +927,7 @@ export default function SolarBatteryCalc() {
           {combResult && (
             <div ref={combPrintRef} className="space-y-5">
               <CompanyHeader className="mb-2" />
+              <DatosClienteId id={combForm.contact_id} nombre={combForm.contact_name} />
               {/* Tabla datos introducidos */}
               <Card className="border-gray-200">
                 <CardHeader className="bg-gray-50 py-2"><CardTitle className="text-gray-700 text-sm">📋 Datos de la instalación</CardTitle></CardHeader>

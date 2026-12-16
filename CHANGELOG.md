@@ -15,6 +15,18 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.185.0] - 2026-12-16
+
+### Corregido
+- **El PDF de los cálculos (cámaras frigoríficas y el resto) ahora crea un fichero PDF de verdad.** Antes solo abría un resumen para imprimir, sin planos ni esquemas y sin forma de volver. Ahora, al pulsar «PDF» (barra superior, «Imprimir / PDF» de cada cálculo o «PDF completo»), se abre el informe a pantalla completa con **Volver**, **Descargar PDF** e **Imprimir**, y se descarga el fichero (en Android se guarda en Documentos/Informes y se abre «Compartir»; en el programa de escritorio se pregunta dónde guardarlo).
+- **El PDF completo de la cámara frigorífica lleva todo**: datos del cliente, parámetros y cargas, plano de la cámara y su situación, ciclo frigorífico, esquema del cuadro de control, equipos recomendados con su evaporador, material y componentes eléctricos, en hojas A4.
+- **Datos completos del cliente** (nombre, NIF/CIF, dirección, teléfono, móvil, correo) en pantalla y en el PDF de los cálculos de cámara, térmico, solar, baterías y solar con batería. Antes solo salía el nombre.
+
+### Añadido
+- **Mínimo 5 equipos recomendados** (antes 1 a 3): los que mejor encajan con la carga y la temperatura; los que no cubren del todo llevan un aviso claro (rango de temperatura, potencia insuficiente o «montar 2 en paralelo»).
+- **Evaporador que corresponde a cada equipo**: capacidad, paso de aleta, ventiladores, caudal, desescarche y conexiones. En un monobloc se indica que el evaporador va incluido (todo junto).
+- En «Cálculo de cámaras (por partidas)»: lista ampliada (siempre 5 equipos cercanos a la carga) y selector de cliente.
+
 ## [1.184.0]
 
 ### Añadido

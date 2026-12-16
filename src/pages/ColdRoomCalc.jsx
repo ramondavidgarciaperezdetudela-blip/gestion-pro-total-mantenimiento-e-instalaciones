@@ -22,6 +22,11 @@ import EquipmentSelector from '../components/EquipmentSelector';
 
 import { CODIGOS_USABLES } from '../components/refrigerantData';
 import { calcBreakdown, buildResult } from '@/lib/calculoCamara';
+import { elegirEvaporador } from '@/lib/evaporadorCamara';
+import { htmlInformeCamara } from '@/lib/informeCamara';
+import { verInforme } from '@/components/VisorInforme';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { DatosClienteId } from '../components/DatosCliente';
 const REFRIGERANTS = CODIGOS_USABLES;
 
 // ---------------------------------------------------------------------------
@@ -412,125 +417,13 @@ export default function ColdRoomCalc() {
 
   const generatePDF = async () => {
     if (!result) return;
-    const csArr = await base44.entities.CompanySettings.list();
+    const csArr = await base44.entities.CompanySettings.list().catch(() => []);
     const cs = csArr?.[0] || {};
     const bd = breakdown || calcBreakdown(form);
-
-    const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
-      <title>Cálculo Cámara Frigorífica</title>
-      <style>
-        body{font-family:Arial,sans-serif;padding:20px;max-width:800px;margin:0 auto;font-size:11px;color:#111}
-        .header{display:flex;align-items:center;gap:16px;border-bottom:3px solid #1e3a5f;padding-bottom:10px;margin-bottom:14px}
-        .section{margin-top:12px;padding:10px;background:#f8fafc;border-left:4px solid #2563eb;border-radius:4px}
-        .section-title{font-weight:700;font-size:12px;color:#2563eb;margin-bottom:6px}
-        .grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
-        .kpi{background:#fff;border:1px solid #e5e7eb;border-radius:6px;padding:10px;text-align:center}
-        .kpi-val{font-size:22px;font-weight:700}
-        .kpis{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-top:10px}
-        table{width:100%;border-collapse:collapse;font-size:10px}
-        td,th{border:1px solid #e5e7eb;padding:4px 6px}
-        th{background:#f3f4f6;font-weight:600}
-        .footer{margin-top:20px;padding-top:8px;border-top:1px solid #e5e7eb;font-size:8px;color:#9ca3af;text-align:center}
-        @media print{@page{margin:15mm}}
-      </style></head><body>
-      <div class="header">
-        ${cs.logo_url ? `<img src="${cs.logo_url}" style="height:50px;object-fit:contain" alt="logo"/>` : ''}
-        <div>
-          <div style="font-size:18px;font-weight:700;color:#1e3a5f">${cs.company_name||'Empresa'}</div>
-          <div style="font-size:10px;color:#6b7280">${cs.address||''} ${cs.city||''} · ${cs.phone||''}</div>
-        </div>
-        <div style="margin-left:auto;text-align:right">
-          <div style="font-size:15px;font-weight:700;color:#2563eb">Informe Cálculo Cámara Frigorífica</div>
-          <div style="font-size:10px;color:#6b7280">${new Date().toLocaleDateString('es-ES')}</div>
-        </div>
-      </div>
-      ${form.contact_name ? `<div class="section"><div class="section-title">Cliente</div><b>${form.contact_name}</b></div>` : ''}
-      <div class="section">
-        <div class="section-title">Parámetros</div>
-        <div class="grid2">
-          <div>Dimensiones: <b>${form.length}×${form.width}×${form.height} m</b></div>
-          <div>Tipo cámara: ${form.cold_room_type}</div>
-          <div>T. cámara: ${form.cold_room_temp}°C</div>
-          <div>T. exterior: ${form.exterior_temp}°C</div>
-          <div>Panel: ${form.panel_thickness}</div>
-          <div>Producto: ${form.product_kg} kg</div>
-          <div>Gas: ${form.refrigerant_type}</div>
-          <div>Tubería: ${form.pipe_distance} m</div>
-        </div>
-      </div>
-      <div class="section" style="border-left-color:#f97316">
-        <div class="section-title" style="color:#f97316">Desglose de cargas</div>
-        <div class="grid2">
-          <div>Transmisión: <b>${Math.round(bd.transmissionLoad)} W</b></div>
-          <div>Producto: <b>${Math.round(bd.productLoad)} W</b></div>
-          <div>Ventilación: <b>${Math.round(bd.ventLoad)} W</b></div>
-          <div>Factor seguridad (×1.25): incluido</div>
-        </div>
-      </div>
-      <div class="kpis">
-        <div class="kpi"><div class="kpi-val" style="color:#2563eb">${result.loadW} W</div><div style="font-size:9px;color:#6b7280">Carga total</div></div>
-        <div class="kpi"><div class="kpi-val" style="color:#06b6d4">${Math.round(result.loadW * 0.86)}</div><div style="font-size:9px;color:#6b7280">Frig/hora</div></div>
-        <div class="kpi"><div class="kpi-val" style="color:#4f46e5">${result.panelArea} m²</div><div style="font-size:9px;color:#6b7280">Panel frigorífico</div></div>
-        <div class="kpi"><div class="kpi-val" style="color:#16a34a">${result.equip.power_kw} kW</div><div style="font-size:9px;color:#6b7280">Equipo sugerido</div></div>
-      </div>
-      <div class="section" style="margin-top:14px">
-        <div class="section-title">Equipos recomendados</div>
-        ${result.alternatives.map((eq, idx) => `
-          <div style="background:${idx===0?'#eff6ff':'#f9fafb'};border:1px solid ${idx===0?'#93c5fd':'#e5e7eb'};border-radius:6px;padding:8px;margin-bottom:6px">
-            <div style="display:flex;justify-content:space-between;margin-bottom:4px">
-              <span style="font-size:10px;font-weight:700;color:${idx===0?'#2563eb':'#6b7280'}">${idx===0?'⭐ Opción principal':'Opción '+(idx+1)}</span>
-              <span style="font-weight:700;color:#2563eb">${eq.power_kw} kW</span>
-            </div>
-            <div class="grid2">
-              <div>Marca: <b>${eq.brand}</b></div>
-              <div>Modelo: <b>${eq.model}</b></div>
-              <div>Gas: ${eq.gas}</div><div>Rango: ${eq.temp_range}</div>
-              <div>Tipo: ${eq.type}</div><div>Dist. máx.: ${eq.max_pipe_m} m</div>
-            </div>
-          </div>`).join('')}
-        ${result.extraGrams > 0 ? `<p style="margin-top:6px;background:#fef9c3;padding:4px 6px;border-radius:4px">⚠️ Añadir <b>${result.extraGrams}g</b> extra de ${form.refrigerant_type}</p>` : ''}
-      </div>
-      <div class="section" style="border-left-color:#2563eb">
-        <div class="section-title" style="color:#2563eb">Presiones ${form.refrigerant_type}</div>
-        <div class="grid2">
-          <div>P. evaporación: <b>${result.evapPressure} bar</b></div>
-          <div>P. condensación: <b>${result.condPressure} bar</b></div>
-          <div>T. evap. aprox: <b>${form.cold_room_temp - 8}°C</b></div>
-          <div>Carga refrigerante: <b>${result.refCharge} kg</b></div>
-        </div>
-      </div>
-      <div style="margin-top:12px">
-        <p style="font-weight:600;font-size:11px;margin-bottom:4px">Material necesario</p>
-        <table><thead><tr><th>Material</th><th>Cantidad</th><th>Unidad</th></tr></thead><tbody>
-          ${result.materials.map(m => `<tr><td>${m.material}</td><td style="text-align:right">${m.quantity}</td><td>${m.unit}</td></tr>`).join('')}
-        </tbody></table>
-      </div>
-      ${(() => {
-        const d = electricalControlData(result, form);
-        return `
-      <div class="section" style="border-left-color:#64748b">
-        <div class="section-title" style="color:#475569">Componentes eléctricos y de control mínimos</div>
-        <div style="font-size:10px;color:#6b7280;margin-bottom:6px">Instalación ${d.esNegativa ? 'negativa' : 'positiva'} · alimentación <b>${d.phase.label}</b>. ${d.phase.nota}</div>
-        <p style="font-weight:700;font-size:10px;margin:6px 0 2px;color:#c2410c">1 · Reloj de descarche / temporizador — ${d.defrost.modo}</p>
-        <div style="font-size:10px;color:#374151">${d.defrost.detalle} La sonda de evaporador actúa como fin de desescarche.</div>
-        <p style="font-weight:700;font-size:10px;margin:8px 0 2px;color:#0e7490">2 · Sondas de temperatura mínimas</p>
-        <table><thead><tr><th>Sonda</th><th>Dónde se coloca</th><th>Dónde conecta / función</th></tr></thead><tbody>
-          ${d.sensors.map(s => `<tr><td><b>${s.nombre}</b></td><td>${s.donde}</td><td>${s.conecta}</td></tr>`).join('')}
-        </tbody></table>
-        <p style="font-weight:700;font-size:10px;margin:8px 0 2px;color:#1d4ed8">3 · Control eléctrico del cuadro — dónde conecta cada componente</p>
-        <table><thead><tr><th>Componente</th><th>Dónde conecta</th></tr></thead><tbody>
-          ${d.panel.map(p => `<tr><td><b>${p.comp}</b></td><td>${p.conecta}</td></tr>`).join('')}
-        </tbody></table>
-        <div style="font-size:9px;color:#6b7280;margin-top:4px">Protección de cabecera: <b>${d.phase.magneto}</b> y <b>${d.phase.dif}</b>.</div>
-      </div>`;
-      })()}
-      <div class="footer">Informe generado el ${new Date().toLocaleDateString('es-ES')} — ${cs.company_name||''} · Valores orientativos</div>
-    </body></html>`;
-
-    const w = window.open('', '_blank');
-    w.document.write(html);
-    w.document.close();
-    setTimeout(() => w.print(), 600);
+    const ficha = contacts.find(c => c.id === form.contact_id) || (form.contact_name ? { contact_name: form.contact_name } : null);
+    const html = htmlInformeCamara({ form, result, bd, cs, cliente: ficha, esquemaCuadro: renderToStaticMarkup(ControlPanelDiagram()), datosElectricos: electricalControlData(result, form) });
+    // Se abre a pantalla completa con «Volver» y, a la vez, se baja el fichero PDF.
+    verInforme({ html, nombre: `Calculo_camara_${(form.contact_name || 'cliente').trim()}`, descargar: true });
   };
 
   // Shared form inputs for cold room
@@ -551,6 +444,8 @@ export default function ColdRoomCalc() {
           <SelectContent>{REFRIGERANTS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
         </Select>
       </div>
+
+      <div data-no-imprimir><DatosClienteId id={form.contact_id} nombre={form.contact_name} /></div>
 
       {existingCalcId && (
         <div className="text-xs text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1">
@@ -629,6 +524,7 @@ export default function ColdRoomCalc() {
   const ResultSection = ({ withHumidity = false }) => result && breakdown ? (
     <div ref={withHumidity ? printRefCombinado : printRefCamara} className="space-y-4 mt-4">
       <CompanyHeader className="mb-4" />
+      <DatosClienteId id={form.contact_id} nombre={form.contact_name} />
 
       {withHumidity && (
         <ColdRoomHumidityCalc
@@ -714,7 +610,13 @@ export default function ColdRoomCalc() {
           <EquipmentSelector
             mode="camara"
             loadKW={result.loadW / 1000}
-            onSelect={(eq) => setResult(prev => ({ ...prev, equip: eq, alternatives: [eq, ...prev.alternatives.filter(a => a.model !== eq.model)].slice(0, 3) }))}
+            camara={{ tCamara: parseFloat(form.cold_room_temp), largo: parseFloat(form.length) || 0, alto: parseFloat(form.height) || 0 }}
+            onSelect={(eq) => setResult(prev => ({
+              ...prev,
+              equip: eq,
+              alternatives: [eq, ...prev.alternatives.filter(a => a.model !== eq.model)].slice(0, 5),
+              evaporador: elegirEvaporador({ equipo: eq, cargaW: prev.loadW, tCamara: parseFloat(form.cold_room_temp), largo: parseFloat(form.length) || 0, alto: parseFloat(form.height) || 0 }),
+            }))}
           />
           {result.extraGrams > 0 && (
             <div className="mt-3 p-2 bg-yellow-100 rounded text-yellow-800 text-sm">
