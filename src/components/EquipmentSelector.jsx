@@ -26,6 +26,8 @@ import { CheckCircle, AlertTriangle, XCircle, RefreshCw, Info, ChevronDown, Chev
 // cambien haya que esperar a una versión nueva del programa para poder emitir
 // un documento correcto. Quien firma el documento manda sobre el número.
 import { umbralesRite } from '@/lib/umbralesRite';
+import { elegirEvaporador } from '@/lib/evaporadorCamara';
+import { MIN_RECOMENDADOS, rangoTemperatura } from '@/lib/rangoEquipos';
 
 const GWP = {
   'R-32':   675,   // ✅ apto según F-Gas
@@ -258,7 +260,7 @@ function NormativePanel({ onClose }) {
 }
 
 // ─── Componente principal ──────────────────────────────────────────────────────
-export default function EquipmentSelector({ mode = 'clima', loadKW, onSelect }) {
+export default function EquipmentSelector({ mode = 'clima', loadKW, onSelect, camara = null }) {
   const catalog = mode === 'clima' ? CLIMATE_CATALOG : COLD_ROOM_CATALOG;
   const allBrands = mode === 'clima' ? ALL_BRANDS_CLIMA : ALL_BRANDS_COLD;
 
@@ -271,21 +273,42 @@ export default function EquipmentSelector({ mode = 'clima', loadKW, onSelect }) 
   const minKW = loadKW ? loadKW * 0.85 : 0;
   const maxKW = loadKW ? loadKW * 2.5 : 999;
 
-  const compatible = catalog.filter(e => {
-    const brandOk = brandFilter === 'Todos' || e.brand === brandFilter;
-    const powerOk = e.power_kw >= minKW && e.power_kw <= maxKW;
-    return brandOk && powerOk;
-  }).sort((a, b) => {
-    // Primero los que cumplen normativa, luego por potencia
+  const tCam = camara && Number.isFinite(camara.tCamara) ? camara.tCamara : null;
+  const rangoOk = (e) => {
+    if (mode === 'clima' || tCam === null) return true;
+    const r = rangoTemperatura(e.temp_range);
+    return !r || (tCam >= r.min && tCam <= r.max);
+  };
+  const ordenar = (a, b) => {
+    // Primero los que cubren la temperatura y cumplen normativa, luego por potencia
+    if (rangoOk(a) !== rangoOk(b)) return rangoOk(a) ? -1 : 1;
     const ca = evaluateCompliance(a);
     const cb = evaluateCompliance(b);
     if (ca.status !== cb.status) {
       return ca.status === 'ok' ? -1 : cb.status === 'ok' ? 1 : 0;
     }
     return a.power_kw - b.power_kw;
-  });
+  };
 
-  const visible = showAll ? compatible : compatible.slice(0, 4);
+  const deLaMarca = catalog.filter(e => brandFilter === 'Todos' || e.brand === brandFilter);
+  const compatible = deLaMarca.filter(e => e.power_kw >= minKW && e.power_kw <= maxKW).sort(ordenar);
+  // Siempre se enseñan como mínimo 5: si no hay tantos en el margen de
+  // potencia, se completan con los más cercanos (marcados con su aviso).
+  const faltan = Math.max(0, MIN_RECOMENDADOS - compatible.length);
+  const relleno = loadKW && faltan > 0
+    ? deLaMarca.filter(e => !compatible.includes(e))
+        .sort((a, b) => Math.abs(a.power_kw - loadKW) - Math.abs(b.power_kw - loadKW))
+        .slice(0, faltan)
+        .map(e => ({
+          ...e,
+          aviso: e.power_kw < loadKW
+            ? (e.power_kw * 2 >= loadKW * 0.9 ? 'Pequeño: montar 2 unidades en paralelo' : 'Potencia inferior a la carga')
+            : 'Muy sobredimensionado',
+        }))
+    : [];
+  const lista = [...compatible, ...relleno];
+
+  const visible = showAll ? lista : lista.slice(0, Math.max(MIN_RECOMENDADOS, 5));
 
   const handleSelect = (eq) => {
     setSelected(eq.model);
@@ -319,11 +342,11 @@ export default function EquipmentSelector({ mode = 'clima', loadKW, onSelect }) 
 
       {/* Conteo */}
       {loadKW && (
-        <p className="text-xs text-gray-500">{compatible.length} equipo{compatible.length !== 1 ? 's' : ''} compatible{compatible.length !== 1 ? 's' : ''} encontrado{compatible.length !== 1 ? 's' : ''}</p>
+        <p className="text-xs text-gray-500">{lista.length} equipo{lista.length !== 1 ? 's' : ''} recomendado{lista.length !== 1 ? 's' : ''}{relleno.length > 0 ? ` (${relleno.length} de ellos con aviso)` : ''}</p>
       )}
 
       {/* Lista de equipos */}
-      {compatible.length === 0 ? (
+      {lista.length === 0 ? (
         <div className="text-center py-6 text-gray-400 text-sm">
           No hay equipos de <strong>{brandFilter}</strong> para esta potencia.<br/>
           Prueba con "Todos" los fabricantes.
@@ -371,6 +394,17 @@ export default function EquipmentSelector({ mode = 'clima', loadKW, onSelect }) 
                         <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 border border-blue-200">{eq.temp_range}</span>
                       )}
                     </div>
+                    {eq.aviso && (
+                      <div className="mt-1.5"><span className="text-[10px] text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded border border-orange-200">{eq.aviso}</span></div>
+                    )}
+                    {mode !== 'clima' && camara && (() => {
+                      const ev = elegirEvaporador({ equipo: eq, cargaW: (loadKW || 0) * 1000, tCamara: camara.tCamara, largo: camara.largo, alto: camara.alto });
+                      return (
+                        <p className="mt-1.5 text-[11px] text-sky-800 bg-sky-50 border border-sky-200 rounded px-2 py-1" data-prueba="evaporador-equipo">
+                          <strong>Evaporador:</strong> {ev.resumen}
+                        </p>
+                      );
+                    })()}
                     {comp.issues.length > 0 && (
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {comp.issues.map((issue, i) => (
@@ -390,13 +424,13 @@ export default function EquipmentSelector({ mode = 'clima', loadKW, onSelect }) 
             );
           })}
 
-          {compatible.length > 4 && (
+          {lista.length > Math.max(MIN_RECOMENDADOS, 5) && (
             <button
               onClick={() => setShowAll(!showAll)}
               className="w-full text-xs text-blue-600 hover:text-blue-800 py-2 flex items-center justify-center gap-1 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors"
             >
               {showAll ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-              {showAll ? 'Ver menos' : `Ver ${compatible.length - 4} más`}
+              {showAll ? 'Ver menos' : `Ver ${lista.length - Math.max(MIN_RECOMENDADOS, 5)} más`}
             </button>
           )}
         </div>

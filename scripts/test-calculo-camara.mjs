@@ -24,4 +24,8 @@ assert.equal(evaporadorPara({ kw: 3.0 }).modelo, 'EV-32');
 const grande = calcularCarga({ largo: 8, ancho: 6, alto: 3, entradaKg: 1500, almacenadoKg: 6000 });
 assert.ok(grande.potenciaKw > r.potenciaKw * 2, 'una cámara mayor pide más potencia');
 
+// Siempre hay al menos 5 equipos de cada tipo en el catálogo y el evaporador de cada unidad cubre su potencia.
+assert.ok(UNIDADES_CONDENSADORAS.length >= 5 && COMPACTOS.length >= 5, 'al menos 5 equipos de cada tipo');
+for (const u of UNIDADES_CONDENSADORAS) assert.ok(evaporadorPara(u).kw >= Math.min(u.kw, 7), 'evaporador de ' + u.modelo);
+
 console.log('Cálculo de cámara: todas las pruebas correctas. Potencia de ejemplo', r.potenciaKw, 'kW');

@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Thermometer, Save, Calculator, FileDown, RefreshCw, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import PrintButton from '../components/PrintButton';
+import { DatosClienteId } from '../components/DatosCliente';
 import CompanyHeader from '../components/CompanyHeader';
 import { ThermalLoadBreakdown, PressureChart, EfficiencyRadar } from '../components/ThermalCharts';
 import EquipmentSelector, { CLIMATE_CATALOG } from '../components/EquipmentSelector';
@@ -425,6 +426,7 @@ export default function ThermalCalc() {
 
       {result && breakdown && (
         <div ref={printRef} className="space-y-4">
+          <DatosClienteId id={form.contact_id} nombre={form.contact_name} />
           <CompanyHeader className="mb-4 hidden-screen" />
 
           {/* KPIs */}
