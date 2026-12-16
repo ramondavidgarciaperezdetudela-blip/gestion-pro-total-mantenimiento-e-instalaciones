@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { FileDown, Printer } from 'lucide-react';
-import { imprimirPantalla, pantallaAPdf } from '@/lib/printHelper';
+import { imprimirPantalla, htmlDeLaPantalla } from '@/lib/printHelper';
+import { verInforme } from '@/components/VisorInforme';
 
 /**
  * Botones «PDF» e «Imprimir» para cualquier pantalla de documentos.
@@ -21,9 +22,8 @@ export default function BotonesImprimirPantalla({ nodoRef, titulo, pagina, enLin
     try {
       const opciones = { titulo: titulo || 'Gestión Pro Total' };
       if (tipo === 'pdf') {
-        const r = await pantallaAPdf(nodo, opciones);
-        if (r?.ok && r.ruta) setAviso(`PDF guardado en ${r.ruta}`);
-        else if (r?.error) setAviso(`No se pudo guardar el PDF: ${r.error}`);
+        // Se enseña el documento completo a pantalla completa con «Volver» y, a la vez, se crea y baja el PDF.
+        verInforme({ html: htmlDeLaPantalla(nodo, opciones), nombre: opciones.titulo, descargar: true });
       } else {
         await imprimirPantalla(nodo, opciones);
       }

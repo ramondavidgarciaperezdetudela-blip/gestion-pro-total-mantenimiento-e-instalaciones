@@ -68,7 +68,8 @@ export const EVAPORADORES = [
   { modelo: 'EV-25', kw: 2.5, ventiladores: '2 ventiladores de 60 W' },
   { modelo: 'EV-32', kw: 3.2, ventiladores: '2 ventiladores de 90 W' },
   { modelo: 'EV-40', kw: 4.0, ventiladores: '3 ventiladores de 90 W' },
-  { modelo: 'EV-55', kw: 5.5, ventiladores: '3 ventiladores de 120 W' }
+  { modelo: 'EV-55', kw: 5.5, ventiladores: '3 ventiladores de 120 W' },
+  { modelo: 'EV-70', kw: 7.0, ventiladores: '4 ventiladores de 120 W' }
 ];
 
 export const UNIDADES_CONDENSADORAS = [
@@ -77,13 +78,17 @@ export const UNIDADES_CONDENSADORAS = [
   { modelo: 'UC-24', kw: 2.40, detalle: 'Hermético alternativo, 230 V, 1,3 kW eléctricos, 46 dB(A)', vet: 'N.º 02', liquido: '3/8"', aspiracion: '5/8"', proteccion: 'C16' },
   { modelo: 'UC-30', kw: 3.00, detalle: 'Rotativo, 230 V, 1,5 kW eléctricos, 48 dB(A)', vet: 'N.º 03', liquido: '3/8"', aspiracion: '3/4"', proteccion: 'C20' },
   { modelo: 'UC-38', kw: 3.80, detalle: 'Scroll, 400 V trifásico, 1,8 kW eléctricos, 50 dB(A)', vet: 'N.º 04', liquido: '3/8"', aspiracion: '7/8"', proteccion: 'C10 III' },
-  { modelo: 'UC-50', kw: 5.00, detalle: 'Scroll, 400 V trifásico, 2,4 kW eléctricos, 52 dB(A)', vet: 'N.º 05', liquido: '1/2"', aspiracion: '7/8"', proteccion: 'C16 III' }
+  { modelo: 'UC-50', kw: 5.00, detalle: 'Scroll, 400 V trifásico, 2,4 kW eléctricos, 52 dB(A)', vet: 'N.º 05', liquido: '1/2"', aspiracion: '7/8"', proteccion: 'C16 III' },
+  { modelo: 'UC-65', kw: 6.50, detalle: 'Scroll, 400 V trifásico, 3,1 kW eléctricos, 54 dB(A)', vet: 'N.º 06', liquido: '1/2"', aspiracion: '1-1/8"', proteccion: 'C20 III' }
 ];
 
 export const COMPACTOS = [
+  { modelo: 'CMP-15', kw: 1.50, detalle: 'Monobloc de pared, 230 V, 0,9 kW eléctricos', hueco: '560 x 380 mm', proteccion: 'C10' },
   { modelo: 'CMP-21', kw: 2.10, detalle: 'Monobloc de pared, 230 V, 1,2 kW eléctricos', hueco: '640 x 420 mm', proteccion: 'C16' },
   { modelo: 'CMP-26', kw: 2.60, detalle: 'Monobloc de pared, 230 V, 1,4 kW eléctricos', hueco: '640 x 420 mm', proteccion: 'C16' },
-  { modelo: 'CMP-32', kw: 3.20, detalle: 'Monobloc de techo, 230 V, 1,7 kW eléctricos', hueco: '760 x 760 mm', proteccion: 'C20' }
+  { modelo: 'CMP-32', kw: 3.20, detalle: 'Monobloc de techo, 230 V, 1,7 kW eléctricos', hueco: '760 x 760 mm', proteccion: 'C20' },
+  { modelo: 'CMP-40', kw: 4.00, detalle: 'Monobloc de techo, 400 V trifásico, 2,0 kW eléctricos', hueco: '760 x 760 mm', proteccion: 'C10 III' },
+  { modelo: 'CMP-52', kw: 5.20, detalle: 'Monobloc de techo, 400 V trifásico, 2,6 kW eléctricos', hueco: '900 x 760 mm', proteccion: 'C16 III' }
 ];
 
 // Reserva en % frente a la potencia necesaria y su valoración.

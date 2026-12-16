@@ -40,7 +40,12 @@ function Grupo({ titulo, children }) {
 // Selector de equipo: lista las opciones, valora la reserva y propone la combinación.
 export function SelectorEquipo({ kwNecesario, onElegir }) {
   const [tipo, setTipo] = useState('partido');
-  const lista = tipo === 'partido' ? UNIDADES_CONDENSADORAS : COMPACTOS;
+  const catalogo = tipo === 'partido' ? UNIDADES_CONDENSADORAS : COMPACTOS;
+  // Se enseñan como mínimo 5, los más cercanos a la potencia necesaria, de menor a mayor.
+  const lista = useMemo(() => {
+    const cerca = [...catalogo].sort((a, b) => Math.abs(a.kw - kwNecesario * 1.1) - Math.abs(b.kw - kwNecesario * 1.1)).slice(0, Math.max(5, 0));
+    return cerca.sort((a, b) => a.kw - b.kw);
+  }, [catalogo, kwNecesario]);
   const [elegidos, setElegidos] = useState({
     partido: recomendada(UNIDADES_CONDENSADORAS, kwNecesario).modelo,
     compacto: recomendada(COMPACTOS, kwNecesario).modelo

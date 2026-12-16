@@ -10,6 +10,7 @@ import { Sun, Save, UserCheck, Edit3, CheckCircle, TrendingUp } from 'lucide-rea
 import SupplierPriceLookup from '../components/solar/SupplierPriceLookup';
 import { format } from 'date-fns';
 import PrintButton from '../components/PrintButton';
+import { DatosClienteId } from '../components/DatosCliente';
 import CompanyHeader from '../components/CompanyHeader';
 import SolarWiringDiagram from '../components/SolarWiringDiagram';
 import SolarSiteReport from '../components/solar/SolarSiteReport';
@@ -188,6 +189,7 @@ export default function SolarCalc() {
 
           {/* Resultados en tiempo real */}
           <div ref={printRef} className="space-y-4">
+            <DatosClienteId id={form.contact_id} nombre={form.contact_name} />
             <CompanyHeader className="mb-2" />
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <KpiBox value={result.numPanels} label="Paneles" color="bg-amber-50 text-amber-700" />

@@ -24,6 +24,7 @@ import BotonesImprimirPantalla from './components/BotonesImprimirPantalla';
 import {
   ProveedorTema, MenuLateral, MenuMovil, BarraInferior, BarraSuperior, FondoTecnico, Icono, AREAS, registrarModulos,
 } from '@/componentes/tema';
+import VisorInformeGlobal from '@/components/VisorInforme';
 import { ubicarPagina, FONDO_POR_PAGINA } from '@/componentes/tema/menu';
 import { empresaParaTema, EVENTO_TEMA, guardarLocal, ajustesDeEmpresa } from '@/lib/temaEmpresa';
 
@@ -241,6 +242,9 @@ export default function Layout({ children, currentPageName }) {
             <FotosEnSegundoPlano />
             <VentanaTareasAvisos />
           </main>
+
+          {/* Visor de informes: pantalla completa con «Volver». Fuera de <main> (su contain recortaría el visor). */}
+          <VisorInformeGlobal />
 
           {/* Pie de página global con el correo de soporte y enlaces legales */}
           <footer className="gpt-contenido gpt-contenido--pie pb-28 lg:pb-6 pt-2 text-center text-xs">
