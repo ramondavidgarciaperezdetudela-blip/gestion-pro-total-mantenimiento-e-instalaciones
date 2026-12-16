@@ -6,7 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import NavigationTracker from '@/lib/NavigationTracker'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter, HashRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
 
 // En la app de escritorio (Electron) la página se sirve con protocolo file://,
 // por lo que BrowserRouter interpretaría la ruta del fichero (…/dist/index.html)
@@ -145,6 +145,11 @@ function esRutaPublica() {
   }
 }
 
+function RutaNumerica() {
+  const { a, b } = useParams();
+  return /^\d+$/.test(a || '') && /^\d+$/.test(b || '') ? <Navigate to="/" replace /> : <PageNotFound />;
+}
+
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const publica = esRutaPublica();
@@ -210,6 +215,8 @@ const AuthenticatedApp = () => {
           <Route path="/FilterCalc" element={<LayoutWrapper currentPageName="FilterCalc"><FilterCalc /></LayoutWrapper>} />
           <Route path="/InformesTecnicos" element={<LayoutWrapper currentPageName="InformesTecnicos"><InformesTecnicos /></LayoutWrapper>} />
           <Route path="/PlanoFrigorifico" element={<LayoutWrapper currentPageName="PlanoFrigorifico"><PlanoErrorBoundaryWrap><PlanoFrigorifico /></PlanoErrorBoundaryWrap></LayoutWrapper>} />
+          {/* Rutas sueltas del tipo «2/6475» (un número partido por una barra) no son pantallas: vuelven al inicio. */}
+          <Route path="/:a/:b" element={<RutaNumerica />} />
           <Route path="*" element={<PageNotFound />} />
         </Routes>
       </AnimatedRoutes>

@@ -79,6 +79,15 @@ export default function VisorInformeGlobal() {
   const alCargar = useCallback(() => {
     const doc = marcoRef.current?.contentDocument;
     if (!doc?.body || !inf) return;
+    // Ningún enlace del documento puede sacar al visor de la pantalla (antes un
+    // enlace relativo cargaba la propia aplicación dentro del visor y salía un 404).
+    if (!doc.__gptSinEnlaces) {
+      doc.__gptSinEnlaces = true;
+      doc.addEventListener('click', (e) => {
+        const a = e.target?.closest?.('a[href]');
+        if (a && !/^(#|tel:|mailto:)/i.test(a.getAttribute('href') || '')) e.preventDefault();
+      }, true);
+    }
     try { tabularizar(doc.body); } catch (e) { console.warn('tablas de datos:', e); }
     const copia = doc.documentElement.cloneNode(true);
     copia.querySelector('#gpt-fmt')?.remove();
