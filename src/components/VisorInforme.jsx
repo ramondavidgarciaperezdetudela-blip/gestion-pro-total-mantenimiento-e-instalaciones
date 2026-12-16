@@ -1,14 +1,17 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
-import { ArrowLeft, FileDown, Printer } from 'lucide-react';
+import { ArrowLeft, FileDown, Printer, X } from 'lucide-react';
 import { descargarInformePdf } from '@/lib/pdfInforme';
 import { printDocument, impresoraElegida } from '@/lib/printHelper';
 import { Capacitor } from '@capacitor/core';
+import { tabularizar } from '@/lib/tablasDatos';
+import { FUENTES, TAMANOS, leerFormato, guardarFormato, cssFormato, ponerEstilo, marcarLargos } from '@/lib/formatoInforme';
 
 const EVENTO = 'gpt-ver-informe';
 
 /**
- * Abre el informe a pantalla completa, con «Volver», «Descargar PDF» e «Imprimir».
+ * Abre el informe a pantalla completa, con «Volver», «Cancelar», «Descargar PDF» e «Imprimir»
+ * y con el tipo y el tamaño de letra a elegir.
  * @param {{html:string, nombre?:string, horizontal?:boolean, descargar?:boolean}} p
  *   descargar: true → además baja el PDF al abrirlo.
  */
@@ -30,20 +33,12 @@ export async function bajarPdfConAviso(html, nombre, opciones) {
 export default function VisorInformeGlobal() {
   const [inf, setInf] = useState(null);
   const [ocupado, setOcupado] = useState(false);
-  const marcoRef = React.useRef(null);
-
-  // Se imprime lo que se ve en pantalla (así sale siempre el diálogo con impresoras y «Guardar como PDF»),
-  // salvo en el móvil (sistema de Android) o con impresora fija elegida.
-  const imprimir = () => {
-    let nativo = false;
-    try { nativo = Capacitor?.isNativePlatform?.() === true; } catch { nativo = false; }
-    const fija = !!window.gptImpresion?.disponible && !!impresoraElegida();
-    const v = marcoRef.current?.contentWindow;
-    if (!nativo && !fija && v) {
-      try { v.focus(); v.print(); return; } catch (e) { console.warn('print del visor:', e); }
-    }
-    printDocument(inf.html, inf.nombre || 'informe');
-  };
+  const [fmt, setFmt] = useState(leerFormato);
+  const marcoRef = useRef(null);
+  const limpioRef = useRef('');       // HTML ya con tablas, sin el formato de pantalla
+  const bajadoRef = useRef(false);
+  const fmtRef = useRef(fmt);
+  fmtRef.current = fmt;
 
   const cerrar = useCallback(() => setInf(null), []);
 
@@ -51,8 +46,9 @@ export default function VisorInformeGlobal() {
     const alAbrir = (e) => {
       const d = e.detail;
       if (!d?.html) return;
+      limpioRef.current = '';
+      bajadoRef.current = false;
       setInf(d);
-      if (d.descargar) bajarPdfConAviso(d.html, d.nombre || 'informe', { horizontal: d.horizontal });
     };
     window.addEventListener(EVENTO, alAbrir);
     return () => window.removeEventListener(EVENTO, alAbrir);
@@ -65,29 +61,94 @@ export default function VisorInformeGlobal() {
     return () => window.removeEventListener('keydown', tecla);
   }, [inf, cerrar]);
 
+  /** HTML listo para imprimir o convertir: con tablas y con el formato elegido. */
+  const htmlExportar = useCallback(() => {
+    const base = limpioRef.current || inf?.html || '';
+    const css = `<style id="gpt-fmt-papel">${cssFormato(fmtRef.current, 'papel')}</style>`;
+    return /<\/head>/i.test(base) ? base.replace(/<\/head>/i, `${css}</head>`) : `${css}${base}`;
+  }, [inf]);
+
+  const aplicarFormato = useCallback(() => {
+    const doc = marcoRef.current?.contentDocument;
+    if (!doc?.body) return;
+    ponerEstilo(doc, 'gpt-fmt', cssFormato(fmtRef.current, 'pantalla'));
+    requestAnimationFrame(() => marcarLargos(doc, fmtRef.current.zoom));
+  }, []);
+
+  // Al cargar el documento: los datos pasan a tabla y se aplica el formato.
+  const alCargar = useCallback(() => {
+    const doc = marcoRef.current?.contentDocument;
+    if (!doc?.body || !inf) return;
+    try { tabularizar(doc.body); } catch (e) { console.warn('tablas de datos:', e); }
+    const copia = doc.documentElement.cloneNode(true);
+    copia.querySelector('#gpt-fmt')?.remove();
+    limpioRef.current = `<!DOCTYPE html>${copia.outerHTML}`;
+    aplicarFormato();
+    if (inf.descargar && !bajadoRef.current) {
+      bajadoRef.current = true;
+      bajarPdfConAviso(htmlExportar(), inf.nombre || 'informe', { horizontal: inf.horizontal, zoom: fmtRef.current.zoom });
+    }
+  }, [inf, aplicarFormato, htmlExportar]);
+
+  useEffect(() => { aplicarFormato(); }, [fmt, aplicarFormato]);
+
+  const cambiar = (parte) => {
+    const n = { ...fmt, ...parte };
+    setFmt(n);
+    guardarFormato(n);
+  };
+
+  // Se imprime lo que se ve en pantalla (así sale siempre el diálogo con impresoras y «Guardar como PDF»),
+  // salvo en el móvil (sistema de Android) o con impresora fija elegida.
+  const imprimir = () => {
+    let nativo = false;
+    try { nativo = Capacitor?.isNativePlatform?.() === true; } catch { nativo = false; }
+    const fija = !!window.gptImpresion?.disponible && !!impresoraElegida();
+    const v = marcoRef.current?.contentWindow;
+    if (!nativo && !fija && v) {
+      try { v.focus(); v.print(); return; } catch (e) { console.warn('print del visor:', e); }
+    }
+    printDocument(htmlExportar(), inf.nombre || 'informe');
+  };
+
   if (!inf) return null;
   const nombre = inf.nombre || 'informe';
+  const boton = 'inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50';
+  const sel = 'rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-800';
   return (
     <div className="fixed inset-0 z-[200] flex flex-col bg-slate-100" role="dialog" aria-modal="true" aria-label="Informe" data-prueba="visor-informe">
       <div className="flex flex-wrap items-center gap-2 border-b bg-white px-3 py-2 shadow-sm">
-        <button type="button" onClick={cerrar} data-prueba="visor-volver"
-          className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+        <button type="button" onClick={cerrar} data-prueba="visor-volver" className={boton}>
           <ArrowLeft className="h-4 w-4" /> Volver
         </button>
-        <span className="mx-1 truncate text-sm font-medium text-slate-600">{nombre}</span>
-        <div className="ml-auto flex gap-2">
+        <span className="mx-1 hidden max-w-[22ch] truncate text-sm font-medium text-slate-600 md:inline">{nombre}</span>
+        <label className="flex items-center gap-1 text-sm text-slate-600">Letra
+          <select value={fmt.fuente} onChange={(e) => cambiar({ fuente: e.target.value })} className={sel} data-prueba="visor-letra">
+            {FUENTES.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
+          </select>
+        </label>
+        <label className="flex items-center gap-1 text-sm text-slate-600">Tamaño
+          <select value={fmt.zoom} onChange={(e) => cambiar({ zoom: Number(e.target.value) })} className={sel} data-prueba="visor-tamano">
+            {TAMANOS.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+          </select>
+        </label>
+        <div className="ml-auto flex flex-wrap gap-2">
           <button type="button" disabled={ocupado} data-prueba="visor-descargar"
-            onClick={async () => { setOcupado(true); await bajarPdfConAviso(inf.html, nombre, { horizontal: inf.horizontal }); setOcupado(false); }}
+            onClick={async () => { setOcupado(true); await bajarPdfConAviso(htmlExportar(), nombre, { horizontal: inf.horizontal, zoom: fmt.zoom }); setOcupado(false); }}
             className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
             <FileDown className="h-4 w-4" /> {ocupado ? 'Creando…' : 'Descargar PDF'}
           </button>
-          <button type="button" onClick={imprimir} data-prueba="visor-imprimir"
-            className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
+          <button type="button" onClick={imprimir} data-prueba="visor-imprimir" className={boton}>
             <Printer className="h-4 w-4" /> Imprimir
+          </button>
+          <button type="button" onClick={cerrar} data-prueba="visor-cancelar"
+            className="inline-flex items-center gap-2 rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">
+            <X className="h-4 w-4" /> Cancelar
           </button>
         </div>
       </div>
-      <iframe ref={marcoRef} title="Informe" srcDoc={inf.html} className="m-0 w-full flex-1 border-0 bg-white" data-prueba="visor-marco" />
+      <iframe ref={marcoRef} key={inf.html.length + nombre} title="Informe" srcDoc={inf.html} onLoad={alCargar}
+        className="m-0 w-full flex-1 border-0 bg-slate-200" data-prueba="visor-marco" />
     </div>
   );
 }

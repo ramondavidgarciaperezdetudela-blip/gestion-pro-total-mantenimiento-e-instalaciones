@@ -17,6 +17,7 @@ import html2canvas from 'html2canvas';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
+import { UNIDADES, cssBase } from '@/lib/formatoInforme';
 
 const MM_PX = 96 / 25.4;
 
@@ -52,15 +53,19 @@ export function clonarConLienzos(nodo) {
  * Pinta el HTML en un marco oculto, lo captura y lo reparte en hojas A4.
  * @returns {Promise<Blob>} el PDF
  */
-export async function htmlAPdfBlob(html, { horizontal = false } = {}) {
+export async function htmlAPdfBlob(html, { horizontal = false, zoom = 100 } = {}) {
+  // El «zoom» se consigue dibujando el documento en una hoja más estrecha: al ajustarlo al ancho
+  // de la hoja A4 todo (letra, tablas, planos) sale ese tanto por ciento más grande.
   const anchoPx = Math.round((horizontal ? 297 : 210) * MM_PX);
+  const anchoDoc = Math.round(anchoPx / (zoom / 100));
   const marco = document.createElement('iframe');
-  marco.style.cssText = `position:fixed;left:-99999px;top:0;width:${anchoPx}px;height:1200px;border:0;`;
+  marco.style.cssText = `position:fixed;left:-99999px;top:0;width:${anchoDoc}px;height:1200px;border:0;`;
   document.body.appendChild(marco);
   try {
     const doc = marco.contentDocument;
     doc.open(); doc.write(html); doc.close();
     await Promise.all(Array.from(doc.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
+    const est = doc.createElement('style'); est.textContent = cssBase() + 'html{zoom:1 !important}body{max-width:none !important;margin:0 !important;box-shadow:none !important}'; doc.head.appendChild(est);
     await new Promise((r) => setTimeout(r, 300));
 
     const pdf = new jsPDF({ orientation: horizontal ? 'l' : 'p', unit: 'mm', format: 'a4' });
@@ -69,17 +74,18 @@ export async function htmlAPdfBlob(html, { horizontal = false } = {}) {
     const margen = 6; // mm que se dejan en blanco arriba y abajo
     const util = ph - margen * 2;
 
-    const captura = (el) => html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: anchoPx, width: anchoPx });
+    const captura = (el) => html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: anchoDoc, width: anchoDoc });
     const aHojas = (canvas, cortes, primera) => {
-      // cortes: posiciones (px del lienzo) donde se puede partir sin romper nada.
+      // cortes: sitios (px del lienzo) donde se puede cambiar de hoja sin partir ningún apartado.
       const pxPorMm = canvas.width / pw;
       const altoPagPx = util * pxPorMm;
+      const orden = Array.from(new Set(cortes.map((c) => Math.round(c)))).sort((a, b) => a - b);
       let y = 0; let primeraHoja = primera;
       while (y < canvas.height - 2) {
         let fin = Math.min(canvas.height, y + altoPagPx);
         if (fin < canvas.height) {
-          const buenos = cortes.filter((c) => c > y + altoPagPx * 0.35 && c <= fin);
-          if (buenos.length) fin = buenos[buenos.length - 1];
+          const buenos = orden.filter((c) => c > y + 8 && c <= fin);
+          if (buenos.length) fin = buenos[buenos.length - 1]; // el apartado que no cabe pasa entero a la hoja siguiente
         }
         const trozo = document.createElement('canvas');
         trozo.width = canvas.width; trozo.height = Math.max(1, Math.round(fin - y));
@@ -91,14 +97,42 @@ export async function htmlAPdfBlob(html, { horizontal = false } = {}) {
       }
     };
 
+    /** Sitios de corte permitidos: arriba y abajo de cada apartado que cabe en una hoja; si uno es más alto, dentro de él. */
+    const sitiosDeCorte = (raiz, base, altoHojaDoc) => {
+      const cortes = [];
+      const esTitulo = (h, sig) => {
+        if (/^H[1-6]$/.test(h.tagName) || h.matches('.section-title')) return !!sig;
+        if (!sig || !['P', 'DIV', 'SPAN'].includes(h.tagName) || h.children.length > 1) return false;
+        const t = (h.textContent || '').trim();
+        if (!t || t.length > 90) return false;
+        const cs = h.ownerDocument.defaultView.getComputedStyle(h);
+        return (parseInt(cs.fontWeight, 10) || 400) >= 600 && !h.matches(UNIDADES);
+      };
+      const visita = (el) => {
+        const hs = Array.from(el.children);
+        let tituloPrevio = false; // el título se queda siempre con lo que tiene debajo
+        hs.forEach((h, i) => {
+          const r = h.getBoundingClientRect();
+          const top = (r.top - base) * 2; const bot = (r.bottom - base) * 2;
+          const titulo = esTitulo(h, hs[i + 1]);
+          if (h.matches(UNIDADES) && r.height <= altoHojaDoc) { if (!tituloPrevio) cortes.push(top); cortes.push(bot); tituloPrevio = false; return; }
+          if (h.matches('tr, li') && r.height <= altoHojaDoc) { if (!tituloPrevio) cortes.push(top); cortes.push(bot); tituloPrevio = false; return; }
+          if (titulo) { if (!tituloPrevio) cortes.push(top); tituloPrevio = true; return; }
+          tituloPrevio = false;
+          visita(h);
+        });
+      };
+      visita(raiz);
+      return cortes.filter((c) => c > 0);
+    };
+
     const paginas = Array.from(doc.querySelectorAll('[data-pagina]'));
     if (paginas.length) {
       let primera = true;
       for (const p of paginas) {
         const canvas = await captura(p);
         const base = p.getBoundingClientRect().top;
-        const cortes = Array.from(p.querySelectorAll('tr, .bloque, svg, h2, h3'))
-          .map((e) => (e.getBoundingClientRect().top - base) * 2).filter((c) => c > 0);
+        const cortes = sitiosDeCorte(p, base, (util * anchoDoc) / pw);
         const altoMm = canvas.height / (canvas.width / pw);
         if (altoMm <= ph + 12) {
           // Cabe en una hoja (con un pequeño sobrante): se ajusta entera, sin crear una hoja casi vacía.
@@ -112,8 +146,7 @@ export async function htmlAPdfBlob(html, { horizontal = false } = {}) {
       }
     } else {
       const canvas = await captura(doc.body);
-      const cortes = Array.from(doc.querySelectorAll('tr, .section, .section-card, .bloque, svg, h2, h3'))
-        .map((e) => e.getBoundingClientRect().top * 2).filter((c) => c > 0);
+      const cortes = sitiosDeCorte(doc.body, doc.body.getBoundingClientRect().top, (util * anchoDoc) / pw);
       aHojas(canvas, cortes, true);
     }
     return pdf.output('blob');
@@ -146,15 +179,15 @@ export async function guardarPdfBlob(blob, nombre) {
  * Crea y guarda el PDF del informe. Nunca «se abre un resumen»: o hay fichero o hay un error claro.
  * @returns {Promise<{ok:boolean, via?:string, ruta?:string, cancelado?:boolean, error?:string}>}
  */
-export async function descargarInformePdf(html, nombre, { horizontal = false } = {}) {
+export async function descargarInformePdf(html, nombre, { horizontal = false, zoom = 100 } = {}) {
   try {
     const puente = typeof window !== 'undefined' ? window.gptImpresion : null;
     if (puente?.disponible && puente.guardarPdf) {
-      const r = await puente.guardarPdf({ html, nombre: nombreSeguro(nombre), horizontal });
+      const r = await puente.guardarPdf({ html: zoom !== 100 ? html.replace('</head>', `<style>html{zoom:${zoom / 100}}</style></head>`) : html, nombre: nombreSeguro(nombre), horizontal });
       if (r && (r.ok || r.cancelado)) return { ...r, via: 'escritorio' };
       console.warn('guardarPdf del escritorio falló, se usa el generador del navegador:', r?.error);
     }
-    const blob = await htmlAPdfBlob(html, { horizontal });
+    const blob = await htmlAPdfBlob(html, { horizontal, zoom });
     return await guardarPdfBlob(blob, nombre);
   } catch (e) {
     console.error('descargarInformePdf:', e);
