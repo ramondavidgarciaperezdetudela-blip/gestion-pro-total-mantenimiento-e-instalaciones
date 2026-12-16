@@ -2,7 +2,8 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, FileDown, Printer } from 'lucide-react';
 import { descargarInformePdf } from '@/lib/pdfInforme';
-import { printDocument } from '@/lib/printHelper';
+import { printDocument, impresoraElegida } from '@/lib/printHelper';
+import { Capacitor } from '@capacitor/core';
 
 const EVENTO = 'gpt-ver-informe';
 
@@ -29,6 +30,20 @@ export async function bajarPdfConAviso(html, nombre, opciones) {
 export default function VisorInformeGlobal() {
   const [inf, setInf] = useState(null);
   const [ocupado, setOcupado] = useState(false);
+  const marcoRef = React.useRef(null);
+
+  // Se imprime lo que se ve en pantalla (así sale siempre el diálogo con impresoras y «Guardar como PDF»),
+  // salvo en el móvil (sistema de Android) o con impresora fija elegida.
+  const imprimir = () => {
+    let nativo = false;
+    try { nativo = Capacitor?.isNativePlatform?.() === true; } catch { nativo = false; }
+    const fija = !!window.gptImpresion?.disponible && !!impresoraElegida();
+    const v = marcoRef.current?.contentWindow;
+    if (!nativo && !fija && v) {
+      try { v.focus(); v.print(); return; } catch (e) { console.warn('print del visor:', e); }
+    }
+    printDocument(inf.html, inf.nombre || 'informe');
+  };
 
   const cerrar = useCallback(() => setInf(null), []);
 
@@ -66,13 +81,13 @@ export default function VisorInformeGlobal() {
             className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
             <FileDown className="h-4 w-4" /> {ocupado ? 'Creando…' : 'Descargar PDF'}
           </button>
-          <button type="button" onClick={() => printDocument(inf.html, nombre)} data-prueba="visor-imprimir"
+          <button type="button" onClick={imprimir} data-prueba="visor-imprimir"
             className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
             <Printer className="h-4 w-4" /> Imprimir
           </button>
         </div>
       </div>
-      <iframe title="Informe" srcDoc={inf.html} className="m-0 w-full flex-1 border-0 bg-white" data-prueba="visor-marco" />
+      <iframe ref={marcoRef} title="Informe" srcDoc={inf.html} className="m-0 w-full flex-1 border-0 bg-white" data-prueba="visor-marco" />
     </div>
   );
 }
