@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.185.1] - 2026-12-16
+
+### Corregido
+- **Imprimir ya saca el diálogo de impresión** (impresoras, copias y «Guardar como PDF»). En el programa de escritorio el diálogo se pedía desde una ventana oculta y en Windows no llegaba a aparecer: ahora se saca desde la propia página, y el botón «Imprimir» del visor de informes imprime lo que se ve. Con una impresora fija elegida en Configuración sigue imprimiendo directo, y si falla, vuelve al diálogo.
+
 ## [1.185.0] - 2026-12-16
 
 ### Corregido

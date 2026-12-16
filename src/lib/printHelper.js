@@ -158,6 +158,12 @@ export async function printDocument(htmlOriginal, title = 'Gestión Pro Total') 
   // hay ninguna elegida, sale el diálogo del sistema como siempre.
   if (hayPuenteImpresion()) {
     const elegida = impresoraElegida();
+    // Sin impresora elegida: el diálogo se saca desde la propia página (visible).
+    // Desde la ventana oculta del programa el diálogo de Windows no llegaba a
+    // aparecer y el botón «Imprimir» no hacía nada.
+    if (!elegida) {
+      if (await imprimirEnMarco(html)) return true;
+    }
     let r = null;
     try {
       r = await window.gptImpresion.imprimir({
@@ -166,21 +172,17 @@ export async function printDocument(htmlOriginal, title = 'Gestión Pro Total') 
     } catch (e) { console.error('printHelper: puente de impresión:', e); }
     if (r?.ok) return true;
     // Si la elegida ha fallado (apagada, sin papel, ya no existe), se vuelve a
-    // intentar con el diálogo del sistema en vez de dejarlo en nada.
+    // intentar con el diálogo de la página en vez de dejarlo en nada.
     if (elegida) {
-      let r2 = null;
-      try { r2 = await window.gptImpresion.imprimir({ html, impresora: null, silencioso: false }); } catch { /* sigue */ }
-      if (r2?.ok) return true;
-      if (fueCancelado(r2?.motivo)) return false;
+      if (fueCancelado(r?.motivo)) return false;
+      if (await imprimirEnMarco(html)) return true;
       avisar(`No se ha podido imprimir en «${elegida}»: ${r?.motivo || 'no responde'}. `
         + 'Comprueba que está encendida, o elige otra en Configuración → Impresión.');
       return false;
     }
-    // Cancelado a propósito: nada que avisar.
     if (fueCancelado(r?.motivo)) return false;
-    // Fallo real del puente (no cancelación): se imprime desde la propia página.
-    if (r && r.ok === false && !r.motivo) return false;
-    return imprimirEnMarco(html);
+    avisar('No se pudo abrir la impresión. Usa «Descargar PDF» y abre el fichero para imprimirlo.');
+    return false;
   }
 
   // App de Android: sistema de impresión nativo.
