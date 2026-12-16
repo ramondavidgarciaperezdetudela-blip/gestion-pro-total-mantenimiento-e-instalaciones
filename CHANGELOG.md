@@ -15,6 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.186.0] - 2026-12-17
+
+### Cambiado
+- **Los datos de los cálculos salen en TABLA** (Etiqueta | Valor, a dos columnas de pares) en pantalla, en el PDF y al imprimir, en vez de nombre y debajo el dato.
+- **Ningún apartado se parte entre dos hojas**: si un apartado no cabe en lo que queda de hoja, pasa entero a la siguiente (solo se parte lo que es más alto que una hoja entera). Los títulos se quedan con lo que tienen debajo.
+- **Elegir tipo de letra y tamaño** en el visor del documento (Arial, Calibri, Segoe UI, Verdana, Tahoma, Times, Georgia, Courier; de 100 % a 180 %). Por defecto ya sale a 130 %, antes salía muy pequeño. Se recuerda lo elegido.
+- **Visor del documento**: botones **Volver**, **Cancelar**, **Imprimir** y **Descargar PDF**. «Imprimir» (barra superior y botón de cada cálculo) abre ese visor para elegir letra y tamaño antes de imprimir.
+
 ## [1.185.1] - 2026-12-16
 
 ### Corregido

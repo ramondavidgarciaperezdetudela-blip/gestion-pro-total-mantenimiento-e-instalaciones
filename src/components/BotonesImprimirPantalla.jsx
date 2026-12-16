@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { FileDown, Printer } from 'lucide-react';
-import { imprimirPantalla, htmlDeLaPantalla } from '@/lib/printHelper';
+import { htmlDeLaPantalla } from '@/lib/printHelper';
 import { verInforme } from '@/components/VisorInforme';
 
 /**
@@ -25,7 +25,8 @@ export default function BotonesImprimirPantalla({ nodoRef, titulo, pagina, enLin
         // Se enseña el documento completo a pantalla completa con «Volver» y, a la vez, se crea y baja el PDF.
         verInforme({ html: htmlDeLaPantalla(nodo, opciones), nombre: opciones.titulo, descargar: true });
       } else {
-        await imprimirPantalla(nodo, opciones);
+        // Se abre el visor (Volver / Cancelar / Imprimir / letra y tamaño) con el documento listo.
+        verInforme({ html: htmlDeLaPantalla(nodo, opciones), nombre: opciones.titulo });
       }
     } catch (e) {
       setAviso(`No se pudo completar: ${e?.message || e}`);

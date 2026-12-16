@@ -8,10 +8,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { printDocument } from '@/lib/printHelper';
 import { cssDelDiseno } from '@/lib/disenoDocumento';
 import { clonarConLienzos } from '@/lib/pdfInforme';
-import { verInforme, bajarPdfConAviso } from '@/components/VisorInforme';
+import { verInforme } from '@/components/VisorInforme';
 
 function getPdfStyles(cfg = {}) {
   const mt = cfg.margin_top || 15;
@@ -172,9 +171,8 @@ export default function PrintButton({ contentRef, title = "Documento", className
     } catch(e) {}
     return buildPrintHTML(title, clonarConLienzos(el).innerHTML, cfg);
   };
-  const imprimir = async () => { const html = await prepararHtml(); if (html) printDocument(html, title); };
   const ver = async () => { const html = await prepararHtml(); if (html) verInforme({ html, nombre: title }); };
-  const descargar = async () => { const html = await prepararHtml(); if (html) await bajarPdfConAviso(html, title); };
+  const descargar = async () => { const html = await prepararHtml(); if (html) verInforme({ html, nombre: title, descargar: true }); };
 
   return (
     <DropdownMenu>
@@ -187,15 +185,11 @@ export default function PrintButton({ contentRef, title = "Documento", className
       <DropdownMenuContent>
         <DropdownMenuItem onClick={ver}>
           <Eye className="w-4 h-4 mr-2" />
-          Ver informe completo
+          Ver, imprimir o elegir letra
         </DropdownMenuItem>
         <DropdownMenuItem onClick={descargar}>
           <FileDown className="w-4 h-4 mr-2" />
           Descargar PDF
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={imprimir}>
-          <Printer className="w-4 h-4 mr-2" />
-          Imprimir en papel
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
