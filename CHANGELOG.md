@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.186.1] - 2026-12-17
+
+### Cambiado
+- **Tamaño de letra libre al imprimir y crear el PDF**: en el visor se escribe el tamaño en px que se necesite (de 6 a 36 px; la letra base del informe es de 11 px) o se usan los botones A- y A+. Sigue habiendo una lista de tamaños rápidos.
+
 ## [1.186.0] - 2026-12-17
 
 ### Cambiado
