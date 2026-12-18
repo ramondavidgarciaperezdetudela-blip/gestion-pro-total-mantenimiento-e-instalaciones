@@ -18,7 +18,7 @@ assert.ok(elementosDeApartado('acs').some((e) => e.id === 'acumulador_acs'));
 assert.ok(elementosDeApartado('conductos').some((e) => e.id === 'rejilla_impulsion'));
 
 for (const e of ELEMENTOS) {
-  assert.ok(TIENE_DIBUJO_CAD(e.id), `${e.id} sin dibujo CAD propio`);
+  assert.ok(TIENE_DIBUJO_CAD(e), `${e.id} sin dibujo CAD propio`);
   const p = primitivasBloque(e);
   assert.ok(p.length >= 2, `${e.id}: dibujo demasiado pobre`);
   for (const [t, ...q] of p) {

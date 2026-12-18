@@ -28,11 +28,14 @@ const POWER_OPTS = [
 ];
 const TENSIONES = ['230 V monofásica', '400 V trifásica', '24 V', '12 V'];
 
+import { esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } from '@/lib/planoLineas';
+
 export default function DialogoNuevaConexion({ connection, elements, scale, onSave, onClose }) {
   const esRef = connection.type === 'refrigerante';
   const esConducto = connection.type === 'conducto';
   const esDesague = connection.type === 'desague';
-  const esElec = !esRef && !esConducto && !esDesague;
+  const esAgua = esLineaAgua(connection.type);
+  const esElec = !esRef && !esConducto && !esDesague && !esAgua;
 
   // La potencia sale del equipo al que está enganchada la línea.
   const a = elements.find((e) => e.id === connection.from_id);
@@ -67,6 +70,8 @@ export default function DialogoNuevaConexion({ connection, elements, scale, onSa
     duct_section: connection.duct_section || '',
     duct_caudal_m3h: connection.duct_caudal_m3h ?? conDato?.datos?.caudal_m3h ?? '',
     drain_diameter: connection.drain_diameter || '16',
+    pipe_diameter: connection.pipe_diameter || '',
+    pipe_material: connection.pipe_material || '',
     drain_slope_pct: connection.drain_slope_pct ?? '1',
     drain_impulsion: connection.drain_impulsion || (a?.type?.startsWith('bomba_condensados') || b?.type?.startsWith('bomba_condensados') ? 'Con bomba' : 'Por gravedad'),
   }));
@@ -195,6 +200,24 @@ export default function DialogoNuevaConexion({ connection, elements, scale, onSa
                 Para dárselo al electricista o al técnico que monte la instalación: el bus de datos va aparte de la fuerza.
               </p>
             </div>
+          </div>
+        )}
+
+        {esAgua && (
+          <div className="flex flex-col gap-2" data-prueba="dlg-agua">
+            <p className="text-xs text-muted-foreground">{LINEAS[connection.type].label}</p>
+            <Campo label="Diámetro exterior (mm)">
+              <select value={form.pipe_diameter || ''} onChange={(e) => poner('pipe_diameter', e.target.value)} className="w-full rounded-md border border-border bg-input px-2 py-1.5 text-xs">
+                <option value="">Sin indicar</option>
+                {DIAMETROS_AGUA.map((d) => <option key={d} value={d}>{d} mm</option>)}
+              </select>
+            </Campo>
+            <Campo label="Material">
+              <select value={form.pipe_material || ''} onChange={(e) => poner('pipe_material', e.target.value)} className="w-full rounded-md border border-border bg-input px-2 py-1.5 text-xs">
+                <option value="">Sin indicar</option>
+                {MATERIALES_AGUA.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </Campo>
           </div>
         )}
 

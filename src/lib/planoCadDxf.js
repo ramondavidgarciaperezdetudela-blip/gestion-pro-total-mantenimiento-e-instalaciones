@@ -82,7 +82,7 @@ export function construirDXFModelo({ walls = [], elements = [], connections = []
 
   // Conexiones (tuberías, cables, conductos, desagües).
   const porId = new Map(elements.map((e) => [e.id, e]));
-  const capaConn = { refrigerante: 'TUBERIAS', desague: 'TUBERIAS', electrica: 'ELECTRICO', conducto: 'CONDUCTOS' };
+  const capaConn = { refrigerante: 'TUBERIAS', desague: 'DESAGUES', electrica: 'ELECTRICO', conducto: 'CONDUCTOS', agua_fria: 'AGUA-FRIA', acs: 'ACS', calefaccion: 'CALEFACCION', gas: 'GAS' };
   for (const c of connections) {
     const a = porId.get(c.from_id), b = porId.get(c.to_id);
     if (!a || !b) continue;

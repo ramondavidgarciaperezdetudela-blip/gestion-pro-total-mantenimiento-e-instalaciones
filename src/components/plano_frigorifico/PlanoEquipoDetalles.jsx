@@ -1,3 +1,4 @@
+import { esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } from '@/lib/planoLineas';
 import React, { useMemo, useEffect } from 'react';
 import { RotateCcw, RotateCw, FlipHorizontal, FlipVertical, Trash2, AlertTriangle, Ruler, Move, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import SelectorColor from './SelectorColor';
@@ -110,6 +111,13 @@ export default function PlanoEquipoDetalles({
             {MATERIALES_PARED.map((x) => <option key={x.id} value={x.id}>{x.etiqueta}</option>)}
           </select>
         </Campo>
+        <Campo label="Cámara de aire">
+          <div className="flex items-center gap-2 text-xs">
+            <label className="flex items-center gap-1"><input type="checkbox" data-prueba="aire-pared" checked={!!wall.camara_aire}
+              onChange={(e) => onCambiarPared && onCambiarPared(wall.id, { camara_aire: e.target.checked || undefined, camara_aire_mm: e.target.checked ? (wall.camara_aire_mm || 50) : undefined })} /> Con cámara de aire</label>
+            {wall.camara_aire && <><NumberField value={wall.camara_aire_mm || 50} onChange={(v) => v > 0 && onCambiarPared && onCambiarPared(wall.id, { camara_aire_mm: v })} className="w-16 rounded-md border border-border bg-input px-2 py-1 text-xs" /> mm</>}
+          </div>
+        </Campo>
         <Campo label="Ancho / grosor (mm)">
           <NumberField key={`esp-${wall.id}-${wall.material || ''}`} value={Math.round(espesorPared(wall) * 1000)} data-prueba="grosor-pared"
             onChange={(v) => v > 0 && onCambiarPared && onCambiarPared(wall.id, { espesor_mm: v })}
@@ -155,7 +163,8 @@ function DetalleConexion({ connection, elements, scale, onUpdate, onDelete }) {
   const esRef = connection.type === 'refrigerante';
   const esConducto = connection.type === 'conducto';
   const esDesague = connection.type === 'desague';
-  const color = esDesague ? '#0d9488' : esRef ? '#00A0E9' : esConducto ? '#10b981' : '#F5821F';
+  const esAgua = esLineaAgua(connection.type);
+  const color = esAgua ? LINEAS[connection.type].color : esDesague ? '#0d9488' : esRef ? '#00A0E9' : esConducto ? '#10b981' : '#F5821F';
 
   // La potencia sale del equipo al que está enganchada. Puede estar pegada a
   // dos (el grupo y el evaporador): se coge el que la tenga puesta, porque es
@@ -178,15 +187,32 @@ function DetalleConexion({ connection, elements, scale, onUpdate, onDelete }) {
   const esComunicacion = connection.conn_kind === 'comunicacion';
 
   return (
-    <div className="flex flex-col gap-2" data-prueba={esDesague ? 'detalle-desague' : esRef ? 'detalle-tuberia' : esConducto ? 'detalle-conducto' : 'detalle-electrica'}>
+    <div className="flex flex-col gap-2" data-prueba={esAgua ? 'detalle-agua' : esDesague ? 'detalle-desague' : esRef ? 'detalle-tuberia' : esConducto ? 'detalle-conducto' : 'detalle-electrica'}>
       <div className="flex items-center justify-between">
-        <div className="tech-label" style={{ color }}>{esDesague ? 'Tubería de desagüe' : esRef ? 'Tubería refrigerante' : esConducto ? 'Conducto / ventilación' : 'Conexión eléctrica'}</div>
+        <div className="tech-label" style={{ color }}>{esAgua ? LINEAS[connection.type].label : esDesague ? 'Tubería de desagüe' : esRef ? 'Tubería refrigerante' : esConducto ? 'Conducto / ventilación' : 'Conexión eléctrica'}</div>
         <button onClick={onDelete} className="p-1 rounded text-destructive hover:bg-destructive/10"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
       <div className="text-xs text-muted-foreground">{(a?.label) || '?'} → {(b?.label) || '?'}</div>
       <div className="text-sm">Longitud: <span className="font-mono font-bold">{L.toFixed(2)} m</span></div>
 
-      {esRef ? (
+      {esAgua ? (
+        <>
+          <Campo label="Diámetro exterior (mm)">
+            <select value={connection.pipe_diameter || ''} data-prueba="diametro-agua" onChange={(e) => onUpdate({ pipe_diameter: e.target.value })}
+              className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs">
+              <option value="">Sin indicar</option>
+              {DIAMETROS_AGUA.map((d) => <option key={d} value={d}>{d} mm</option>)}
+            </select>
+          </Campo>
+          <Campo label="Material">
+            <select value={connection.pipe_material || ''} data-prueba="material-agua" onChange={(e) => onUpdate({ pipe_material: e.target.value })}
+              className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs">
+              <option value="">Sin indicar</option>
+              {MATERIALES_AGUA.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+          </Campo>
+        </>
+      ) : esRef ? (
         <>
           <Campo label="Potencia que mueve (W)">
             <input inputMode="decimal" data-prueba="potencia-tuberia"

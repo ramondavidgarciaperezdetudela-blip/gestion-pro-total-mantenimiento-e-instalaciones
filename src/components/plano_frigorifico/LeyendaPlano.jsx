@@ -2,7 +2,8 @@ import React from 'react';
 import { CAT_COLOR } from '@/lib/planoFrigorificoCatalogo';
 
 // Colores de las conexiones, igual que en el lienzo (PlanoCanvas).
-const CONN_COLORS = { refrigerante: '#00A0E9', electrica: '#F5821F', conducto: '#10b981', desague: '#0d9488' };
+import { LINEAS } from '@/lib/planoLineas';
+const CONN_COLORS = Object.fromEntries(Object.entries(LINEAS).map(([k, v]) => [k, v.color]));
 
 // Leyenda compacta del plano: colores de cada familia de equipos y tipos de
 // conexión. Va en el panel lateral del editor a pantalla completa para que
@@ -21,6 +22,10 @@ export default function LeyendaPlano() {
     { id: 'electrica', label: 'Eléctrica', estilo: '2 4' },
     { id: 'conducto', label: 'Conducto', estilo: 'sólido' },
     { id: 'desague', label: 'Desagüe', estilo: '12 4 2 4' },
+    { id: 'agua_fria', label: 'Agua fría', estilo: 'sólido' },
+    { id: 'acs', label: 'ACS', estilo: 'sólido' },
+    { id: 'calefaccion', label: 'Calefacción', estilo: 'sólido' },
+    { id: 'gas', label: 'Gas', estilo: 'sólido' },
   ];
   return (
     <div className="rounded-lg border border-border p-2">

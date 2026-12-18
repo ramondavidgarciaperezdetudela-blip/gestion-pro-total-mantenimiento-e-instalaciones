@@ -11,8 +11,8 @@ const ACI_CAT = { refrigeracion: 4, clima: 30, ventilacion: 3, electrico: 2, sol
 const ACI_CONEXION = { refrigerante: 4, electrica: 2, conducto: 3 };
 const ACI_CAPA_CAD = { frio: 4, ventilacion: 3, electrico: 2, seguridad: 1, estructura: 6 };
 const CAPA_DE_CAT = { refrigeracion: 'frio', clima: 'frio', ventilacion: 'ventilacion', electrico: 'electrico', solar: 'electrico', seguridad: 'seguridad', estructura: 'estructura', hidraulica: 'frio' };
-const ACI_MAT = { ladrillo: 30, bloque_hormigon: 8, hormigon: 9, cemento: 253, yeso: 254, pladur: 252, panel_sandwich: 140, madera: 32, cristal: 4, otro: 7 };
-const CAPA_MAT = { ladrillo: 'LADRILLO', bloque_hormigon: 'BLOQUE', hormigon: 'HORMIGON', cemento: 'CEMENTO', yeso: 'YESO', pladur: 'PLADUR', panel_sandwich: 'PANEL', madera: 'MADERA', cristal: 'CRISTAL', otro: 'OTRO' };
+const ACI_MAT = { ladrillo_visto: 10, bloque_visto: 8, ladrillo: 30, bloque_hormigon: 8, hormigon: 9, cemento: 253, yeso: 254, pladur: 252, panel_sandwich: 140, madera: 32, cristal: 4, otro: 7 };
+const CAPA_MAT = { ladrillo_visto: 'LADRILLO-VISTO', bloque_visto: 'BLOQUE-VISTO', ladrillo: 'LADRILLO', bloque_hormigon: 'BLOQUE', hormigon: 'HORMIGON', cemento: 'CEMENTO', yeso: 'YESO', pladur: 'PLADUR', panel_sandwich: 'PANEL', madera: 'MADERA', cristal: 'CRISTAL', otro: 'OTRO' };
 
 const par = (c, v) => `${c}\n${v}\n`;
 const n = (v) => (Number.isFinite(v) ? Number(v.toFixed(5)) : 0);

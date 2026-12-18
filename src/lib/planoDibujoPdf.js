@@ -19,6 +19,10 @@ export function colorConexion(type) {
   if (type === 'refrigerante') return [0, 160, 233];
   if (type === 'conducto') return [34, 197, 94];
   if (type === 'desague') return [13, 148, 136];
+  if (type === 'agua_fria') return [37, 99, 235];
+  if (type === 'acs') return [220, 38, 38];
+  if (type === 'calefaccion') return [234, 88, 12];
+  if (type === 'gas') return [202, 138, 4];
   return [245, 130, 35]; // eléctrica
 }
 
