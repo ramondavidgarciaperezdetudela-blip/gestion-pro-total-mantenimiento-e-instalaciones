@@ -47,6 +47,8 @@ import { useCompacto } from '@/hooks/useCompacto';
 import { generarIconoPlano, guardarIconoPlano, iconoPropio } from '@/lib/iconoPlanoIA';
 import DialogoCalculoFrigorifico from '@/components/plano_frigorifico/DialogoCalculoFrigorifico';
 import { presupuestoAproximado } from '@/lib/instalacionCalculos';
+import { cargarIndiceArticulos } from '@/lib/articulosProveedores';
+import { proveedoresConTarifa, precioEnTarifa } from '@/lib/precioProveedorPlano';
 import { totalesDocumento, MODOS_IVA } from '@/lib/ivaLineas';
 
 const CLAVE_IVA_MO = 'gpt_plano_iva_mano_obra';
@@ -73,6 +75,8 @@ export default function PlanoFrigorifico() {
   const [connectType, setConnectType] = useState('refrigerante');
   const [activeType, setActiveType] = useState(null);
   const [activeElement, setActiveElement] = useState(null);
+  // Tipo de las paredes que se dibujan a continuación (material y cámara de aire).
+  const [paredNueva, setParedNueva] = useState({ material: 'ladrillo' });
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -564,6 +568,12 @@ export default function PlanoFrigorifico() {
   };
 
   const onPick = ({ mode: m, element, connectType: ct, manual }) => {
+    // El icono de la cámara frigorífica pide sus datos igual que el botón «Cámara».
+    if (m === 'place' && element?.id === 'camara_frigorifica') {
+      setMode('select'); setActiveType(null); setActiveElement(null);
+      setDialogoCamara({ nuevo: true });
+      return;
+    }
     setMode(m);
     if (m === 'place' && element) {
       setActiveType(element.id);
@@ -582,12 +592,31 @@ export default function PlanoFrigorifico() {
 
   // Si el usuario tiene sus propios precios en Tarifas, manda el suyo: los del
   // catálogo son de fábrica y están ahí para que salga una cifra el primer día.
-  const precioDe = useCallback((tipo) => {
-    const def = elementoDe(tipo);
-    if (!def) return null;
-    const t = tarifas.find((x) => `${x.description || ''} ${x.name || ''}`.toLowerCase().includes(def.label.toLowerCase()));
-    return t?.unit_price ?? null;
-  }, [tarifas]);
+  // Índice de artículos de las tarifas de proveedores (para el precio orientativo del proveedor elegido).
+  const [indiceTarifas, setIndiceTarifas] = useState([]);
+  useEffect(() => { let vivo = true; cargarIndiceArticulos().then((i) => { if (vivo) setIndiceTarifas(i || []); }).catch(() => {}); return () => { vivo = false; }; }, []);
+  const proveedoresTarifa = useMemo(() => proveedoresConTarifa(indiceTarifas), [indiceTarifas]);
+  const proveedorPlano = plan.proveedor_tarifa || '';
+  const tiposDelPlano = useMemo(() => [...new Set(plan.elements.map((e) => e.type || e.id))].sort().join('|'), [plan.elements]);
+  const preciosProveedor = useMemo(() => {
+    const m = new Map();
+    if (!proveedorPlano || !indiceTarifas.length) return m;
+    tiposDelPlano.split('|').filter(Boolean).forEach((t) => { const r = precioEnTarifa(indiceTarifas, proveedorPlano, elementoDe(t)); if (r) m.set(t, r); });
+    return m;
+  }, [proveedorPlano, indiceTarifas, tiposDelPlano]);
+
+  const precioDe = useMemo(() => {
+    const f = (tipo) => {
+      const def = elementoDe(tipo);
+      if (!def) return null;
+      const pv = preciosProveedor.get(tipo);
+      if (pv) return pv.precio;
+      const t = tarifas.find((x) => `${x.description || ''} ${x.name || ''}`.toLowerCase().includes(def.label.toLowerCase()));
+      return t?.unit_price ?? null;
+    };
+    f.detalle = (tipo) => { const pv = preciosProveedor.get(tipo); return pv ? `tarifa ${pv.proveedor}${pv.ref ? ` ref. ${pv.ref}` : ''}` : ''; };
+    return f;
+  }, [tarifas, preciosProveedor]);
 
   const presupuesto = useMemo(() => presupuestoAproximado(plan, precioDe), [plan, precioDe]);
 
@@ -702,6 +731,7 @@ export default function PlanoFrigorifico() {
         description: plan.description, scale: plan.scale, walls: plan.walls,
         elements: plan.elements, connections: plan.connections, observations: plan.observations, status: plan.status,
         vista3d_url,
+        ...(plan.proveedor_tarifa ? { proveedor_tarifa: plan.proveedor_tarifa } : {}),
         ...(plan.cad_file_url ? { cad_file_url: plan.cad_file_url, cad_file_name: plan.cad_file_name, cad_units: plan.cad_units } : {}),
       };
       if (plan.id) {
@@ -1030,6 +1060,14 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
         </button>
       )}
       <button type="button" onClick={enviarAOtroCad} data-prueba="enviar-otro-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><Ruler className="w-3.5 h-3.5" /> Abrir en otro programa CAD</button>
+      <label className="flex items-center gap-1.5 text-xs" data-prueba="proveedor-plano">
+        <span className="text-muted-foreground">Precios de</span>
+        <select value={proveedorPlano} onChange={(e) => setPlan((p) => ({ ...p, proveedor_tarifa: e.target.value || undefined }))} data-prueba="proveedor-plano-select"
+          className="max-w-[190px] rounded-md border border-border bg-input px-2 py-1 text-xs">
+          <option value="">Precios de fábrica</option>
+          {proveedoresTarifa.map((pv) => <option key={pv.nombre} value={pv.nombre}>{pv.nombre} ({pv.n})</option>)}
+        </select>
+      </label>
       <button type="button" onClick={() => setMaterialesDialog(true)} data-prueba="abrir-materiales" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><Table2 className="w-3.5 h-3.5" /> Hoja de materiales</button>
       <button type="button" onClick={() => setDialogoBoceto(true)} data-testid="boceto-ia" className="flex items-center gap-1.5 rounded-md border border-violet-500 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-500/10"><Wand2 className="w-3.5 h-3.5" /> Dibujar desde boceto (IA)</button>
       <button type="button" onClick={() => setDialogoCAD(true)} data-testid="importar-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><FileUp className="w-3.5 h-3.5" /> Importar AutoCAD (DWG o DXF)</button>
@@ -1402,7 +1440,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                     walls={plan.walls} elements={plan.elements} connections={plan.connections}
                     selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                     polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} onCursor={setCursorM} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                    capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen />
+                    paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen />
                 </div>
                 {vistaPlano === '3d' && (
                   <div className="overflow-y-auto rounded-lg border border-border bg-card p-2 lg:flex-1 lg:min-h-0" data-testid="vista-3d-integrada">
@@ -1442,7 +1480,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                 walls={plan.walls} elements={plan.elements} connections={plan.connections}
                 selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                 polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen={false} />
+                paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen={false} />
               {PanelLateral}
             </div>
             {FranjaEscala}

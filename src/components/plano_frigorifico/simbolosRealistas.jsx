@@ -9,52 +9,52 @@
 // escala al tamaño real del elemento en el plano.
 import React from 'react';
 
-const NEGRO = '#0f172a';
-const GRIS_CLARO = '#e2e8f0';
-const GRIS = '#94a3b8';
-const GRIS_OSC = '#475569';
+export const NEGRO = '#0f172a';
+export const GRIS_CLARO = '#e2e8f0';
+export const GRIS = '#94a3b8';
+export const GRIS_OSC = '#475569';
 
 // ── Utilidades de dibujo ────────────────────────────────────────────────
-const g = (id, n) => `url(#${id}-${n})`;
-function Lin({ id, n, c, h = false }) {
+export const g = (id, n) => `url(#${id}-${n})`;
+export function Lin({ id, n, c, h = false }) {
   return (
     <linearGradient id={`${id}-${n}`} x1="0" y1="0" x2={h ? 1 : 0} y2={h ? 0 : 1}>
       {c.map((col, i) => <stop key={i} offset={`${(i / (c.length - 1)) * 100}%`} stopColor={col} />)}
     </linearGradient>
   );
 }
-function Rad({ id, n, c }) {
+export function Rad({ id, n, c }) {
   return (
     <radialGradient id={`${id}-${n}`} cx="0.38" cy="0.35" r="0.8">
       {c.map((col, i) => <stop key={i} offset={`${(i / (c.length - 1)) * 100}%`} stopColor={col} />)}
     </radialGradient>
   );
 }
-const Rc = (x, y, w, h, r, fill, stroke = NEGRO, sw = 1.1) => (
+export const Rc = (x, y, w, h, r, fill, stroke = NEGRO, sw = 1.1) => (
   <rect x={x} y={y} width={w} height={h} rx={r} fill={fill} stroke={stroke} strokeWidth={sw} />
 );
-const Ci = (cx, cy, r, fill, stroke = NEGRO, sw = 1.1) => (
+export const Ci = (cx, cy, r, fill, stroke = NEGRO, sw = 1.1) => (
   <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={sw} />
 );
-const Ln = (x1, y1, x2, y2, stroke = NEGRO, sw = 1.2, extra = {}) => (
+export const Ln = (x1, y1, x2, y2, stroke = NEGRO, sw = 1.2, extra = {}) => (
   <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={stroke} strokeWidth={sw} strokeLinecap="round" {...extra} />
 );
-const Tx = (x, y, s, t, fill = NEGRO, anchor = 'middle', peso = 700) => (
+export const Tx = (x, y, s, t, fill = NEGRO, anchor = 'middle', peso = 700) => (
   <text x={x} y={y} fontSize={s} fill={fill} textAnchor={anchor} fontWeight={peso} fontFamily="Arial, Helvetica, sans-serif" stroke="none">{t}</text>
 );
-const Tornillo = (x, y, r = 2.6) => (
+export const Tornillo = (x, y, r = 2.6) => (
   <g>
     {Ci(x, y, r, '#cbd5e1', '#475569', 0.7)}
     {Ln(x - r * 0.65, y - r * 0.2, x + r * 0.65, y + r * 0.2, '#334155', 0.7)}
   </g>
 );
 // Brillo suave arriba de un cuerpo.
-const Brillo = (x, y, w, h, r = 3) => <rect x={x + 1} y={y + 1} width={w - 2} height={h * 0.38} rx={r} fill="#ffffff" opacity="0.28" stroke="none" />;
+export const Brillo = (x, y, w, h, r = 3) => <rect x={x + 1} y={y + 1} width={w - 2} height={h * 0.38} rx={r} fill="#ffffff" opacity="0.28" stroke="none" />;
 
 // ── Aparamenta de carril DIN ────────────────────────────────────────────
 // Módulo estrecho (magnetotérmico, diferencial…): cuerpo claro, palanca negra,
 // bornas de tornillo arriba y abajo y ventanilla de rotulado.
-function moduloDin({ id, W, H }, o = {}) {
+export function moduloDin({ id, W, H }, o = {}) {
   const an = Math.min(W * 0.78, o.ancho || 46); const al = Math.min(H * 0.96, 94);
   const x = -an / 2; const y = -al / 2;
   const cuerpo = o.cuerpo || ['#f8fafc', '#cbd5e1'];
@@ -291,7 +291,7 @@ function automata({ id, W, H }) {
 }
 
 // ── Material eléctrico de pared y campo ─────────────────────────────────
-function contador({ id, W, H }, o = {}) {
+export function contador({ id, W, H }, o = {}) {
   const s = Math.min(W, H, 92);
   return (
     <g>
@@ -308,7 +308,7 @@ function contador({ id, W, H }, o = {}) {
   );
 }
 
-function transformador({ id, W, H }) {
+export function transformador({ id, W, H }) {
   const a = Math.min(W, 100); const b = Math.min(H, 92);
   return (
     <g>
@@ -328,7 +328,7 @@ function transformador({ id, W, H }) {
   );
 }
 
-function motor({ id, W, H }, o = {}) {
+export function motor({ id, W, H }, o = {}) {
   const s = Math.min(W, H, 92);
   return (
     <g>
@@ -353,7 +353,7 @@ function motor({ id, W, H }, o = {}) {
 const motor3 = (p) => motor(p, { fase: '3~' });
 const motor1 = (p) => motor(p, { fase: '1~' });
 
-function pulsador({ id, W, H }) {
+export function pulsador({ id, W, H }) {
   const s = Math.min(W, H, 90);
   return (
     <g>
@@ -367,7 +367,7 @@ function pulsador({ id, W, H }) {
   );
 }
 
-function conmutador({ id, W, H }) {
+export function conmutador({ id, W, H }) {
   const s = Math.min(W, H, 90);
   return (
     <g>
@@ -409,7 +409,7 @@ function enchufe({ id, W, H }) {
   );
 }
 
-function cajaRegistro({ id, W, H }) {
+export function cajaRegistro({ id, W, H }) {
   const s = Math.min(W, H, 90);
   return (
     <g>
@@ -422,7 +422,7 @@ function cajaRegistro({ id, W, H }) {
   );
 }
 
-function bandeja({ id, W, H }) {
+export function bandeja({ id, W, H }) {
   const a = Math.min(W, 100); const b = Math.min(H, 60);
   return (
     <g>
@@ -438,7 +438,7 @@ function bandeja({ id, W, H }) {
 }
 
 // Armarios: cuadro secundario, CGP, caja de cadenas…
-function armario({ id, W, H }, o = {}) {
+export function armario({ id, W, H }, o = {}) {
   const a = Math.min(W * 0.96, 100); const b = Math.min(H * 0.96, 84);
   const x = -a / 2; const y = -b / 2;
   return (
@@ -537,7 +537,7 @@ function analizador({ id, W, H }) {
   );
 }
 
-function medidor({ id, W, H }, o = {}) {
+export function medidor({ id, W, H }, o = {}) {
   const s = Math.min(W, H, 90);
   return (
     <g>
@@ -604,7 +604,7 @@ function sensorPresencia({ id, W, H }) {
 }
 
 // ── Hidráulica, calefacción y ACS ───────────────────────────────────────
-function caldera({ id, W, H }, o = {}) {
+export function caldera({ id, W, H }, o = {}) {
   const a = Math.min(W * 0.96, 100); const b = Math.min(H * 0.98, 100);
   const x = -a / 2; const y = -b / 2;
   return (
@@ -627,7 +627,7 @@ function caldera({ id, W, H }, o = {}) {
 }
 const calderaBiomasa = (p) => caldera(p, { c1: '#d6d3d1', c2: '#78716c' });
 
-function aerotermia({ id, W, H }) {
+export function aerotermia({ id, W, H }) {
   const a = Math.min(W, 100); const b = Math.min(H, 78);
   const x = -a / 2; const y = -b / 2;
   return (
@@ -646,7 +646,7 @@ function aerotermia({ id, W, H }) {
   );
 }
 
-function radiador({ id, W, H }) {
+export function radiador({ id, W, H }) {
   const a = Math.min(W, 100); const b = Math.min(H, 70);
   const x = -a / 2; const y = -b / 2; const n = 8;
   return (
@@ -692,7 +692,7 @@ function colector({ id, W, H }) {
   );
 }
 
-function intercambiador({ id, W, H }) {
+export function intercambiador({ id, W, H }) {
   const a = Math.min(W, 70); const b = Math.min(H, 100);
   const x = -a / 2; const y = -b / 2;
   return (
@@ -707,7 +707,7 @@ function intercambiador({ id, W, H }) {
 }
 
 // Depósitos verticales: acumulador ACS, inercia, interacumulador, agua…
-function deposito({ id, W, H }, o = {}) {
+export function deposito({ id, W, H }, o = {}) {
   const a = Math.min(W * 0.9, 76); const b = Math.min(H * 0.98, 100);
   const x = -a / 2; const y = -b / 2;
   return (
@@ -731,7 +731,7 @@ const inercia = (p) => deposito(p, { c1: '#e0f2fe', c2: '#0284c7', rotulo: 'INER
 const interacumulador = (p) => deposito(p, { c1: '#fde68a', c2: '#d97706', rotulo: 'SOLAR', temp: '55°C', serpentin: true });
 const depositoAgua = (p) => deposito(p, { c1: '#bfdbfe', c2: '#1d4ed8', rotulo: 'H2O', temp: '' });
 
-function termo({ id, W, H }) {
+export function termo({ id, W, H }) {
   const a = Math.min(W * 0.9, 72); const b = Math.min(H * 0.98, 100);
   const x = -a / 2; const y = -b / 2;
   return (
@@ -761,7 +761,7 @@ function captadorSolarTermico({ id, W, H }) {
   );
 }
 
-function bomba({ id, W, H }, o = {}) {
+export function bomba({ id, W, H }, o = {}) {
   const s = Math.min(W, H, 92);
   return (
     <g>
@@ -783,7 +783,7 @@ function bomba({ id, W, H }, o = {}) {
 const bombaCirculadora = (p) => bomba(p, {});
 const bombaRecirculacion = (p) => bomba(p, { acs: true });
 
-function valvula({ id, W, H }, o = {}) {
+export function valvula({ id, W, H }, o = {}) {
   const s = Math.min(W, H, 90);
   return (
     <g>
@@ -807,7 +807,7 @@ const valvula3 = (p) => valvula(p, { tipo: 'tres' });
 const valvulaTermostatica = (p) => valvula(p, { tipo: 'termostatica' });
 const valvulaSeguridadHidr = (p) => valvula(p, { tipo: 'seguridad' });
 
-function vasoExpansion({ id, W, H }) {
+export function vasoExpansion({ id, W, H }) {
   const a = Math.min(W * 0.9, 72); const b = Math.min(H * 0.98, 100);
   const x = -a / 2; const y = -b / 2;
   return (
@@ -1094,7 +1094,7 @@ function cadenaFV({ id, W, H }) {
 }
 
 // ── Mapa tipo → dibujo realista ─────────────────────────────────────────
-const MAPA = {
+export const MAPA = {
   // aparamenta
   magnetotermico, diferencial, fusible, contactor, guardamotor,
   rele_termico: releTermico, seccionador: seccionadorSimple, interruptor_seccionador: interruptorSeccionador,
@@ -1206,12 +1206,11 @@ const MAPA_2 = {
 };
 Object.assign(MAPA, MAPA_2);
 
+export const MAPA_PLUS = {};
 export const TIPOS_REALISTAS = Object.keys(MAPA);
 
-/** Dibujo realista del tipo, ajustado al ancho x alto (px) del elemento. */
-export function dibujarRealista(tipo, w, h, id) {
-  const fn = MAPA[tipo];
-  if (!fn) return null;
+/** Envuelve un dibujo realista: lado mayor = 100 unidades, escalado al tamaño (px) del elemento. */
+export function envolverRealista(fn, w, h, id) {
   const mayor = Math.max(w, h);
   const k = mayor / 100;
   const W = (100 * w) / mayor;
@@ -1219,9 +1218,15 @@ export function dibujarRealista(tipo, w, h, id) {
   const safeId = String(id).replace(/[^a-zA-Z0-9]/g, '') || 'r';
   return (
     <g transform={`scale(${k})`} strokeLinejoin="round" stroke="none" className="sr-real">
-      {/* El trazo no se escala: así el contorno se ve fino y nítido a cualquier tamaño. */}
       <style>{'.sr-real *{vector-effect:non-scaling-stroke}'}</style>
       {fn({ id: `r${safeId}`, W, H })}
     </g>
   );
+}
+
+/** Dibujo realista del tipo, ajustado al ancho x alto (px) del elemento. */
+export function dibujarRealista(tipo, w, h, id) {
+  const fn = MAPA[tipo] || MAPA_PLUS[tipo];
+  if (!fn) return null;
+  return envolverRealista(fn, w, h, id);
 }

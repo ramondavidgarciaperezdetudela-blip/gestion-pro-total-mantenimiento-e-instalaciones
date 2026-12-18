@@ -1,0 +1,16 @@
+// Tipos de línea (conexión) del plano: color, nombre, aspecto real y precio orientativo por metro.
+export const LINEAS = {
+  refrigerante: { label: 'Tubería frigorífica', color: '#00A0E9', precioM: 28 },
+  electrica: { label: 'Línea eléctrica', color: '#F5821F', precioM: 14 },
+  conducto: { label: 'Conducto de aire', color: '#10b981', precioM: 55 },
+  desague: { label: 'Desagüe', color: '#0d9488', precioM: 9 },
+  agua_fria: { label: 'Agua fría sanitaria', color: '#2563eb', precioM: 12, tuberia: true, nucleo: '#3b82f6', funda: '#dbeafe', alto: 0.1 },
+  acs: { label: 'Agua caliente sanitaria (ACS)', color: '#dc2626', precioM: 16, tuberia: true, nucleo: '#ef4444', funda: '#1f2937', alto: 0.1 },
+  calefaccion: { label: 'Calefacción (ida y retorno)', color: '#ea580c', precioM: 18, tuberia: true, nucleo: '#f97316', funda: '#374151', alto: 0.1 },
+  gas: { label: 'Gas', color: '#ca8a04', precioM: 15, tuberia: true, nucleo: '#eab308', funda: '#78350f', alto: 0.1 },
+};
+export const TIPOS_TUBERIA_AGUA = Object.keys(LINEAS).filter((k) => LINEAS[k].tuberia);
+export const esLineaAgua = (t) => !!LINEAS[t]?.tuberia;
+export const colorLinea = (t) => LINEAS[t]?.color || '#888';
+export const DIAMETROS_AGUA = ['12', '15', '16', '20', '22', '25', '32', '40', '50', '63'];
+export const MATERIALES_AGUA = ['Cobre', 'Multicapa', 'PEX', 'Polipropileno', 'Acero', 'PE-X con aislante'];

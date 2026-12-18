@@ -118,13 +118,13 @@ const extras = new Map(SIMBOLOS_EXTRA.map((s) => [s[0], s[7]]));
 
 /** Primitivas del bloque CAD de un equipo: del catálogo extra, de su familia o, si no hay, la caja con su sigla. */
 export function primitivasBloque(def) {
-  const e = extras.get(def.id);
+  const e = extras.get(def.id) || (def.cad && !FAMILIA[def.id] ? extras.get(def.cad) : null);
   if (e) return e;
-  const f = FAMILIA[def.id];
+  const f = FAMILIA[def.id] || FAMILIA[def.cad];
   const out = f ? f().filter(Boolean) : [];
   const limpias = out.filter((p) => p[0] !== 'T' || String(p[4]).trim());
   if (limpias.length) return limpias;
   return [caja(), L(-1, -1, 1, 1), L(-1, 1, 1, -1), ['T', 0, 0, 0.5, def.glyph || def.label.slice(0, 3).toUpperCase()]];
 }
 
-export const TIENE_DIBUJO_CAD = (id) => extras.has(id) || Boolean(FAMILIA[id]);
+export const TIENE_DIBUJO_CAD = (d) => { const id = typeof d === 'string' ? d : d.id; return extras.has(id) || Boolean(FAMILIA[id]) || Boolean(d.cad && (FAMILIA[d.cad] || extras.has(d.cad))); };

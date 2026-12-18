@@ -160,7 +160,7 @@ export function formaCadDeDxf(f, factor, px, py, uid) {
   };
 }
 
-const MATERIAL_POR_CAPA = { LADRILLO: 'ladrillo', BLOQUE: 'bloque_hormigon', HORMIGON: 'hormigon', CEMENTO: 'cemento', YESO: 'yeso', PLADUR: 'pladur', PANEL: 'panel_sandwich', MADERA: 'madera', CRISTAL: 'cristal', OTRO: 'otro' };
+const MATERIAL_POR_CAPA = { 'LADRILLO-VISTO': 'ladrillo_visto', 'BLOQUE-VISTO': 'bloque_visto', LADRILLO: 'ladrillo', BLOQUE: 'bloque_hormigon', HORMIGON: 'hormigon', CEMENTO: 'cemento', YESO: 'yeso', PLADUR: 'pladur', PANEL: 'panel_sandwich', MADERA: 'madera', CRISTAL: 'cristal', OTRO: 'otro' };
 
 /** Material de una pared a partir de su capa (PARED-LADRILLO…), o null. */
 export function materialDeCapa(capa = '') {

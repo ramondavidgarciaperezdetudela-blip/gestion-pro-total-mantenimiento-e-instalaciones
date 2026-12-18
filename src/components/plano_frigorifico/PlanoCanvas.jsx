@@ -1,5 +1,7 @@
 import { puntosImantables, imanCercano, parsearMedida, extremoConLargo, distanciasAParedes, ladoMasCercano, colocarADistancia, LADOS, NOMBRE_LADO, textoMetros } from '@/lib/planoImanes';
-import { materialDe, espesorPared } from '@/lib/planoParedes';
+import PlanoRutaRealista from './PlanoRutaRealista';
+import { LINEAS, esLineaAgua } from '@/lib/planoLineas';
+import { materialDe, espesorPared, MATERIALES_PARED, tieneCamaraAire, grosorCamaraAire } from '@/lib/planoParedes';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { crearConexion } from '@/lib/planoCalculo';
 import { CAT_CAPA, CAT_COLOR } from '@/lib/planoFrigorificoCatalogo';
@@ -48,7 +50,7 @@ function distSeg(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
-const CONN_COLOR = { refrigerante: '#00A0E9', electrica: '#F5821F', conducto: '#10b981', desague: '#0d9488' };
+const CONN_COLOR = Object.fromEntries(Object.entries(LINEAS).map(([k, v]) => [k, v.color]));
 
 // Convierte una secuencia de puntos en una polilínea ortogonal con codos a 90°.
 function ortogonalizar(pts) {
@@ -88,6 +90,7 @@ export default function PlanoCanvas({
   walls, elements, connections, selectedId, mode, activeElement, connectType, polyline, orto = true,
   scale = 50, gridMeters = 1, snapMode = 'libre', iman = true, onCursor, capasVisibles = {}, onChange,
   onConexionCreada, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
+  paredNueva = null, onParedNueva,
 }) {
   const svgRef = useRef(null);
   // Desplazamiento de la vista: esquina superior izquierda de lo que se ve, en
@@ -303,7 +306,7 @@ export default function PlanoCanvas({
       setTecleado('');
       if (!wallStart) { setWallStart(p); }
       else {
-        onChange({ walls: [...walls, { id: crypto.randomUUID(), x1: wallStart.x, y1: wallStart.y, x2: p.x, y2: p.y }] });
+        onChange({ walls: [...walls, { id: crypto.randomUUID(), x1: wallStart.x, y1: wallStart.y, x2: p.x, y2: p.y, ...(paredNueva || {}) }] });
         setWallStart(p);
       }
       return;
@@ -657,7 +660,7 @@ export default function PlanoCanvas({
         const metros = parsearMedida(tecleado);
         if (!metros || !mouse) return;
         const fin = extremoConLargo(wallStart, mouse, metros * scale);
-        onChange({ walls: [...walls, { id: crypto.randomUUID(), x1: wallStart.x, y1: wallStart.y, x2: fin.x, y2: fin.y }] });
+        onChange({ walls: [...walls, { id: crypto.randomUUID(), x1: wallStart.x, y1: wallStart.y, x2: fin.x, y2: fin.y, ...(paredNueva || {}) }] });
         setWallStart(fin); setTecleado('');
       }
     };
@@ -752,8 +755,26 @@ export default function PlanoCanvas({
   const paredesNormales = useMemo(() => walls.filter((w) => !w.camara), [walls]);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card"
+    <div className="relative overflow-hidden rounded-lg border border-border bg-card"
       style={fullscreen ? { height: '100%', minHeight: 0 } : { aspectRatio: `${CANVAS_W} / ${CANVAS_H}`, maxHeight: '75vh', width: '100%' }}>
+      {mode === 'wall' && onParedNueva && (
+        <div className="absolute right-2 bottom-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card/95 p-2 text-xs shadow" data-prueba="pared-nueva" onPointerDown={(e) => e.stopPropagation()}>
+          <span className="font-semibold">Tipo de pared</span>
+          <select value={paredNueva?.material || ''} data-prueba="pared-nueva-material"
+            onChange={(e) => onParedNueva({ ...(paredNueva || {}), material: e.target.value || undefined, espesor_mm: undefined })}
+            className="rounded-md border border-border bg-input px-2 py-1">
+            <option value="">Sin indicar</option>
+            {MATERIALES_PARED.map((x) => <option key={x.id} value={x.id}>{x.etiqueta}</option>)}
+          </select>
+          {paredNueva?.material && <span className="inline-block h-4 w-4 rounded border border-border" style={{ background: MATERIALES_PARED.find((x) => x.id === paredNueva.material)?.color }} />}
+          <label className="flex items-center gap-1"><input type="checkbox" data-prueba="pared-nueva-aire" checked={!!paredNueva?.camara_aire} onChange={(e) => onParedNueva({ ...(paredNueva || {}), camara_aire: e.target.checked || undefined, camara_aire_mm: e.target.checked ? (paredNueva?.camara_aire_mm || 50) : undefined })} /> Con cámara de aire</label>
+          {paredNueva?.camara_aire && (
+            <label className="flex items-center gap-1">
+              <input type="number" min="10" max="300" value={paredNueva.camara_aire_mm || 50} onChange={(e) => onParedNueva({ ...paredNueva, camara_aire_mm: Number(e.target.value) || 50 })} className="w-14 rounded-md border border-border bg-input px-1 py-0.5" /> mm
+            </label>
+          )}
+        </div>
+      )}
       <svg
         ref={svgRef}
         viewBox={`${vista.x} ${vista.y} ${vw} ${vh}`}
@@ -826,9 +847,22 @@ export default function PlanoCanvas({
           const mx = (w.x1 + w.x2) / 2, my = (w.y1 + w.y2) / 2;
           return (
             <g key={w.id} style={{ cursor: mode === 'select' ? 'move' : 'default' }}>
-              <line x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} stroke={sel ? '#00D4FF' : (materialDe(w)?.color || '#cbd5e1')}
-                strokeWidth={Math.max(sel ? 7 : 5, (w.material || w.espesor_mm) ? Math.min(24, espesorPared(w) * scale) : 0)} strokeLinecap="butt" />
-              <text x={mx} y={my - 8} textAnchor="middle" fontSize="15" fontWeight="700" fill={sel ? '#00A0E9' : 'hsl(var(--foreground))'} style={{ pointerEvents: 'none' }}>{m(len)} m{materialDe(w) ? ` · ${materialDe(w).etiqueta}` : ''}</text>
+              {(() => {
+                const mt = materialDe(w);
+                const T = Math.max(sel ? 7 : 5, (w.material || w.espesor_mm) ? Math.min(26, espesorPared(w) * scale) : 0);
+                const base = sel ? '#00D4FF' : (w.color_pared || mt?.color || '#cbd5e1');
+                const aire = tieneCamaraAire(w);
+                const Ta = aire ? Math.max(2, Math.min(T * 0.5, (grosorCamaraAire(w) / 1000) * scale)) : 0;
+                return (
+                  <g>
+                    <line x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} stroke="#0f172a" strokeWidth={T + 2.4} strokeLinecap="butt" opacity="0.9" />
+                    <line x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} stroke={base} strokeWidth={T} strokeLinecap="butt" />
+                    {mt?.textura && <line x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} stroke="#ffffff" strokeOpacity="0.55" strokeWidth={Math.max(1, T - 4)} strokeDasharray={mt.textura === 'ladrillo' ? '5 3' : '9 3'} strokeLinecap="butt" />}
+                    {aire && <line x1={w.x1} y1={w.y1} x2={w.x2} y2={w.y2} stroke="#e0f2fe" strokeWidth={Ta} strokeDasharray="2 2" strokeLinecap="butt" />}
+                  </g>
+                );
+              })()}
+              <text x={mx} y={my - 8} textAnchor="middle" fontSize="15" fontWeight="700" fill={sel ? '#00A0E9' : 'hsl(var(--foreground))'} style={{ pointerEvents: 'none' }}>{m(len)} m{materialDe(w) ? ` · ${materialDe(w).etiqueta}${tieneCamaraAire(w) ? ' + cámara de aire' : ''}` : ''}</text>
             </g>
           );
         })}
@@ -858,35 +892,15 @@ export default function PlanoCanvas({
             tag = c.duct_section ? `${c.duct_section} mm${c.duct_shape && c.duct_shape !== 'Rectangular' ? ' ' + c.duct_shape : ''}` : 'Conducto';
           } else if (esRef) {
             tag = (c.gas_diameter || c.liquid_diameter ? `G ${c.gas_diameter || '—'} · L ${c.liquid_diameter || '—'}` : 'Tubería');
+          } else if (esLineaAgua(c.type)) {
+            tag = `${LINEAS[c.type].label.replace(/ sanitaria.*| \(.*/, '')}${c.pipe_material ? ` ${c.pipe_material}` : ''}${c.pipe_diameter ? ` Ø${c.pipe_diameter}` : ''}`;
           } else {
             tag = esDatos ? (c.comm_type || 'Comunicación')
               : (c.section_mm2 ? `${c.section_mm2} mm²${c.power_type ? ` · ${c.power_type}` : ''}` : (c.power_type || 'Eléctrica'));
           }
           return (
             <g key={c.id}>
-              {esConducto ? (
-                // Conducto: dos líneas paralelas (las paredes del conducto)
-                <g>
-                  <polyline points={offsetPts(pts, 4).map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={sel ? 2.2 : 1.5} opacity="0.9" strokeLinejoin="round" />
-                  <polyline points={offsetPts(pts, -4).map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={sel ? 2.2 : 1.5} opacity="0.9" strokeLinejoin="round" />
-                </g>
-              ) : esRef ? (
-                // Tubería: gas (rojo) y líquido (azul), cada uno con su diámetro
-                <g>
-                  <polyline points={offsetPts(pts, 4).map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={colorGas} strokeWidth={sel ? 3 : 2.2} strokeLinejoin="round" strokeLinecap="round" />
-                  <polyline points={offsetPts(pts, -4).map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={colorLiq} strokeWidth={sel ? 3 : 2.2} strokeLinejoin="round" strokeLinecap="round" />
-                </g>
-              ) : esDesague ? (
-                <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color}
-                  strokeWidth={sel ? 4 : 3}
-                  strokeDasharray="12 4 2 4"
-                  strokeLinejoin="round" strokeLinecap="round" />
-              ) : (
-                <polyline points={pts.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color}
-                  strokeWidth={sel ? 4 : 2.5}
-                  strokeDasharray="2 4"
-                  strokeLinejoin="round" strokeLinecap="round" />
-              )}
+              <PlanoRutaRealista tipo={esDatos ? 'datos' : c.type} pts={pts} sel={sel} off={offsetPts} />
               {sel && (c.path || []).map((pp, i) => (
                 <rect key={i} x={pp.x - 5} y={pp.y - 5} width="10" height="10" rx="2" fill={esRef ? colorGas : color} stroke="#fff" strokeWidth="1.5" style={{ cursor: 'move' }} data-prueba="punto-ruta" />
               ))}
@@ -1192,7 +1206,7 @@ export default function PlanoCanvas({
             {mode === 'connect' && connFrom
               ? (polyline
                   ? `Trazado a mano: clic para marcar cada punto del recorrido (${connPath.length} marcados) · clic en el equipo destino para terminar · Retroceso borra el último punto · Esc cancela`
-                  : `Conectando: clic en el equipo destino · ${connectType === 'refrigerante' ? 'tubería' : connectType === 'conducto' ? 'conducto' : connectType === 'desague' ? 'desagüe' : 'eléctrica'}`)
+                  : `Conectando: clic en el equipo destino · ${connectType === 'refrigerante' ? 'tubería' : connectType === 'conducto' ? 'conducto' : connectType === 'desague' ? 'desagüe' : (LINEAS[connectType]?.label || 'eléctrica').toLowerCase()}`)
               : mode === 'medir'
                 ? `Medir: clic en el primer punto y en el segundo (imán a extremos, medios, centros e intersecciones) · Esc borra`
               : esModoCad

@@ -22,6 +22,7 @@
  */
 
 import { ELEMENTOS_EXTRA } from './planoSimbolosExtra.js';
+import { ELEMENTOS_AMPLIADOS } from './planoCatalogoAmpliado.js';
 
 export const CATEGORIAS = [
   { id: 'refrigeracion', label: 'Refrigeración', color: '#06B6D4', capa: 'frio' },
@@ -54,6 +55,7 @@ export const APARTADOS = [
   { id: 'calefaccion', label: 'Calefacción', color: '#EF4444', cat: 'hidraulica' },
   { id: 'acs', label: 'ACS (agua caliente)', color: '#EC4899', cat: 'hidraulica' },
   { id: 'seguridad', label: 'Seguridad', color: '#DC2626', cat: 'seguridad' },
+  { id: 'sanitaria', label: 'Sanitarios y desagües', color: '#0D9488', cat: 'hidraulica' },
   { id: 'estructura', label: 'Estructura', color: '#A855F7', cat: 'estructura' },
   { id: 'ia', label: 'Iconos IA', color: '#6366f1', cat: 'ia' },
 ];
@@ -329,13 +331,17 @@ export const ELEMENTOS = [
     campos: [{ id: 'lado_cm', etiqueta: 'Lado (cm)', tipo: 'numero', porDefecto: 40 }] },
   { id: 'puerta', cat: 'estructura', label: 'Puerta', w_m: 1.0, h_m: 0.15, glyph: 'PU', precio: 0,
     campos: [{ id: 'ancho_cm', etiqueta: 'Ancho (cm)', tipo: 'numero', porDefecto: 90 },
-      { id: 'apertura', etiqueta: 'Apertura', tipo: 'opcion', opciones: ['Derecha', 'Izquierda', 'Corredera', 'Doble hoja'] }] },
+      { id: 'apertura', etiqueta: 'Apertura', tipo: 'opcion', opciones: ['Derecha', 'Izquierda', 'Corredera', 'Doble hoja'] },
+      { id: 'sentido', etiqueta: 'Abre hacia', tipo: 'opcion', opciones: ['Hacia fuera', 'Hacia dentro'] }] },
   { id: 'ventana', cat: 'estructura', label: 'Ventana', w_m: 1.2, h_m: 0.15, glyph: 'VN', precio: 0,
     campos: [{ id: 'ancho_cm', etiqueta: 'Ancho (cm)', tipo: 'numero', porDefecto: 120 }] },
   { id: 'desague', cat: 'estructura', label: 'Desagüe', w_m: 0.2, h_m: 0.2, glyph: 'DE', precio: 0, campos: [] },
 ];
 
 ELEMENTOS.push(...ELEMENTOS_EXTRA);
+ELEMENTOS.push(...ELEMENTOS_AMPLIADOS);
+ELEMENTOS_AMPLIADOS.forEach((e) => { APARTADO_DE_ID[e.id] = e.apartado; });
+APARTADO_DE_ID.desague = 'sanitaria';
 
 export const ELEMENTO_POR_ID = ELEMENTOS.reduce((m, e) => { m[e.id] = e; return m; }, {});
 

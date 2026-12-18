@@ -78,6 +78,17 @@ export function alturaDe(el) {
     case 'ventilador':
     case 'ventilador_extraccion':
     case 'ventilador_impulsion': return 0.35;
+    case 'enfriadora_agua': case 'vrf_exterior': case 'rooftop': return 1.5;
+    case 'multisplit_exterior': return 0.6;
+    case 'torre_refrigeracion': return 2.2;
+    case 'acumulador_acs': case 'deposito_inercia': case 'interacumulador_solar': case 'acumulador_solar': return 1.7;
+    case 'deposito_agua': case 'deposito_gasoil': case 'vaso_expansion_sanitario': case 'separador_aire': return 1.1;
+    case 'caldera': case 'caldera_condensacion': case 'caldera_gasoil': case 'caldera_biomasa': return 0.9;
+    case 'estufa_pellets': return 1.1;
+    case 'radiador': case 'radiador_aluminio': case 'toallero_electrico': case 'calefactor': return 0.6;
+    case 'lavabo': return 0.85; case 'inodoro': return 0.4; case 'ducha': return 0.1; case 'banera': return 0.55; case 'fregadero': return 0.9;
+    case 'luminaria': case 'luminaria_estanca': case 'panel_led': return 0.08;
+    case 'armario_exterior': case 'cuadro_camara': case 'central_incendios': return 1.2;
     default: return Math.max(0.2, (el.h_m || 0.5));
   }
 }
@@ -374,17 +385,31 @@ function poligonoRegular(cx, cy, r, n = 16) {
 
 const TIPOS_CONDENSADORA = new Set([
   'condensador', 'condensadora_aire', 'condensadora_centrifugo', 'condensadora_evaporativa',
-  'condensadora_seca', 'exterior_clima',
+  'condensadora_seca', 'exterior_clima', 'enfriadora_agua', 'vrf_exterior', 'multisplit_exterior', 'rooftop',
 ]);
 const TIPOS_REJILLA = new Set([
   'rejilla_impulsion', 'rejilla_retorno', 'rejilla_extraccion', 'difusor_circular', 'difusor_lineal',
-  'boca_impulsion', 'boca_retorno',
+  'boca_impulsion', 'boca_retorno', 'rejilla_exterior', 'difusor_rotacional', 'tobera', 'difusor_4_vias', 'cassette_1via',
 ]);
+const EN = (ids) => new Set(ids.split(' '));
+const CLASES_EXTRA = [
+  ['evaporador', EN('evaporador_cubico evaporador_doble_flujo fancoil')],
+  ['split', EN('suelo_techo consola_suelo')],
+  ['cuadro', EN('armario_exterior cuadro_camara central_incendios cuadro_secundario cgp cuadro_solar')],
+  ['deposito', EN('acumulador_acs deposito_inercia interacumulador_solar acumulador_solar deposito_agua deposito_gasoil vaso_expansion vaso_expansion_sanitario separador_aire descalcificador termo_electrico torre_refrigeracion')],
+  ['ventilador', EN('ventilador_centrifugo extractor_bano ventilador_pared ventilador_cubierta extractor_eolico extraccion_emergencia')],
+  ['sanitario', EN('lavabo inodoro ducha fregadero banera')],
+  ['radiador', EN('radiador radiador_aluminio toallero_electrico calefactor')],
+  ['caldera', EN('caldera caldera_condensacion caldera_gasoil caldera_biomasa estufa_pellets aerotermia bomba_calor_acs bomba_calor_agua')],
+  ['luminaria', EN('luminaria luminaria_estanca panel_led proyector_exterior')],
+  ['bomba', EN('bomba_circuladora bomba_doble bomba_recirculacion bomba_sumergible grupo_presion grupo_hidraulico_solar')],
+];
 
 export function claseDe(type) {
   if (TIPOS_CONDENSADORA.has(type)) return 'condensadora';
   if (TIPOS_REJILLA.has(type)) return 'rejilla';
-  if (type === 'panel_solar') return 'panel';
+  if (type === 'panel_solar' || type === 'panel_solar_apaisado' || type === 'seguidor_solar') return 'panel';
+  for (const [c, set] of CLASES_EXTRA) if (set.has(type)) return c;
   switch (type) {
     case 'evaporador': return 'evaporador';
     case 'camara_frigorifica': return 'camara';
@@ -423,6 +448,10 @@ export function pintura(type, clase, catColor) {
   if (type === 'compresor') return '#1e3a5f';
   if (type === 'recibidor' || type === 'separador_aceite') return '#475569';
   if (clase === 'ventilador') return '#64748b';
+  if (clase === 'deposito') return type === 'deposito_gasoil' ? '#a8a29e' : (/acs|acumulador/.test(type) ? '#dc2626' : '#3b82f6');
+  if (clase === 'caldera') return '#e5e7eb';
+  if (clase === 'radiador') return '#f8fafc';
+  if (clase === 'sanitario') return '#ffffff';
   if (clase === 'split') return '#f8fafc';
   if (clase === 'rejilla') return '#e5e7eb';
   return catColor;

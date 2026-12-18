@@ -72,6 +72,10 @@ export default function PlanoBarraHerramientas({
         onClick={() => onPick({ mode: 'connect', connectType: 'electrica', manual: false })} icon={Zap} label="Eléctrica" color="#F5821F" />
       <BotonHerr activo={mode === 'connect' && connectType === 'electrica' && manual} dato="cable-mano"
         onClick={() => onPick({ mode: 'connect', connectType: 'electrica', manual: true })} icon={PenLine} label="Cable a mano" color="#F5821F" />
+      {[['agua_fria', 'Agua fría', '#2563eb', Droplets], ['acs', 'ACS', '#dc2626', Droplets], ['calefaccion', 'Calefacción', '#ea580c', Link2], ['gas', 'Gas', '#ca8a04', Link2]].map(([t, et, c, Ic]) => (
+        <BotonHerr key={t} activo={mode === 'connect' && connectType === t} dato={`linea-${t}`}
+          onClick={() => onPick({ mode: 'connect', connectType: t, manual: mode === 'connect' && connectType === t ? !manual : false })} icon={Ic} label={mode === 'connect' && connectType === t && manual ? `${et} a mano` : et} color={c} />
+      ))}
     </div>
   );
 }

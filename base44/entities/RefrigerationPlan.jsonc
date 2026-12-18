@@ -218,6 +218,10 @@
       "type": "string",
       "description": "Unidades en las que se leyó el CAD (mm, cm, m)"
     },
+    "proveedor_tarifa": {
+      "type": "string",
+      "description": "Proveedor elegido al dibujar: sus tarifas se usan para el precio orientativo del presupuesto"
+    },
     "vista3d_url": {
       "type": "string",
       "description": "Archivo PNG de la vista 3D del plano, guardado junto a \u00e9l y regenerado cuando cambia el dibujo"
