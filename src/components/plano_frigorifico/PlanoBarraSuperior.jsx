@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   Save, FileDown, FileUp, Box, Minimize2, Search, Plus, Wand2,
 } from 'lucide-react';
-import { CATEGORIAS, ELEMENTOS } from '@/lib/planoFrigorificoCatalogo';
+import { CATEGORIAS, APARTADOS, ELEMENTOS, escalaMini } from '@/lib/planoFrigorificoCatalogo';
 import PlanoMenuEquipos from './PlanoMenuEquipos';
 import PlanoSimbolo from './PlanoSimbolo';
 import PlanoBarraHerramientas from './PlanoBarraHerramientas';
@@ -71,7 +71,7 @@ export default function PlanoBarraSuperior({
       {/* Fila 3: menús de equipos por categoría + buscador */}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">Equipos</span>
-        {CATEGORIAS.map((cat) => (
+        {APARTADOS.map((cat) => (
           <PlanoMenuEquipos key={cat.id} cat={cat} activeType={activeType} onPick={onPick} extraPorCat={extraPorCat} iaIcons={iaIcons} />
         ))}
         {onAddElement && (
@@ -122,7 +122,7 @@ export default function PlanoBarraSuperior({
                           <span className="absolute top-0.5 right-1 text-[8px] font-bold" style={{ color }}>{el.glyph}</span>
                         )}
                         <svg viewBox="-40 -30 80 60" width="64" height="48" style={{ display: 'block' }}>
-                          <PlanoSimbolo el={{ ...el, type: el.id, id: 'b-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color, w_m: el.w_m, h_m: el.h_m }} scale={46} mini />
+                          <PlanoSimbolo el={{ ...el, type: el.id, id: 'b-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color, w_m: el.w_m, h_m: el.h_m }} scale={escalaMini(el, 60, 44)} mini />
                         </svg>
                         <span className="text-[9px] leading-tight text-center w-full truncate">{el.label}</span>
                       </button>

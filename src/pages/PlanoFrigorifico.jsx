@@ -35,12 +35,15 @@ import PlanoBarraSuperior from '@/components/plano_frigorifico/PlanoBarraSuperio
 // El visor 3D se carga de forma perezosa y envuelta en su propio ErrorBoundary
 // (Vista3DSegura): si falla, el editor de planos sigue funcionando.
 import { construirDXFCadcraft } from '@/lib/planoCadcraftExport';
+import CadcraftWebPlano from '@/components/plano_frigorifico/CadcraftWebPlano';
+import { guardarPlano, compartirPlano } from '@/lib/planosCadcraft';
 import { parsearDXF, capasSugeridas, dxfAParedes, fusionarDesdeCadcraft } from '@/lib/planoDxfImport';
 import PlanoPanelCatalogo from '@/components/plano_frigorifico/PlanoPanelCatalogo';
 import Vista3DPlanoFrigorifico from '@/components/plano_frigorifico/Vista3DSegura';
 import ControlMoverFlotante from '@/components/plano_frigorifico/ControlMoverFlotante';
 import { autoConectar, resumenTuberias } from '@/lib/planoCalculo';
 import { CAT_COLOR, CATEGORIAS, CAPAS, elementoDe } from '@/lib/planoFrigorificoCatalogo';
+import { useCompacto } from '@/hooks/useCompacto';
 import { generarIconoPlano, guardarIconoPlano, iconoPropio } from '@/lib/iconoPlanoIA';
 import DialogoCalculoFrigorifico from '@/components/plano_frigorifico/DialogoCalculoFrigorifico';
 import { presupuestoAproximado } from '@/lib/instalacionCalculos';
@@ -89,6 +92,13 @@ export default function PlanoFrigorifico() {
   const [cadcraftOk, setCadcraftOk] = useState(false);
   const [cadcraftAbierto, setCadcraftAbierto] = useState(false);
   useEffect(() => { window.gptCadcraft?.disponible?.().then(setCadcraftOk).catch(() => {}); }, []);
+  // Tableta y móvil: CADCraft web incluido en la app, abierto encima del plano.
+  const [cadcraftWebOk, setCadcraftWebOk] = useState(false);
+  const [cadcraftWeb, setCadcraftWeb] = useState(null);
+  useEffect(() => {
+    const ruta = `${import.meta.env.BASE_URL || '/'}cadcraft/listo.txt`.replace('//', '/');
+    fetch(ruta).then((r) => r.text()).then((t) => setCadcraftWebOk(t.trim() === 'ok')).catch(() => setCadcraftWebOk(false));
+  }, []);
   const [cursorM, setCursorM] = useState(null);
   const [capasVisibles, setCapasVisibles] = useState(() => Object.fromEntries(CAPAS.map((c) => [c.id, true])));
   const [gmailDialog, setGmailDialog] = useState(false);
@@ -102,6 +112,9 @@ export default function PlanoFrigorifico() {
   // En el móvil las herramientas ocupaban toda la pantalla y el plano quedaba
   // fuera de vista: ahora van plegadas y el lienzo ocupa la pantalla.
   const [herramientasAbiertas, setHerramientasAbiertas] = useState(false);
+  // Móvil y tableta: herramientas en un panel desplegable y lienzo a pantalla completa.
+  const compacto = useCompacto();
+  const L = (clases) => (compacto ? '' : clases);
   // Visor 3D de la instalación: se abre como un panel sobre el editor.
   const [ver3D, setVer3D] = useState(false);
   // El plano guarda también el archivo PNG de su vista 3D. Guardamos la
@@ -820,6 +833,36 @@ export default function PlanoFrigorifico() {
     setVer3D(true);
   };
 
+  // Trae al plano lo que se ha guardado en CADCraft (DXF en texto): paredes y equipos.
+  const traerDeCadcraft = (texto) => {
+    const parsed = parsearDXF(texto);
+    if (!parsed.valido) { toast.error('No se pudo leer el plano guardado por CADCraft', { description: parsed.error }); return false; }
+    const capas = capasSugeridas(parsed.capas).filter((c) => /^PARED-/i.test(c));
+    const res = dxfAParedes(parsed, { capas: capas.length ? capas : capasSugeridas(parsed.capas), unidad: 'm', escala: plan.scale || 50, tal_cual: true });
+    const f = fusionarDesdeCadcraft(plan, res, { escala: plan.scale || 50 });
+    const aviso = `CADCraft ha guardado cambios: ${f.walls.length} paredes y ${f.elements.length} elementos.`
+      + `${f.nuevos ? ` ${f.nuevos} equipos nuevos.` : ''}${f.quitados ? ` ${f.quitados} equipos quitados.` : ''}`
+      + `${f.conexionesPerdidas ? ` Se perderán ${f.conexionesPerdidas} conexiones de equipos quitados.` : ''}\n\n¿Sustituir las paredes y equipos del plano por estos?`;
+    if (!window.confirm(aviso)) return false;
+    setPlan((p) => ({ ...p, walls: f.walls, elements: f.elements, connections: f.connections }));
+    toast.success('Plano actualizado desde CADCraft', { description: 'Mira la vista 3D y pulsa Guardar.' });
+    return true;
+  };
+  const abrirCadcraftWeb = () => {
+    const exp = construirDXFCadcraft({ walls: plan.walls, elements: plan.elements, connections: plan.connections, scale: plan.scale || 50 });
+    setCadcraftWeb({ nombre: plan.name || 'plano', dxf: exp.texto });
+  };
+  // Cualquier otro programa CAD (instalado en la tableta): se guarda el DXF y se comparte para elegir la aplicación.
+  const enviarAOtroCad = async () => {
+    try {
+      const exp = construirDXFCadcraft({ walls: plan.walls, elements: plan.elements, connections: plan.connections, scale: plan.scale || 50 });
+      const bytes = new TextEncoder().encode(exp.texto).buffer;
+      const r = await guardarPlano(`${plan.name || 'plano'}.dxf`, bytes);
+      if (r.uri) { await compartirPlano(r.nombre, r.uri); toast.success('Elige la aplicación CAD para abrir el plano', { description: `Guardado en ${r.donde}` }); }
+      else toast.success('Plano DXF descargado', { description: `Ábrelo con tu programa CAD (${r.donde}).` });
+    } catch (e) { toast.error('No se pudo enviar el plano', { description: String(e?.message || e) }); }
+  };
+
   // Abre el plano en CADCraft; al cerrarlo, si se ha guardado, se traen las paredes y los equipos.
   const abrirEnCadcraft = async () => {
     if (!window.gptCadcraft || cadcraftAbierto) return;
@@ -830,17 +873,7 @@ export default function PlanoFrigorifico() {
       const r = await window.gptCadcraft.abrir({ nombre: plan.name || 'plano', dxf: exp.texto });
       if (!r?.ok) { toast.error(r?.error || 'No se pudo abrir CADCraft'); return; }
       if (!r.cambiado) { toast.message('CADCraft cerrado sin guardar: el plano no ha cambiado.'); return; }
-      const parsed = parsearDXF(r.dxf);
-      if (!parsed.valido) { toast.error('No se pudo leer el plano guardado por CADCraft', { description: parsed.error }); return; }
-      const capas = capasSugeridas(parsed.capas).filter((c) => /^PARED-/i.test(c));
-      const res = dxfAParedes(parsed, { capas: capas.length ? capas : capasSugeridas(parsed.capas), unidad: 'm', escala: plan.scale || 50, tal_cual: true });
-      const f = fusionarDesdeCadcraft(plan, res, { escala: plan.scale || 50 });
-      const aviso = `CADCraft ha guardado cambios: ${f.walls.length} paredes y ${f.elements.length} elementos.`
-        + `${f.nuevos ? ` ${f.nuevos} equipos nuevos.` : ''}${f.quitados ? ` ${f.quitados} equipos quitados.` : ''}`
-        + `${f.conexionesPerdidas ? ` Se perderán ${f.conexionesPerdidas} conexiones de equipos quitados.` : ''}\n\n¿Sustituir las paredes y equipos del plano por estos?`;
-      if (!window.confirm(aviso)) return;
-      setPlan((p) => ({ ...p, walls: f.walls, elements: f.elements, connections: f.connections }));
-      toast.success('Plano actualizado desde CADCraft', { description: 'Mira la vista 3D y pulsa Guardar.' });
+      traerDeCadcraft(r.dxf);
     } catch (e) { toast.error('Fallo al abrir CADCraft', { description: String(e?.message || e) }); }
     finally { setCadcraftAbierto(false); }
   };
@@ -991,6 +1024,12 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
           <Ruler className="w-3.5 h-3.5" /> {cadcraftAbierto ? 'CADCraft abierto…' : 'Abrir en CADCraft'}
         </button>
       )}
+      {!cadcraftOk && cadcraftWebOk && (
+        <button type="button" onClick={abrirCadcraftWeb} data-prueba="abrir-cadcraft-web" className="flex items-center gap-1.5 rounded-md border border-primary px-2.5 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10">
+          <Ruler className="w-3.5 h-3.5" /> Abrir en CADCraft
+        </button>
+      )}
+      <button type="button" onClick={enviarAOtroCad} data-prueba="enviar-otro-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><Ruler className="w-3.5 h-3.5" /> Abrir en otro programa CAD</button>
       <button type="button" onClick={() => setMaterialesDialog(true)} data-prueba="abrir-materiales" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><Table2 className="w-3.5 h-3.5" /> Hoja de materiales</button>
       <button type="button" onClick={() => setDialogoBoceto(true)} data-testid="boceto-ia" className="flex items-center gap-1.5 rounded-md border border-violet-500 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-500/10"><Wand2 className="w-3.5 h-3.5" /> Dibujar desde boceto (IA)</button>
       <button type="button" onClick={() => setDialogoCAD(true)} data-testid="importar-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><FileUp className="w-3.5 h-3.5" /> Importar AutoCAD (DWG o DXF)</button>
@@ -1292,20 +1331,20 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
         </div>
       </div>
 
-      <PantallaCompleta open={fullscreen} onClose={() => setFullscreen(false)}
-        cabecera={(
+      <PantallaCompleta open={fullscreen} compacto={compacto} onClose={() => setFullscreen(false)}
+        cabecera={compacto && (
           <>
             <button type="button" data-prueba="plano-herramientas" onClick={() => setHerramientasAbiertas((v) => !v)}
-              className="lg:hidden flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border border-border bg-card">
-              {herramientasAbiertas ? 'Ocultar herramientas' : 'Herramientas'}
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border border-border bg-card">
+              {herramientasAbiertas ? 'Cerrar herramientas' : 'Herramientas y equipos'}
             </button>
             <button type="button" data-prueba="plano-mover-cabecera" onClick={() => setMode(mode === 'pan' ? 'select' : 'pan')}
-              className="lg:hidden flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border"
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border"
               style={mode === 'pan' ? { borderColor: 'hsl(var(--primary))', background: 'hsl(var(--primary)/0.15)', color: 'hsl(var(--primary))', fontWeight: 600 } : { borderColor: 'hsl(var(--border))' }}>
               <Move className="w-3.5 h-3.5" /> Mover plano
             </button>
             <button type="button" data-prueba="plano-datos" onClick={() => document.getElementById('plano-panel-datos')?.scrollIntoView({ behavior: 'smooth' })}
-              className="lg:hidden flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border border-border bg-card">
+              className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border border-border bg-card">
               Datos
             </button>
           </>
@@ -1313,10 +1352,20 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
         {fullscreen ? (
           // ── Pantalla completa real: barra superior con menús y el lienzo a
           //    toda la superficie. Sin scroll para alcanzar las herramientas.
-          <div className="flex flex-col gap-2 lg:min-h-0 lg:flex-1">
-            <div className={`${herramientasAbiertas ? 'max-h-[45vh] overflow-y-auto' : 'hidden'} lg:block lg:max-h-none lg:overflow-visible flex flex-col gap-2`}>
+          <div className={`flex flex-col gap-2 ${L('lg:min-h-0 lg:flex-1')}`}>
+            <div data-prueba="plano-panel-herramientas"
+              className={compacto
+                ? (herramientasAbiertas
+                  ? 'fixed inset-x-2 z-[10010] flex flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-background p-2 shadow-2xl'
+                  : 'hidden')
+                : 'lg:block flex flex-col gap-2'}
+              style={compacto && herramientasAbiertas ? {
+                top: 'calc(env(safe-area-inset-top, 0px) + 3.25rem)', maxHeight: 'calc(100dvh - 4.5rem)',
+                overscrollBehavior: 'contain', touchAction: 'pan-y', WebkitOverflowScrolling: 'touch',
+              } : undefined}>
             <PlanoBarraSuperior
-              mode={mode} activeType={activeType} connectType={connectType} manual={polyline} onPick={onPick}
+              mode={mode} activeType={activeType} connectType={connectType} manual={polyline}
+              onPick={(accion) => { onPick(accion); if (compacto) setHerramientasAbiertas(false); }}
               onSala={() => setDialogoSala({ nuevo: true })}
               onCamara={() => setDialogoCamara({ nuevo: true })}
               onCalculo={() => setDialogoCalculo(true)}
@@ -1334,11 +1383,11 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               contenedor exterior hace scroll: así se ven los datos, el visor
               3D y el presupuesto que van debajo del lienzo. En escritorio el
               lienzo se reparte el espacio con el panel lateral sin scroll. */}
-            <div className="flex flex-col lg:flex-row gap-3 lg:flex-1 lg:min-h-0">
-              <div className="hidden lg:block lg:w-[230px] lg:flex-shrink-0 lg:min-h-0">
+            <div className={`flex flex-col gap-3 ${L('lg:flex-row lg:flex-1 lg:min-h-0')}`}>
+              <div className={compacto ? 'hidden' : 'hidden lg:block lg:w-[230px] lg:flex-shrink-0 lg:min-h-0'}>
                 <PlanoPanelCatalogo activeType={activeType} onPick={onPick} extraPorCat={extraPorCat} iaIcons={iaIcons} />
               </div>
-              <div className="flex flex-col gap-1 lg:flex-1 lg:min-h-0">
+              <div className={`flex flex-col gap-1 ${L('lg:flex-1 lg:min-h-0')}`}>
                 <div className="flex items-center gap-1 text-xs" role="tablist">
                   {[['2d', 'Plano 2D'], ['3d', 'Vista 3D']].map(([id, et]) => (
                     <button key={id} role="tab" aria-selected={vistaPlano === id} data-prueba={`pestana-${id}`} onClick={() => setVistaPlano(id)}
@@ -1348,7 +1397,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                     </button>
                   ))}
                 </div>
-                <div className={`${herramientasAbiertas ? 'h-[45vh]' : 'h-[calc(100dvh-8rem)]'} lg:h-auto lg:flex-1 lg:min-h-0 ${vistaPlano === '2d' ? '' : 'hidden'}`}>
+                <div data-prueba="plano-lienzo" className={`${compacto ? 'h-[calc(100dvh-8.5rem)] min-h-[320px]' : 'h-[calc(100dvh-8rem)] lg:h-auto lg:flex-1 lg:min-h-0'} ${vistaPlano === '2d' ? '' : 'hidden'}`}>
                   <PlanoCanvas
                     walls={plan.walls} elements={plan.elements} connections={plan.connections}
                     selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
@@ -1368,7 +1417,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                   <span className="ml-auto">Zoom {Math.round(zoom * 100)}%</span>
                 </div>
               </div>
-              <div id="plano-panel-datos" className="lg:w-[300px] lg:flex-shrink-0 lg:max-h-none">
+              <div id="plano-panel-datos" className={L('lg:w-[300px] lg:flex-shrink-0 lg:max-h-none')}>
                 {PanelLateral}
               </div>
             </div>
@@ -1520,6 +1569,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
           cuatro paredes, y al editar, las redibuja con las medidas nuevas. */}
       <DialogoBocetoIA abierto={dialogoBoceto} plan={plan} onCerrar={() => setDialogoBoceto(false)}
         onAplicar={(out) => handleChange({ walls: out.walls, elements: out.elements, connections: out.connections })} />
+      <CadcraftWebPlano abierto={!!cadcraftWeb} nombre={cadcraftWeb?.nombre} dxf={cadcraftWeb?.dxf || ''} onGuardado={traerDeCadcraft} onCerrar={() => setCadcraftWeb(null)} />
       <DialogoImportarCAD open={dialogoCAD} escala={plan.scale || 50} onImportar={importarCAD} onClose={() => setDialogoCAD(false)} />
 
       <DialogoSala
@@ -1561,7 +1611,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
 // Pantalla completa del editor: cuando está activa, portaliza la paleta, los
 // controles y el lienzo sobre el body para que ocupen todo el dispositivo;
 // cuando no, los deja en su sitio sin tocar el layout.
-function PantallaCompleta({ open, onClose, children, cabecera = null }) {
+function PantallaCompleta({ open, onClose, children, cabecera = null, compacto = false }) {
   if (!open) return <>{children}</>;
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex flex-col gap-2 overflow-hidden"
@@ -1580,7 +1630,7 @@ function PantallaCompleta({ open, onClose, children, cabecera = null }) {
           <Minimize2 className="w-3.5 h-3.5" /> Salir pantalla completa
         </button>
       </div>
-      <div className="flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto lg:overflow-hidden">{children}</div>
+      <div className={`flex-1 min-h-0 flex flex-col gap-2 overflow-y-auto ${compacto ? '' : 'lg:overflow-hidden'}`} style={{ overscrollBehavior: 'contain', WebkitOverflowScrolling: 'touch' }}>{children}</div>
     </div>,
     document.body
   );

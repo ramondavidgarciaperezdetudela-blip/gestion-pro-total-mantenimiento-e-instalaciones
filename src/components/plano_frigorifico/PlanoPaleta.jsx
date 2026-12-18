@@ -2,12 +2,13 @@ import React, { useState, useMemo } from 'react';
 import {
   Thermometer, Wind, Zap, ShieldAlert, Box, ChevronDown, Search, Boxes, Plus, Wand2, Sparkles, Loader2,
 } from 'lucide-react';
-import { CATEGORIAS, ELEMENTOS, elementosPorCategoria, DESCRIPCIONES_ELECTRICO } from '@/lib/planoFrigorificoCatalogo';
+import { APARTADOS as CATEGORIAS, ELEMENTOS, apartadoDe, DESCRIPCIONES_ELECTRICO, escalaMini } from '@/lib/planoFrigorificoCatalogo';
 import PlanoSimbolo from './PlanoSimbolo';
 import PlanoBarraHerramientas from './PlanoBarraHerramientas';
 import MenuElegirVersion from './MenuElegirVersion';
 
 const CAT_ICON = {
+  conductos: Wind, electricidad: Zap, aparamenta: Zap, calefaccion: Thermometer, acs: Thermometer,
   refrigeracion: Thermometer,
   clima: Wind,
   ventilacion: Wind,
@@ -44,9 +45,9 @@ export default function PlanoPaleta({
   // así al pulsarlo se elige entre el símbolo técnico y el icono IA.
   const conIA = (el) => (iaIcons[el.id] ? { ...el, image_url: iaIcons[el.id] } : el);
   const porCat = useMemo(() => {
-    const out = elementosPorCategoria();
-    Object.keys(out).forEach((k) => { out[k] = out[k].map(conIA); });
-    (extraElementos || []).forEach((it) => { (out[it.cat] = out[it.cat] || []).push(it); });
+    const out = {};
+    ELEMENTOS.forEach((e) => { (out[apartadoDe(e)] = out[apartadoDe(e)] || []).push(conIA(e)); });
+    (extraElementos || []).forEach((it) => { const a = apartadoDe(it); (out[a] = out[a] || []).push(it); });
     // El apartado «Iconos IA» enseña TODO el catálogo, no solo lo ya generado:
     // de un golpe se ve qué equipos tienen ya su icono y cuáles se pueden crear.
     out.ia = [
@@ -193,7 +194,7 @@ function ChipCat({ label, icon: Icon, count, activo, color, onClick }) {
 }
 
 function BotonEquipo({ el, activo, onClick, onCrearIA, creando }) {
-  const color = CAT_COLOR(el.cat);
+  const color = CAT_COLOR(apartadoDe(el));
   const [menu, setMenu] = useState(false);
   // Si el equipo tiene icono IA, al pulsarlo se abre el menú para elegir la
   // versión (estándar/IA). Si no, se coloca el símbolo estándar directamente.
@@ -228,7 +229,7 @@ function BotonEquipo({ el, activo, onClick, onCrearIA, creando }) {
           </span>
         )}
         <svg viewBox="-40 -30 80 60" width="84" height="62" style={{ display: 'block' }}>
-          <PlanoSimbolo el={{ ...el, type: el.id, id: 'pal-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color, w_m: el.w_m, h_m: el.h_m }} scale={52} mini />
+          <PlanoSimbolo el={{ ...el, type: el.id, id: 'pal-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color, w_m: el.w_m, h_m: el.h_m }} scale={escalaMini(el)} mini />
         </svg>
         <span className="text-[10px] leading-tight text-center w-full"
           style={{ color: activo ? color : 'hsl(var(--foreground))', fontWeight: activo ? 700 : 500 }}>
@@ -236,7 +237,7 @@ function BotonEquipo({ el, activo, onClick, onCrearIA, creando }) {
         </span>
         {/* Descripción clara de los símbolos eléctricos, para facilitar la
             lectura de la aparamenta en la paleta. */}
-        {el.cat === 'electrico' && DESCRIPCIONES_ELECTRICO[el.id] && (
+        {(el.cat === 'electrico') && DESCRIPCIONES_ELECTRICO[el.id] && (
           <span className="text-[9px] leading-tight text-center w-full text-muted-foreground italic">
             {DESCRIPCIONES_ELECTRICO[el.id]}
           </span>

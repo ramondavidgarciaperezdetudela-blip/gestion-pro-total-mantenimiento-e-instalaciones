@@ -6,6 +6,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## 1.187.0
+
+- Plano: cada apartado de equipos va por separado (Hidráulica, Calefacción y ACS; Ventilación y Conductos y difusores; Electricidad y Aparamenta).
+- Plano: iconos realistas en todos los equipos (aparamenta, hidráulica, calefacción, ACS, solar, climatización, ventilación) en menús, paleta y plano.
+- CAD: cada equipo se exporta como bloque con su dibujo real (líneas, círculos y arcos) y por capas de apartado; antes eran un rectángulo con una X. La hidráulica ya sale al DXF.
+- PDF y DXF de hojas: el símbolo de cada equipo se dibuja dentro de su caja.
+- Tableta: menús largos con desplazamiento propio, plano con todo el espacio y panel de herramientas que se abre y cierra; ya se puede mover el plano y dibujar.
+- Tableta: botón "Abrir en CADCraft" (versión web incluida) y "Abrir en otro programa CAD" (comparte el DXF con cualquier app CAD instalada).
+
 ## [1.103.1] — 2026-11-06
 
 ### Corregido
