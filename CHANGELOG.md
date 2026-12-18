@@ -15,6 +15,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.188.0] - 2026-12-18
+
+### Añadido
+- Planos: todos los iconos de equipos con dibujo realista de frente (unos 110 equipos nuevos de refrigeración, clima, ventilación, conductos, electricidad, aparamenta, hidráulica, calefacción, ACS, solar, seguridad y estructura) y nuevo apartado "Sanitarios y desagües". Cada uno tiene su bloque CAD.
+- Líneas con aspecto real: tubería frigorífica (gas aislada y líquido de cobre), cable eléctrico, conducto de chapa, desagüe de PVC y líneas nuevas de agua fría, ACS, calefacción y gas (diámetro y material).
+- Paredes: al dibujar se elige el tipo (ladrillo visto, bloque de hormigón, etc.) con colores bien diferenciados y si lleva cámara de aire (con su grosor). También se ve en 3D con textura.
+- Puertas con "Abre hacia" (dentro o fuera) y 3D más realista (depósitos, calderas, radiadores, sanitarios, luminarias, bombas).
+- Al pulsar el icono de cámara frigorífica se piden los datos de la cámara, igual que con el botón Cámara.
+- Presupuesto: selector "Precios de" con el proveedor elegido; el precio orientativo sale de su tarifa (mediana de los artículos que coinciden) y se indica la fuente en cada línea.
+
 ## [1.187.0] - 2026-12-18
 
 - Plano: cada apartado de equipos va por separado (Hidráulica, Calefacción y ACS; Ventilación y Conductos y difusores; Electricidad y Aparamenta).

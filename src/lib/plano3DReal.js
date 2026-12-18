@@ -16,7 +16,7 @@ import * as THREE from 'three';
 export { THREE };
 import { CAT_COLOR } from './planoFrigorificoCatalogo.js';
 import { esHueco, huecosDePared } from './planoHuecos.js';
-import { materialDe, espesorPared } from './planoParedes.js';
+import { materialDe, espesorPared, tieneCamaraAire, grosorCamaraAire } from './planoParedes.js';
 import {
   ALTURA_SUELO, altoPared, recintosDe, altoEquipo, cotaEquipo, techoEn, claseDe, pintura,
 } from './planoVista3D.js';
@@ -35,7 +35,28 @@ function mat(color, { alfa = 1, rugoso = 0.7, metal = 0.05, emisivo = null } = {
   }
   return m;
 }
-export const liberarMateriales = () => { matCache.forEach((m) => m.dispose()); matCache.clear(); };
+const texCache = new Map();
+/** Textura de ladrillo o bloque dibujada al vuelo (solo en navegador; en Node no hay canvas). */
+function texturaMuro(tipo, color) {
+  if (typeof document === 'undefined') return null;
+  const k = `${tipo}|${color}`;
+  if (texCache.has(k)) return texCache.get(k);
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = color; cx.fillRect(0, 0, 128, 128);
+  cx.strokeStyle = 'rgba(245,245,244,0.85)'; cx.lineWidth = 3;
+  const alto = tipo === 'ladrillo' ? 16 : 32; const largo = tipo === 'ladrillo' ? 40 : 64;
+  for (let y = 0; y < 128; y += alto) {
+    cx.beginPath(); cx.moveTo(0, y); cx.lineTo(128, y); cx.stroke();
+    const off = ((y / alto) % 2) * (largo / 2);
+    for (let x = -off; x < 128; x += largo) { cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x, y + alto); cx.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+  texCache.set(k, t);
+  return t;
+}
+export const liberarMateriales = () => { matCache.forEach((m) => m.dispose()); matCache.clear(); texCache.forEach((t) => t.dispose()); texCache.clear(); };
 
 function caja(w, h, d, color, x, y, z, opts = {}) {
   const g = new THREE.BoxGeometry(w, h, d);
@@ -171,6 +192,47 @@ function modeloEquipo(el, clase, ancho, fondo, alto, catColor) {
       const n = 5; for (let i = 0; i < n; i++) C(ancho * 0.9, 0.012, 0.012, '#9ca3af', 0, 0.045, -fondo * 0.35 + (fondo * 0.7 * i) / (n - 1));
       break;
     }
+    case 'deposito': {
+      const r = Math.min(ancho, fondo) / 2;
+      g.add(cilindro(r, r, alto * 0.9, cuerpo, 0, alto * 0.45, 0, { metal: 0.35, rugoso: 0.35 }));
+      const dom = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(cuerpo, { metal: 0.35, rugoso: 0.35 })); dom.position.y = alto * 0.9; g.add(dom);
+      for (const a of [0.7, 2.4, 4.0]) g.add(cilindro(0.02, 0.02, alto * 0.1, '#475569', Math.cos(a) * r * 0.8, alto * 0.05 - 0.0, Math.sin(a) * r * 0.8));
+      g.add(cilindro(0.03, 0.03, 0.2, '#b45309', r * 0.7, alto * 0.7, r * 0.7));
+      break;
+    }
+    case 'caldera': {
+      const cu = C(ancho, alto, fondo, '#e5e7eb', 0, alto / 2, 0, { rugoso: 0.35, metal: 0.2 }); conAristas(cu, '#94a3b8', 0.5);
+      C(ancho * 0.4, alto * 0.14, 0.012, '#0f172a', 0, alto * 0.78, fondo / 2 + 0.005, { emisivo: '#22c55e' });
+      for (const k of [-0.25, 0.25]) g.add(cilindro(0.025, 0.025, 0.02, '#475569', k * ancho, alto * 0.5, fondo / 2 + 0.01));
+      g.add(cilindro(0.05, 0.05, 0.3, '#94a3b8', ancho * 0.25, alto + 0.15, -fondo * 0.15, { metal: 0.5 }));
+      break;
+    }
+    case 'radiador': {
+      const n = Math.max(3, Math.round(ancho / 0.08));
+      for (let i = 0; i < n; i++) C((ancho / n) * 0.8, alto, Math.max(0.05, fondo * 0.6), '#f8fafc', (-ancho / 2) + (ancho / n) * (i + 0.5), alto / 2 + 0.1, 0, { rugoso: 0.3 });
+      C(ancho, 0.03, Math.max(0.05, fondo * 0.6), '#e5e7eb', 0, alto + 0.11, 0);
+      break;
+    }
+    case 'sanitario': {
+      const t = el.type;
+      if (t === 'lavabo') { C(ancho, 0.1, fondo, '#ffffff', 0, alto - 0.05, 0, { rugoso: 0.2 }); C(ancho * 0.3, alto - 0.1, fondo * 0.3, '#f1f5f9', 0, (alto - 0.1) / 2, -fondo * 0.25); C(ancho * 0.7, 0.01, fondo * 0.6, '#bae6fd', 0, alto + 0.002, 0, { alfa: 0.7 }); g.add(cilindro(0.012, 0.012, 0.12, '#94a3b8', 0, alto + 0.06, -fondo * 0.38, { metal: 0.7 })); }
+      else if (t === 'inodoro') { C(ancho * 0.9, alto * 0.9, fondo * 0.35, '#ffffff', 0, alto * 0.55, -fondo * 0.33, { rugoso: 0.2 }); C(ancho * 0.8, alto * 0.7, fondo * 0.5, '#ffffff', 0, alto * 0.35, fondo * 0.15, { rugoso: 0.2 }); C(ancho * 0.7, 0.02, fondo * 0.45, '#e2e8f0', 0, alto * 0.72, fondo * 0.17); }
+      else if (t === 'ducha') { C(ancho, 0.08, fondo, '#f1f5f9', 0, 0.04, 0, { rugoso: 0.25 }); C(ancho * 0.9, 0.01, fondo * 0.9, '#e2e8f0', 0, 0.085, 0); C(ancho, 1.9, 0.012, '#bae6fd', 0, 0.98, fondo / 2, { alfa: 0.25, rugoso: 0.05 }); g.add(cilindro(0.1, 0.1, 0.02, '#94a3b8', 0, 2.0, -fondo / 2 + 0.1, { metal: 0.6 })); }
+      else if (t === 'banera') { C(ancho, alto, fondo, '#ffffff', 0, alto / 2, 0, { rugoso: 0.2 }); C(ancho * 0.9, 0.01, fondo * 0.78, '#bae6fd', 0, alto + 0.002, 0, { alfa: 0.7 }); }
+      else { C(ancho, alto, fondo, '#cbd5e1', 0, alto / 2, 0, { metal: 0.6, rugoso: 0.25 }); for (const k of [-0.25, 0.25]) C(ancho * 0.4, 0.01, fondo * 0.7, '#94a3b8', k * ancho, alto + 0.002, 0); }
+      break;
+    }
+    case 'luminaria': {
+      C(ancho, 0.05, fondo, '#e5e7eb', 0, 0.025, 0); C(ancho * 0.92, 0.012, fondo * 0.8, '#fef9c3', 0, 0.006, 0, { emisivo: '#fde047' });
+      break;
+    }
+    case 'bomba': {
+      const r = Math.min(ancho, fondo) * 0.3;
+      g.add(cilindro(r, r, 0.12, '#0369a1', 0, 0.16, 0, { metal: 0.3 }));
+      C(ancho * 0.5, 0.2, fondo * 0.35, '#475569', 0, 0.32, 0, { metal: 0.4 });
+      C(ancho, 0.06, 0.06, '#94a3b8', 0, 0.16, 0, { metal: 0.6 });
+      break;
+    }
     case 'camara': {
       const cu = C(ancho, alto, fondo, '#f8fafc', 0, alto / 2, 0, { alfa: 0.6 }); conAristas(cu, '#3b82f6', 0.5);
       break;
@@ -203,11 +265,28 @@ function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
   const esp = w.camara ? Math.max(0.06, (Number(w.espesor_mm) || 100) / 1000) : (w.material || w.espesor_mm ? espesorPared(w) : 0.1);
   const color = w.color_pared || (w.camara ? '#f1f5f9' : (materialDe(w)?.color || '#d6d3d1'));
   const alfa = opc.murosTransparentes ? 0.3 : 1;
-  const pared = (ta, tb, z0, z1) => {
-    if (tb - ta < 0.005 || z1 - z0 < 0.005) return;
-    const mm = caja(tb - ta, z1 - z0, esp, color, (ta + tb) / 2, (z0 + z1) / 2, 0, { rugoso: w.camara ? 0.35 : 0.85, alfa });
+  const textura = !w.camara && !w.color_pared ? materialDe(w)?.textura : null;
+  const aire = !w.camara && tieneCamaraAire(w);
+  const aireM = aire ? grosorCamaraAire(w) / 1000 : 0;
+  const hoja = aire ? Math.max(0.03, (esp - aireM) / 2) : esp;
+  const unaHoja = (ta, tb, z0, z1, grosor, dz) => {
+    const mm = caja(tb - ta, z1 - z0, grosor, color, (ta + tb) / 2, (z0 + z1) / 2, dz, { rugoso: w.camara ? 0.35 : 0.85, alfa });
+    const tx = textura ? texturaMuro(textura, color) : null;
+    if (tx) {
+      const uv = mm.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * ((tb - ta) / 0.5), uv.getY(i) * ((z1 - z0) / 0.5));
+      mm.material = mm.material.clone(); mm.material.map = tx; mm.material.color = col('#ffffff'); mm.material.needsUpdate = true;
+    }
     if (w.camara) conAristas(mm, w.tipo === 'negativa' ? '#6366f1' : '#3b82f6', 0.45);
     grupo.add(mm);
+  };
+  const pared = (ta, tb, z0, z1) => {
+    if (tb - ta < 0.005 || z1 - z0 < 0.005) return;
+    if (!aire) { unaHoja(ta, tb, z0, z1, esp, 0); return; }
+    const dz = aireM / 2 + hoja / 2;
+    unaHoja(ta, tb, z0, z1, hoja, -dz); unaHoja(ta, tb, z0, z1, hoja, dz);
+    // Tapas arriba y abajo para cerrar la cámara de aire.
+    grupo.add(caja(tb - ta, 0.01, aireM, '#bae6fd', (ta + tb) / 2, z1 - 0.005, 0, { alfa: 0.6 }));
   };
   const huecos = huecosDePared(w, elements, scale, walls);
   let cursor = 0;
@@ -243,12 +322,13 @@ function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
     const bisagraIzq = !/izquierda|_izda/i.test(apertura);
     const pivote = new THREE.Group();
     const ah = ancho - 2 * g;
-    pivote.position.set(bisagraIzq ? h.t0 + g : h.t1 - g, z0, esp / 2);
-    const hoja = caja(ah, alturaHoja, 0.05, colHoja, bisagraIzq ? ah / 2 : -ah / 2, alturaHoja / 2, 0.025, { rugoso: 0.45 });
+    const sg = /dentro/i.test(String((el.datos || {}).sentido || '')) ? -1 : 1;   // hacia qué lado abre
+    pivote.position.set(bisagraIzq ? h.t0 + g : h.t1 - g, z0, sg * esp / 2);
+    const hoja = caja(ah, alturaHoja, 0.05, colHoja, bisagraIzq ? ah / 2 : -ah / 2, alturaHoja / 2, sg * 0.025, { rugoso: 0.45 });
     conAristas(hoja, '#0f172a', 0.4);
     pivote.add(hoja);
-    pivote.add(caja(0.02, 0.02, 0.07, '#111827', bisagraIzq ? ah * 0.9 : -ah * 0.9, alturaHoja * 0.5, 0.04));  // tirador
-    pivote.rotation.y = (bisagraIzq ? 1 : -1) * (65 * Math.PI) / 180;
+    pivote.add(caja(0.02, 0.02, 0.07, '#111827', bisagraIzq ? ah * 0.9 : -ah * 0.9, alturaHoja * 0.5, sg * 0.04));  // tirador
+    pivote.rotation.y = sg * (bisagraIzq ? 1 : -1) * (65 * Math.PI) / 180;
     grupo.add(pivote);
   });
 
@@ -262,7 +342,7 @@ function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
 
 // ── Tuberías, conductos, cables ──────────────────────────────────────────────────────────────────
 
-const ALT_RUTA = { refrigerante: 2.25, electrica: 2.0, conducto: 2.4, desague: 0.12 };
+const ALT_RUTA = { refrigerante: 2.25, electrica: 2.0, conducto: 2.4, desague: 0.12, agua_fria: 2.1, acs: 2.15, calefaccion: 2.2, gas: 2.05 };
 
 function tramoTubo(a, b, radio, color, opts = {}) {
   const dir = new THREE.Vector3().subVectors(b, a);
@@ -287,7 +367,11 @@ function construirConexion(c, porId, walls, scale, alturaSuelo) {
     ? [{ d: 0.04, r: 0.022, color: '#111827' }, { d: -0.04, r: 0.011, color: '#b45309' }]       // aspiración aislada + línea de líquido (cobre)
     : c.type === 'conducto' ? [{ d: 0, r: 0.16, color: '#9ca3af' }]
       : c.type === 'desague' ? [{ d: 0, r: 0.02, color: '#0d9488' }]
-        : [{ d: 0, r: 0.012, color: '#f59e0b' }];
+        : c.type === 'agua_fria' ? [{ d: 0, r: 0.016, color: '#2563eb' }]
+          : c.type === 'acs' ? [{ d: 0, r: 0.02, color: '#1f2937' }, { d: 0, r: 0.013, color: '#dc2626' }]
+            : c.type === 'calefaccion' ? [{ d: 0.03, r: 0.016, color: '#ea580c' }, { d: -0.03, r: 0.016, color: '#3b82f6' }]
+              : c.type === 'gas' ? [{ d: 0, r: 0.017, color: '#ca8a04' }]
+                : [{ d: 0, r: 0.012, color: '#f59e0b' }];
   lineas.forEach(({ d, r, color }) => {
     const pts = ruta.map((p, i) => {
       const n = i < ruta.length - 1 ? { x: ruta[i + 1].x - p.x, z: ruta[i + 1].z - p.z } : { x: p.x - ruta[i - 1].x, z: p.z - ruta[i - 1].z };

@@ -1,6 +1,8 @@
 import React, { useMemo } from 'react';
 import { dibujarExtra } from './simbolosExtras';
 import { dibujarRealista } from './simbolosRealistas';
+import './simbolosRealistasFrio';
+import './simbolosAmpliados';
 
 // Imagen realista (símbolo técnico) de una condensadora por aire, generada
 // como referencia de estilo. Se usa tal cual para que el elemento del plano
@@ -139,6 +141,8 @@ function dibujarImagen(w, h, x0, y0, id, url) {
 }
 
 function dibujar(tipo, w, h, x0, y0, id, color, datos, mini, glyph) {
+  const real = dibujarRealista(tipo, w, h, id);
+  if (real) return <g transform={`translate(${x0 + w / 2} ${y0 + h / 2})`}>{real}</g>;
   const cx = 0, cy = 0;
   switch (tipo) {
     case 'condensadora_aire':       return condAireAxial(w, h, x0, y0, id, datos, mini);

@@ -14,6 +14,7 @@
  * definitivo del fabricante.
  */
 
+import { LINEAS } from './planoLineas.js';
 import { elementoDe } from './planoFrigorificoCatalogo.js';
 
 /* ─── Tubería frigorífica ───────────────────────────────────────────────── */
@@ -214,8 +215,9 @@ export function presupuestoAproximado(plan, precioDe = () => null) {
     if (!def) continue;
     const precio = precioDe(tipo) ?? def.precio ?? 0;
     if (!precio) continue;
+    const nota = precioDe.detalle ? precioDe.detalle(tipo) : '';
     lineas.push({
-      concepto: def.label, unidades, precioUnidad: precio,
+      concepto: nota ? `${def.label} — ${nota}` : def.label, unidades, precioUnidad: precio,
       total: Math.round(precio * unidades * 100) / 100, categoria: def.cat,
     });
   }
@@ -241,6 +243,14 @@ export function presupuestoAproximado(plan, precioDe = () => null) {
       unidades: Math.round(metrosCable * 10) / 10, precioUnidad: 14,
       total: Math.round(metrosCable * 14 * 100) / 100, categoria: 'electrico', unidad: 'm',
     });
+  }
+
+  for (const t of ['agua_fria', 'acs', 'calefaccion', 'gas', 'desague', 'conducto']) {
+    const m = metros(t);
+    if (m > 0) {
+      const L = LINEAS[t];
+      lineas.push({ concepto: `${L.label} (tubería, aislamiento y accesorios)`, unidades: Math.round(m * 10) / 10, precioUnidad: L.precioM, total: Math.round(m * L.precioM * 100) / 100, categoria: 'hidraulica', unidad: 'm' });
+    }
   }
 
   const materiales = Math.round(lineas.reduce((n, l) => n + l.total, 0) * 100) / 100;
