@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Search } from 'lucide-react';
-import { CATEGORIAS, ELEMENTOS, elementosPorCategoria } from '@/lib/planoFrigorificoCatalogo';
+import { APARTADOS, ELEMENTOS, elementosDeApartado } from '@/lib/planoFrigorificoCatalogo';
 import { OpcionEquipo } from './PlanoMenuEquipos';
 
 /**
@@ -12,12 +12,11 @@ export default function PlanoPanelCatalogo({ activeType, onPick, extraPorCat = {
   const [texto, setTexto] = useState('');
   const conIA = (el) => (iaIcons[el.id] ? { ...el, image_url: iaIcons[el.id] } : el);
   const porCat = useMemo(() => {
-    const base = elementosPorCategoria();
-    return CATEGORIAS.map((cat) => ({
+    return APARTADOS.map((cat) => ({
       cat,
       items: cat.id === 'ia'
         ? [...ELEMENTOS.filter((e) => iaIcons[e.id]).map(conIA), ...(extraPorCat.ia || [])]
-        : [...(base[cat.id] || []).map(conIA), ...(extraPorCat[cat.id] || [])],
+        : elementosDeApartado(cat.id, extraPorCat).map(conIA),
     }));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [extraPorCat, iaIcons]);

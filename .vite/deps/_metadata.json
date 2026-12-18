@@ -1,0 +1,37 @@
+{
+  "hash": "5164505b",
+  "configHash": "2bf3bbb3",
+  "lockfileHash": "8bc85e20",
+  "browserHash": "da29f0f9",
+  "optimized": {
+    "react": {
+      "src": "../../../../home/claude/gestion-pro-total-mantenimiento-e-instalaciones/node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "be14b561",
+      "needsInterop": true
+    },
+    "react-dom": {
+      "src": "../../../../home/claude/gestion-pro-total-mantenimiento-e-instalaciones/node_modules/react-dom/index.js",
+      "file": "react-dom.js",
+      "fileHash": "c4d5aea0",
+      "needsInterop": true
+    },
+    "react/jsx-dev-runtime": {
+      "src": "../../../../home/claude/gestion-pro-total-mantenimiento-e-instalaciones/node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "d81ce662",
+      "needsInterop": true
+    },
+    "react/jsx-runtime": {
+      "src": "../../../../home/claude/gestion-pro-total-mantenimiento-e-instalaciones/node_modules/react/jsx-runtime.js",
+      "file": "react_jsx-runtime.js",
+      "fileHash": "f2daf534",
+      "needsInterop": true
+    }
+  },
+  "chunks": {
+    "chunk-QDZN6ZWF": {
+      "file": "chunk-QDZN6ZWF.js"
+    }
+  }
+}

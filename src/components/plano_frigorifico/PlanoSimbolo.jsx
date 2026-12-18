@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { dibujarExtra } from './simbolosExtras';
+import { dibujarRealista } from './simbolosRealistas';
 
 // Imagen realista (símbolo técnico) de una condensadora por aire, generada
 // como referencia de estilo. Se usa tal cual para que el elemento del plano
@@ -173,6 +174,8 @@ function dibujar(tipo, w, h, x0, y0, id, color, datos, mini, glyph) {
     case 'caja_toma':                return plenum(w, h, x0, y0, id, mini);
     case 'extractor_eolico':         return extractorEolico(w, h, x0, y0, id, mini);
     default: {
+      const real = dibujarRealista(tipo, w, h, id);
+      if (real) return real;
       const extra = dibujarExtra(tipo, w, h, x0, y0, id, color, datos, mini);
       if (extra) return extra;
       return generico(w, h, x0, y0, id, color, datos, mini, glyph);
