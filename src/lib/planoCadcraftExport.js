@@ -4,11 +4,13 @@
 import { ELEMENTOS } from './planoFrigorificoCatalogo.js';
 import { espesorPared } from './planoParedes.js';
 import { trazadoCad } from './planoCad.js';
+import { primitivasBloque } from './planoBloquesCad.js';
+import { apartadoDe } from './planoFrigorificoCatalogo.js';
 
-const ACI_CAT = { refrigeracion: 4, clima: 30, ventilacion: 3, electrico: 2, solar: 5, seguridad: 1, estructura: 6 };
+const ACI_CAT = { refrigeracion: 4, clima: 30, ventilacion: 3, electrico: 2, solar: 5, seguridad: 1, estructura: 6, hidraulica: 150 };
 const ACI_CONEXION = { refrigerante: 4, electrica: 2, conducto: 3 };
 const ACI_CAPA_CAD = { frio: 4, ventilacion: 3, electrico: 2, seguridad: 1, estructura: 6 };
-const CAPA_DE_CAT = { refrigeracion: 'frio', clima: 'frio', ventilacion: 'ventilacion', electrico: 'electrico', solar: 'electrico', seguridad: 'seguridad', estructura: 'estructura' };
+const CAPA_DE_CAT = { refrigeracion: 'frio', clima: 'frio', ventilacion: 'ventilacion', electrico: 'electrico', solar: 'electrico', seguridad: 'seguridad', estructura: 'estructura', hidraulica: 'frio' };
 const ACI_MAT = { ladrillo: 30, bloque_hormigon: 8, hormigon: 9, cemento: 253, yeso: 254, pladur: 252, panel_sandwich: 140, madera: 32, cristal: 4, otro: 7 };
 const CAPA_MAT = { ladrillo: 'LADRILLO', bloque_hormigon: 'BLOQUE', hormigon: 'HORMIGON', cemento: 'CEMENTO', yeso: 'YESO', pladur: 'PLADUR', panel_sandwich: 'PANEL', madera: 'MADERA', cristal: 'CRISTAL', otro: 'OTRO' };
 
@@ -17,12 +19,17 @@ const n = (v) => (Number.isFinite(v) ? Number(v.toFixed(5)) : 0);
 export const nombreBloque = (id) => 'EQ-' + String(id).toUpperCase().replace(/[^A-Z0-9]/g, '_');
 
 function bloque(def) {
-  const x = def.w_m / 2, y = def.h_m / 2, nombre = nombreBloque(def.id);
+  const hx = def.w_m / 2, hy = def.h_m / 2, m = Math.min(hx, hy), nombre = nombreBloque(def.id);
   const ln = (a, b, c, d) => par(0, 'LINE') + par(8, '0') + par(10, n(a)) + par(20, n(b)) + par(30, 0) + par(11, n(c)) + par(21, n(d)) + par(31, 0);
+  const ents = primitivasBloque(def).map(([t, ...q]) => {
+    if (t === 'L') return ln(q[0] * hx, q[1] * hy, q[2] * hx, q[3] * hy);
+    if (t === 'R') return ln(q[0] * hx, q[1] * hy, q[2] * hx, q[1] * hy) + ln(q[2] * hx, q[1] * hy, q[2] * hx, q[3] * hy) + ln(q[2] * hx, q[3] * hy, q[0] * hx, q[3] * hy) + ln(q[0] * hx, q[3] * hy, q[0] * hx, q[1] * hy);
+    if (t === 'C') return par(0, 'CIRCLE') + par(8, '0') + par(10, n(q[0] * hx)) + par(20, n(q[1] * hy)) + par(30, 0) + par(40, n(q[2] * m));
+    if (t === 'A') return par(0, 'ARC') + par(8, '0') + par(10, n(q[0] * hx)) + par(20, n(q[1] * hy)) + par(30, 0) + par(40, n(q[2] * m)) + par(50, n(((q[3] % 360) + 360) % 360)) + par(51, n(((q[4] % 360) + 360) % 360));
+    return par(0, 'TEXT') + par(8, '0') + par(10, n(q[0] * hx)) + par(20, n(q[1] * hy)) + par(30, 0) + par(40, n(q[2] * m)) + par(1, String(q[3]).replace(/[^\x20-\x7e]/g, '?')) + par(72, 1) + par(11, n(q[0] * hx)) + par(21, n(q[1] * hy)) + par(31, 0) + par(73, 2);
+  }).join('');
   return par(0, 'BLOCK') + par(8, '0') + par(2, nombre) + par(70, 0) + par(10, 0) + par(20, 0) + par(30, 0) + par(3, nombre)
-    + ln(-x, -y, x, -y) + ln(x, -y, x, y) + ln(x, y, -x, y) + ln(-x, y, -x, -y) + ln(-x, -y, x, y) + ln(-x, y, x, -y)
-    + par(0, 'TEXT') + par(8, '0') + par(10, 0) + par(20, 0) + par(30, 0) + par(40, n(0.3 * Math.min(def.w_m, def.h_m))) + par(1, def.glyph || def.label.slice(0, 3).toUpperCase()) + par(72, 1) + par(11, 0) + par(21, 0) + par(31, 0) + par(73, 2)
-    + par(0, 'ENDBLK') + par(8, '0');
+    + ents + par(0, 'ENDBLK') + par(8, '0');
 }
 
 /** @returns {{texto:string, paredes:number, equipos:number}} */
@@ -64,7 +71,7 @@ export function construirDXFCadcraft({ walls = [], elements = [], connections = 
   for (const e of elements) {
     const def = ELEMENTOS.find((d) => d.id === e.type);
     if (!def || !ACI_CAT[def.cat]) continue;
-    const capa = `EQUIPO-${def.cat.toUpperCase()}`;
+    const capa = `EQUIPO-${String(apartadoDe(def)).toUpperCase()}`;
     capas.set(capa, ACI_CAT[def.cat]);
     usados.set(def.id, def);
     equipos++;

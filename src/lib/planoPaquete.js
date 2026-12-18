@@ -10,6 +10,7 @@
  * papel (A4 o A3), cajetín y numeración de hojas. Sin React: se puede probar solo.
  */
 import { jsPDF } from 'jspdf';
+import { primitivasBloque } from './planoBloquesCad.js';
 import { elementoDe } from './planoFrigorificoCatalogo.js';
 import { longitudConexion, resumenTuberias } from './planoCalculo.js';
 import { camarasDePlano, cargaFrigorifica } from './planoCargaFrigorifica.js';
@@ -165,6 +166,22 @@ function esquinas(el, scale) {
     .map(([dx, dy]) => ({ x: el.x + dx * cos - dy * sin, y: el.y + dx * sin + dy * cos }));
 }
 
+/** Dibuja dentro de la caja del elemento su símbolo real (el mismo del bloque CAD), girado como el elemento. */
+function dibujarSimboloCad(doc, el, def, scale, X, Y) {
+  const hx = ((el.w_m || def?.w_m || 0.5) * scale) / 2, hy = ((el.h_m || def?.h_m || 0.5) * scale) / 2;
+  const a = ((el.rot || 0) * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
+  const P = (u, v) => { const dx = u * hx, dy = v * hy; return [X(el.x + dx * cos - dy * sin), Y(el.y + dx * sin + dy * cos)]; };
+  const m = Math.min(hx, hy);
+  const arco = (cx, cy, r, a0, a1) => { let t0 = a0, t1 = a1; while (t1 <= t0) t1 += 360; const n = Math.max(6, Math.ceil((t1 - t0) / 20)); let prev = null; for (let i = 0; i <= n; i++) { const t = ((t0 + ((t1 - t0) * i) / n) * Math.PI) / 180; const q = P(cx + (r * m / hx) * Math.cos(t), cy + (r * m / hy) * Math.sin(t)); if (prev) doc.line(prev[0], prev[1], q[0], q[1]); prev = q; } };
+  const prim = primitivasBloque(def || { id: el.type, label: '', glyph: el.glyph });
+  prim.forEach(([t, ...q]) => {
+    if (t === 'L') { const p1 = P(q[0], q[1]), p2 = P(q[2], q[3]); doc.line(p1[0], p1[1], p2[0], p2[1]); }
+    else if (t === 'R') { const c = [P(q[0], q[1]), P(q[2], q[1]), P(q[2], q[3]), P(q[0], q[3])]; for (let k = 0; k < 4; k++) doc.line(c[k][0], c[k][1], c[(k + 1) % 4][0], c[(k + 1) % 4][1]); }
+    else if (t === 'C') arco(q[0], q[1], q[2], 0, 359.9);
+    else if (t === 'A') arco(q[0], q[1], q[2], q[3], q[4]);
+  });
+}
+
 /** Dibuja la planta de un apartado y devuelve la numeración de sus elementos. */
 export function dibujarPlanta(doc, { modo, plan, elements, walls, connections, box }) {
   const scale = plan.scale || 50;
@@ -224,6 +241,10 @@ export function dibujarPlanta(doc, { modo, plan, elements, walls, connections, b
     doc.lines(q.slice(1).map((p, k) => [X(p.x) - X(q[k].x), Y(p.y) - Y(q[k].y)]).concat([[X(q[0].x) - X(q[3].x), Y(q[0].y) - Y(q[3].y)]]), X(q[0].x), Y(q[0].y), [1, 1], 'FD', true);
     const wmm = (el.w_m || 0.5) * scale * mmPorPx, hmm = (el.h_m || 0.5) * scale * mmPorPx;
     if (wmm > 4 && hmm > 3) {
+      doc.setDrawColor(...col); doc.setLineWidth(0.18);
+      dibujarSimboloCad(doc, el, elementoDe(el.type || el.id), scale, X, Y);
+      doc.setLineWidth(0.35);
+    } else if (wmm > 2 && hmm > 2) {
       doc.setFontSize(Math.min(7, Math.max(3.5, hmm * 0.7))); doc.setTextColor(...col); doc.setFont(undefined, 'bold');
       doc.text(el.glyph || elementoDe(el.type || el.id)?.glyph || '', X(el.x), Y(el.y), { align: 'center', baseline: 'middle' });
     }

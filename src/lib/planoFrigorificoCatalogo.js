@@ -37,6 +37,60 @@ export const CATEGORIAS = [
   { id: 'ia', label: 'Iconos IA', color: '#6366f1', capa: 'estructura' },
 ];
 
+/* ─── Apartados de la paleta ─────────────────────────────────────────────
+ * La categoría (`cat`) sigue mandando para las capas, el presupuesto y los
+ * planos; el APARTADO es solo cómo se agrupan los símbolos en los menús, para
+ * que cada tema tenga su propio menú: hidráulica, calefacción y ACS por un
+ * lado; ventilación y conductos por otro; electricidad y aparamenta aparte. */
+export const APARTADOS = [
+  { id: 'refrigeracion', label: 'Refrigeración', color: '#06B6D4', cat: 'refrigeracion' },
+  { id: 'clima', label: 'Climatización', color: '#F59E0B', cat: 'clima' },
+  { id: 'ventilacion', label: 'Ventilación', color: '#10b981', cat: 'ventilacion' },
+  { id: 'conductos', label: 'Conductos y difusores', color: '#14B8A6', cat: 'ventilacion' },
+  { id: 'electricidad', label: 'Electricidad', color: '#EAB308', cat: 'electrico' },
+  { id: 'aparamenta', label: 'Aparamenta', color: '#F97316', cat: 'electrico' },
+  { id: 'solar', label: 'Placas solares', color: '#2563EB', cat: 'solar' },
+  { id: 'hidraulica', label: 'Hidráulica', color: '#0EA5E9', cat: 'hidraulica' },
+  { id: 'calefaccion', label: 'Calefacción', color: '#EF4444', cat: 'hidraulica' },
+  { id: 'acs', label: 'ACS (agua caliente)', color: '#EC4899', cat: 'hidraulica' },
+  { id: 'seguridad', label: 'Seguridad', color: '#DC2626', cat: 'seguridad' },
+  { id: 'estructura', label: 'Estructura', color: '#A855F7', cat: 'estructura' },
+  { id: 'ia', label: 'Iconos IA', color: '#6366f1', cat: 'ia' },
+];
+
+const APARTADO_DE_ID = {};
+const en = (apartado, ids) => ids.split(' ').forEach((i) => { APARTADO_DE_ID[i] = apartado; });
+en('calefaccion', 'caldera aerotermia radiador colector_suelo_radiante deposito_inercia caldera_biomasa toallero_electrico');
+en('acs', 'acumulador_acs termo_electrico captador_solar_termico interacumulador_solar valvula_termostatica bomba_recirculacion calentador_gas');
+en('conductos', 'rejilla_impulsion rejilla_retorno rejilla_extraccion difusor_circular difusor_lineal difusor_4_vias boca_impulsion boca_retorno compuerta_cortafuego compuerta_regulacion silenciador caja_toma');
+en('ventilacion', 'ventilador_extraccion ventilador_impulsion uvt extractor_eolico recuperador filtro_aire humidificador bateria_calor');
+en('aparamenta', 'magnetotermico diferencial contactor guardamotor variador automata fusible seccionador interruptor_seccionador spd_transitorias rele_sobretension rele_termico pulsador conmutador temporizador');
+
+/** Escala (px por metro) para dibujar un elemento a todo el tamaño de su
+ *  miniatura (72 x 52 px): así una válvula de 20 cm se ve igual de grande que
+ *  una caldera y se reconoce. */
+export function escalaMini(el, ancho = 72, alto = 52) {
+  const w = Math.max(0.05, Number(el?.w_m) || 0.5);
+  const h = Math.max(0.05, Number(el?.h_m) || 0.5);
+  return Math.min(ancho / w, alto / h);
+}
+
+/** Apartado de la paleta al que pertenece un elemento (del catálogo o propio). */
+export function apartadoDe(el) {
+  const id = el?.id || el?.type;
+  if (APARTADO_DE_ID[id]) return APARTADO_DE_ID[id];
+  const cat = el?.cat;
+  if (cat === 'electrico') return 'electricidad';
+  return APARTADOS.some((a) => a.id === cat) ? cat : (cat || 'estructura');
+}
+
+/** Elementos de un apartado: catálogo + propios (extraPorCat: {cat: [..]}). */
+export function elementosDeApartado(apartadoId, extraPorCat = {}) {
+  const base = ELEMENTOS.filter((e) => apartadoDe(e) === apartadoId);
+  const extra = Object.values(extraPorCat || {}).flat().filter((e) => e && apartadoDe(e) === apartadoId);
+  return [...base, ...extra];
+}
+
 export const CAT_COLOR = CATEGORIAS.reduce((m, c) => { m[c.id] = c.color; return m; }, {});
 
 /** Capa (layer) a la que pertenece una categoría, para mostrar/ocultar
