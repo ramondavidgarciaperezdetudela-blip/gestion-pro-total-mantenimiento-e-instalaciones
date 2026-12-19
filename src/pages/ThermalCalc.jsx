@@ -14,6 +14,7 @@ import CompanyHeader from '../components/CompanyHeader';
 import { ThermalLoadBreakdown, PressureChart, EfficiencyRadar } from '../components/ThermalCharts';
 import EquipmentSelector, { CLIMATE_CATALOG } from '../components/EquipmentSelector';
 import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
+import ColumnasCalculo from '@/componentes/estudio/ColumnasCalculo';
 
 const REFRIGERANTS = ['R-32', 'R-410A', 'R-290', 'R-407C', 'R-134a', 'R-449A', 'R-452A', 'R-448A'];
 
@@ -338,222 +339,226 @@ export default function ThermalCalc() {
   };
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="max-w-6xl">
       <CabeceraEstudio familia="clima" icono={<Thermometer className="w-6 h-6" />}
         titulo="Cálculo Térmico - Climatización" />
 
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <BuscadorCliente
-                contacts={contacts}
-                value={form.contact_id}
-                onValueChange={v => {
-              const c = contacts.find(co => co.id === v);
-              setForm({...form, contact_id: v, contact_name: c ? `${c.name} ${c.surname || ''}` : ''});
-            }}
-                placeholder="Vincular a cliente (opcional)"
-              />
-            <Select value={form.refrigerant_type} onValueChange={v => setForm({...form, refrigerant_type: v})}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>{REFRIGERANTS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-
-          {existingCalcId && (
-            <div className="text-xs text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1">
-              <RefreshCw className="w-3 h-3" />
-              Existe un cálculo guardado para este cliente — al guardar se actualizará
-            </div>
-          )}
-
-          <div className="bg-blue-50 p-3 rounded-lg space-y-2">
-            <p className="text-sm font-medium text-blue-700">Dimensiones del local</p>
-            <div className="grid grid-cols-3 gap-2">
-              <div><label className="text-[10px] text-gray-500">Largo (m)</label><NumberField value={form.length} onChange={v => setForm({...form, length: v})} /></div>
-              <div><label className="text-[10px] text-gray-500">Ancho (m)</label><NumberField value={form.width} onChange={v => setForm({...form, width: v})} /></div>
-              <div><label className="text-[10px] text-gray-500">Alto (m)</label><NumberField value={form.height} onChange={v => setForm({...form, height: v})} /></div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div>
-                <label className="text-[10px] text-gray-500">Orientación</label>
-                <Select value={form.orientation} onValueChange={v => setForm({...form, orientation: v})}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="norte">Norte</SelectItem>
-                    <SelectItem value="sur">Sur</SelectItem>
-                    <SelectItem value="este">Este</SelectItem>
-                    <SelectItem value="oeste">Oeste</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <label className="text-[10px] text-gray-500">Aislamiento</label>
-                <Select value={form.insulation_type} onValueChange={v => setForm({...form, insulation_type: v})}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="bueno">Bueno</SelectItem>
-                    <SelectItem value="medio">Medio</SelectItem>
-                    <SelectItem value="malo">Malo</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div><label className="text-[10px] text-gray-500">Sup. ventanas (m²)</label><NumberField value={form.window_area} onChange={v => setForm({...form, window_area: v})} /></div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <div><label className="text-[10px] text-gray-500">Nº personas</label><NumberField decimals={false} value={form.num_people} onChange={v => setForm({...form, num_people: v})} /></div>
-              <div><label className="text-[10px] text-gray-500">Calor equipos (W)</label><NumberField value={form.equipment_heat} onChange={v => setForm({...form, equipment_heat: v})} /></div>
-              <div><label className="text-[10px] text-gray-500">T. exterior (°C)</label><NumberField value={form.exterior_temp} onChange={v => setForm({...form, exterior_temp: v})} /></div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <div><label className="text-[10px] text-gray-500">T. objetivo interior (°C)</label><NumberField value={form.target_temp} onChange={v => setForm({...form, target_temp: v})} /></div>
-            </div>
-          </div>
-
-          <div className="bg-gray-50 p-3 rounded-lg space-y-2">
-            <p className="text-sm font-medium">Distancias de instalación</p>
-            <div className="grid grid-cols-2 gap-2">
-              <div><label className="text-[10px] text-gray-500">Longitud tubería (m)</label><NumberField value={form.pipe_distance} onChange={v => setForm({...form, pipe_distance: v})} /></div>
-              <div><label className="text-[10px] text-gray-500">Diferencia altura (m)</label><NumberField value={form.pipe_height_diff} onChange={v => setForm({...form, pipe_height_diff: v})} /></div>
-            </div>
-          </div>
-
-          <Button onClick={calculate} className="w-full bg-red-600 hover:bg-red-700">
-            <Calculator className="w-4 h-4 mr-2" /> Calcular
-          </Button>
-        </CardContent>
-      </Card>
-
-      {result && breakdown && (
-        <div ref={printRef} className="space-y-4">
-          <DatosClienteId id={form.contact_id} nombre={form.contact_name} />
-          <CompanyHeader className="mb-4 hidden-screen" />
-
-          {/* KPIs */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <div className="bg-red-50 border border-red-200 p-3 rounded-lg text-center">
-              <p className="text-2xl font-bold text-red-600">{result.loadW} W</p>
-              <p className="text-xs text-red-500">Carga térmica total</p>
-            </div>
-            <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg text-center">
-              <p className="text-2xl font-bold text-orange-600">{result.loadFrigorias}</p>
-              <p className="text-xs text-orange-500">Frigorías/hora</p>
-            </div>
-            <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg text-center">
-              <p className="text-2xl font-bold text-blue-600">{result.loadKW} kW</p>
-              <p className="text-xs text-blue-500">Potencia necesaria</p>
-            </div>
-            <div className="bg-green-50 border border-green-200 p-3 rounded-lg text-center">
-              <p className="text-2xl font-bold text-green-600">{result.equip.power_kw} kW</p>
-              <p className="text-xs text-green-500">Equipo sugerido</p>
-            </div>
-          </div>
-
-          {/* Gráfico del desglose de la carga térmica (imagen del resultado) */}
-          {breakdown && (
-            <div className="bg-white border border-gray-200 rounded-lg p-3 mt-3">
-              <p className="text-sm font-semibold text-gray-700 mb-2">Desglose de la carga térmica (W)</p>
-              <ResponsiveContainer width="100%" height={190}>
-                <BarChart data={[
-                  { n: 'Paredes/Techo', w: Math.round(breakdown.wallLoad || 0), c: '#ef4444' },
-                  { n: 'Ventanas', w: Math.round(breakdown.windowLoad || 0), c: '#f59e0b' },
-                  { n: 'Personas', w: Math.round(breakdown.peopleLoad || 0), c: '#3b82f6' },
-                  { n: 'Equipos', w: Math.round(breakdown.equipLoad || 0), c: '#10b981' },
-                ]} margin={{ left: 4, right: 12, top: 4, bottom: 4 }}>
-                  <XAxis dataKey="n" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip formatter={(v) => [`${v} W`, 'Carga']} />
-                  <Bar dataKey="w" radius={[4, 4, 0, 0]}>
-                    {[0, 1, 2, 3].map((i) => <Cell key={i} fill={['#ef4444', '#f59e0b', '#3b82f6', '#10b981'][i]} />)}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-              <p className="text-[10px] text-gray-400 mt-1">Incluye un +15% de mayoración de seguridad en el total. Ajusta los deslizadores para afinar cada partida.</p>
-            </div>
-          )}
-
-          {/* Gráficas interactivas */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <ThermalLoadBreakdown breakdown={breakdown} onAdjust={handleBreakdownAdjust} />
-            <EfficiencyRadar scores={result.efficiencyScores} />
-          </div>
-
-          <PressureChart pressureData={result.pr} refrigerant={form.refrigerant_type} />
-
-          {/* Selector multi-marca con normativa RITE+FGAS */}
-          <Card className="border-green-200">
-            <CardHeader className="bg-green-50 py-3">
-              <CardTitle className="text-green-700 text-base">Selección de equipo — RITE y gases fluorados</CardTitle>
-            </CardHeader>
-            <CardContent className="p-4">
-              <EquipmentSelector
-                mode="clima"
-                loadKW={result.loadW / 1000}
-                onSelect={(eq) => setResult(prev => ({ ...prev, equip: eq, alternatives: [eq, ...prev.alternatives.filter(a => a.model !== eq.model)].slice(0, 3) }))}
-              />
-              {result.extraGrams > 0 && (
-                <div className="mt-3 p-2 bg-yellow-100 rounded text-yellow-800 text-sm">
-                  ⚠️ Distancia ({result.actualDist}m) supera máximo ({result.maxDist}m). Añadir <strong>{result.extraGrams}g</strong> de {form.refrigerant_type} extra.
+      <ColumnasCalculo unidades={['W', 'kW', 'frig/h']}
+        datos={(
+          <>
+            <Card>
+              <CardContent className="p-4 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <BuscadorCliente
+                      contacts={contacts}
+                      value={form.contact_id}
+                      onValueChange={v => {
+                    const c = contacts.find(co => co.id === v);
+                    setForm({...form, contact_id: v, contact_name: c ? `${c.name} ${c.surname || ''}` : ''});
+                  }}
+                      placeholder="Vincular a cliente (opcional)"
+                    />
+                  <Select value={form.refrigerant_type} onValueChange={v => setForm({...form, refrigerant_type: v})}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>{REFRIGERANTS.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
+                  </Select>
                 </div>
-              )}
-            </CardContent>
-          </Card>
 
-          {/* Presiones */}
-          <Card className="border-blue-100">
-            <CardContent className="p-4">
-              <p className="font-semibold text-sm mb-2 text-blue-700">Presiones {form.refrigerant_type}</p>
-              <div className="grid grid-cols-3 md:grid-cols-4 gap-2 text-xs">
-                {Object.entries(result.pr).map(([t, p]) => (
-                  <div key={t} className="bg-blue-50 rounded p-2 text-center">
-                    <p className="text-gray-500">{t}</p>
-                    <p className="font-bold text-blue-700">{p} bar</p>
+                {existingCalcId && (
+                  <div className="text-xs text-blue-600 bg-blue-50 px-3 py-1.5 rounded flex items-center gap-1">
+                    <RefreshCw className="w-3 h-3" />
+                    Existe un cálculo guardado para este cliente — al guardar se actualizará
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+                )}
 
-          {/* Materiales */}
-          <Card>
-            <CardContent className="p-4">
-              <p className="font-semibold text-sm mb-2">Material necesario para la instalación</p>
-              <div className="overflow-x-auto -mx-1">
-              <table className="w-full text-xs border-collapse min-w-[300px]">
-                <thead><tr className="bg-gray-100">
-                  <th className="border p-1 text-left">Material</th>
-                  <th className="border p-1 text-right">Cantidad</th>
-                  <th className="border p-1 text-left">Unidad</th>
-                </tr></thead>
-                <tbody>
-                  {result.materials.map((m, i) => (
-                    <tr key={i} className="border-b">
-                      <td className="border p-1">{m.material}</td>
-                      <td className="border p-1 text-right">{m.quantity}</td>
-                      <td className="border p-1">{m.specification}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              </div>
-            </CardContent>
-          </Card>
+                <div className="bg-blue-50 p-3 rounded-lg space-y-2">
+                  <p className="text-sm font-medium text-blue-700">Dimensiones del local</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div><label className="text-[10px] text-gray-500">Largo (m)</label><NumberField value={form.length} onChange={v => setForm({...form, length: v})} /></div>
+                    <div><label className="text-[10px] text-gray-500">Ancho (m)</label><NumberField value={form.width} onChange={v => setForm({...form, width: v})} /></div>
+                    <div><label className="text-[10px] text-gray-500">Alto (m)</label><NumberField value={form.height} onChange={v => setForm({...form, height: v})} /></div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <label className="text-[10px] text-gray-500">Orientación</label>
+                      <Select value={form.orientation} onValueChange={v => setForm({...form, orientation: v})}>
+                        <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="norte">Norte</SelectItem>
+                          <SelectItem value="sur">Sur</SelectItem>
+                          <SelectItem value="este">Este</SelectItem>
+                          <SelectItem value="oeste">Oeste</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-gray-500">Aislamiento</label>
+                      <Select value={form.insulation_type} onValueChange={v => setForm({...form, insulation_type: v})}>
+                        <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="bueno">Bueno</SelectItem>
+                          <SelectItem value="medio">Medio</SelectItem>
+                          <SelectItem value="malo">Malo</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div><label className="text-[10px] text-gray-500">Sup. ventanas (m²)</label><NumberField value={form.window_area} onChange={v => setForm({...form, window_area: v})} /></div>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div><label className="text-[10px] text-gray-500">Nº personas</label><NumberField decimals={false} value={form.num_people} onChange={v => setForm({...form, num_people: v})} /></div>
+                    <div><label className="text-[10px] text-gray-500">Calor equipos (W)</label><NumberField value={form.equipment_heat} onChange={v => setForm({...form, equipment_heat: v})} /></div>
+                    <div><label className="text-[10px] text-gray-500">T. exterior (°C)</label><NumberField value={form.exterior_temp} onChange={v => setForm({...form, exterior_temp: v})} /></div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><label className="text-[10px] text-gray-500">T. objetivo interior (°C)</label><NumberField value={form.target_temp} onChange={v => setForm({...form, target_temp: v})} /></div>
+                  </div>
+                </div>
 
-          {/* Acciones */}
-          <div className="flex gap-2 flex-wrap">
-            <PrintButton contentRef={printRef} title="Cálculo Térmico Clima" />
-            <Button onClick={generatePDF} variant="outline" className="gap-2">
-              <FileDown className="w-4 h-4" /> PDF completo
-            </Button>
-            {form.contact_id && (
-              <Button onClick={saveToClient} disabled={saving} className={`gap-2 ${saved ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'} text-white`}>
-                {saved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
-                {saved ? '¡Guardado en cliente!' : saving ? 'Guardando...' : existingCalcId ? 'Actualizar en cliente' : 'Guardar en cliente'}
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
+                <div className="bg-gray-50 p-3 rounded-lg space-y-2">
+                  <p className="text-sm font-medium">Distancias de instalación</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div><label className="text-[10px] text-gray-500">Longitud tubería (m)</label><NumberField value={form.pipe_distance} onChange={v => setForm({...form, pipe_distance: v})} /></div>
+                    <div><label className="text-[10px] text-gray-500">Diferencia altura (m)</label><NumberField value={form.pipe_height_diff} onChange={v => setForm({...form, pipe_height_diff: v})} /></div>
+                  </div>
+                </div>
+
+                <Button onClick={calculate} className="w-full bg-red-600 hover:bg-red-700">
+                  <Calculator className="w-4 h-4 mr-2" /> Calcular
+                </Button>
+              </CardContent>
+            </Card>
+          </>
+        )}
+        resultados={result && breakdown && (
+          <div ref={printRef} className="space-y-4">
+                    <DatosClienteId id={form.contact_id} nombre={form.contact_name} />
+                    <CompanyHeader className="mb-4 hidden-screen" />
+
+                    {/* KPIs */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <div className="bg-red-50 border border-red-200 p-3 rounded-lg text-center">
+                        <p className="text-2xl font-bold text-red-600">{result.loadW} W</p>
+                        <p className="text-xs text-red-500">Carga térmica total</p>
+                      </div>
+                      <div className="bg-orange-50 border border-orange-200 p-3 rounded-lg text-center">
+                        <p className="text-2xl font-bold text-orange-600">{result.loadFrigorias}</p>
+                        <p className="text-xs text-orange-500">Frigorías/hora</p>
+                      </div>
+                      <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg text-center">
+                        <p className="text-2xl font-bold text-blue-600">{result.loadKW} kW</p>
+                        <p className="text-xs text-blue-500">Potencia necesaria</p>
+                      </div>
+                      <div className="bg-green-50 border border-green-200 p-3 rounded-lg text-center">
+                        <p className="text-2xl font-bold text-green-600">{result.equip.power_kw} kW</p>
+                        <p className="text-xs text-green-500">Equipo sugerido</p>
+                      </div>
+                    </div>
+
+                    {/* Gráfico del desglose de la carga térmica (imagen del resultado) */}
+                    {breakdown && (
+                      <div className="bg-white border border-gray-200 rounded-lg p-3 mt-3">
+                        <p className="text-sm font-semibold text-gray-700 mb-2">Desglose de la carga térmica (W)</p>
+                        <ResponsiveContainer width="100%" height={190}>
+                          <BarChart data={[
+                            { n: 'Paredes/Techo', w: Math.round(breakdown.wallLoad || 0), c: '#ef4444' },
+                            { n: 'Ventanas', w: Math.round(breakdown.windowLoad || 0), c: '#f59e0b' },
+                            { n: 'Personas', w: Math.round(breakdown.peopleLoad || 0), c: '#3b82f6' },
+                            { n: 'Equipos', w: Math.round(breakdown.equipLoad || 0), c: '#10b981' },
+                          ]} margin={{ left: 4, right: 12, top: 4, bottom: 4 }}>
+                            <XAxis dataKey="n" tick={{ fontSize: 11 }} />
+                            <YAxis tick={{ fontSize: 10 }} />
+                            <Tooltip formatter={(v) => [`${v} W`, 'Carga']} />
+                            <Bar dataKey="w" radius={[4, 4, 0, 0]}>
+                              {[0, 1, 2, 3].map((i) => <Cell key={i} fill={['#ef4444', '#f59e0b', '#3b82f6', '#10b981'][i]} />)}
+                            </Bar>
+                          </BarChart>
+                        </ResponsiveContainer>
+                        <p className="text-[10px] text-gray-400 mt-1">Incluye un +15% de mayoración de seguridad en el total. Ajusta los deslizadores para afinar cada partida.</p>
+                      </div>
+                    )}
+
+                    {/* Gráficas interactivas */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <ThermalLoadBreakdown breakdown={breakdown} onAdjust={handleBreakdownAdjust} />
+                      <EfficiencyRadar scores={result.efficiencyScores} />
+                    </div>
+
+                    <PressureChart pressureData={result.pr} refrigerant={form.refrigerant_type} />
+
+                    {/* Selector multi-marca con normativa RITE+FGAS */}
+                    <Card className="border-green-200">
+                      <CardHeader className="bg-green-50 py-3">
+                        <CardTitle className="text-green-700 text-base">Selección de equipo — RITE y gases fluorados</CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-4">
+                        <EquipmentSelector
+                          mode="clima"
+                          loadKW={result.loadW / 1000}
+                          onSelect={(eq) => setResult(prev => ({ ...prev, equip: eq, alternatives: [eq, ...prev.alternatives.filter(a => a.model !== eq.model)].slice(0, 3) }))}
+                        />
+                        {result.extraGrams > 0 && (
+                          <div className="mt-3 p-2 bg-yellow-100 rounded text-yellow-800 text-sm">
+                            ⚠️ Distancia ({result.actualDist}m) supera máximo ({result.maxDist}m). Añadir <strong>{result.extraGrams}g</strong> de {form.refrigerant_type} extra.
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+
+                    {/* Presiones */}
+                    <Card className="border-blue-100">
+                      <CardContent className="p-4">
+                        <p className="font-semibold text-sm mb-2 text-blue-700">Presiones {form.refrigerant_type}</p>
+                        <div className="grid grid-cols-3 md:grid-cols-4 gap-2 text-xs">
+                          {Object.entries(result.pr).map(([t, p]) => (
+                            <div key={t} className="bg-blue-50 rounded p-2 text-center">
+                              <p className="text-gray-500">{t}</p>
+                              <p className="font-bold text-blue-700">{p} bar</p>
+                            </div>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Materiales */}
+                    <Card>
+                      <CardContent className="p-4">
+                        <p className="font-semibold text-sm mb-2">Material necesario para la instalación</p>
+                        <div className="overflow-x-auto -mx-1">
+                        <table className="w-full text-xs border-collapse min-w-[300px]">
+                          <thead><tr className="bg-gray-100">
+                            <th className="border p-1 text-left">Material</th>
+                            <th className="border p-1 text-right">Cantidad</th>
+                            <th className="border p-1 text-left">Unidad</th>
+                          </tr></thead>
+                          <tbody>
+                            {result.materials.map((m, i) => (
+                              <tr key={i} className="border-b">
+                                <td className="border p-1">{m.material}</td>
+                                <td className="border p-1 text-right">{m.quantity}</td>
+                                <td className="border p-1">{m.specification}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* Acciones */}
+                    <div className="flex gap-2 flex-wrap">
+                      <PrintButton contentRef={printRef} title="Cálculo Térmico Clima" />
+                      <Button onClick={generatePDF} variant="outline" className="gap-2">
+                        <FileDown className="w-4 h-4" /> PDF completo
+                      </Button>
+                      {form.contact_id && (
+                        <Button onClick={saveToClient} disabled={saving} className={`gap-2 ${saved ? 'bg-green-600 hover:bg-green-700' : 'bg-blue-600 hover:bg-blue-700'} text-white`}>
+                          {saved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+                          {saved ? '¡Guardado en cliente!' : saving ? 'Guardando...' : existingCalcId ? 'Actualizar en cliente' : 'Guardar en cliente'}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+        )} />
     </div>
   );
 }

@@ -28,7 +28,7 @@ import {
 import VisorInformeGlobal from '@/components/VisorInforme';
 import { ubicarPagina, FONDO_POR_PAGINA } from '@/componentes/tema/menu';
 import { empresaParaTema, EVENTO_TEMA, guardarLocal, ajustesDeEmpresa } from '@/lib/temaEmpresa';
-import { AREAS_ESTUDIO, AREAS_CAMPO, ESTILOS_CON_ESTUDIO, AREA_ESTILO_CLARO, familiaDePagina, variablesFamilia } from '@/lib/estudioFamilias';
+import { AREAS_ESTUDIO, AREAS_CAMPO, ESTILOS_CON_ESTUDIO, AREA_ESTILO_CLARO, familiaDePagina, familiaDeArea, variablesFamilia } from '@/lib/estudioFamilias';
 
 // Accesos fijos de la barra inferior del móvil (la del técnico).
 const ACCESOS_MOVIL = [
@@ -165,7 +165,10 @@ export default function Layout({ children, currentPageName }) {
   const areaEstilo = currentPageName === 'Home' ? null : areaActual?.id;
   const [estiloElegido] = useEstiloElegido();
   const enEstudio = !!areaEstilo && AREAS_ESTUDIO.has(areaEstilo) && ESTILOS_CON_ESTUDIO.has(estiloElegido);
-  const familiaEstudio = enEstudio ? familiaDePagina(currentPageName, location.search) : null;
+  // Color de la pantalla: el de su familia técnica (Refrigeración, Clima...) o,
+  // si no tiene, el del área del menú (Operación naranja, Facturación verde...).
+  const familiaEstudio = enEstudio ? (familiaDePagina(currentPageName, location.search) || familiaDeArea(areaEstilo)) : null;
+  const varsEstudio = enEstudio ? variablesFamilia(familiaEstudio) : undefined;
   const enCampo = enEstudio && AREAS_CAMPO.has(areaEstilo);
   const fondoTipo = enEstudio ? null : FONDO_POR_PAGINA[currentPageName];
   // Estilo A, B o C: el elegido o, en automático, el que va con el área abierta.
@@ -230,7 +233,7 @@ export default function Layout({ children, currentPageName }) {
         `}</style>
 
         {/* Menú de escritorio */}
-        <aside className="hidden lg:flex lg:flex-col fixed h-full z-30 print:hidden" style={{ width: 248, overflowY: 'auto', background: 'var(--gpt-cromo-fondo)' }}>
+        <aside className={`hidden lg:flex lg:flex-col fixed h-full z-30 print:hidden${enEstudio ? ' gpt-estudio-lateral' : ''}`} style={{ width: 248, overflowY: 'auto', background: 'var(--gpt-cromo-fondo)', ...varsEstudio }}>
           <MenuLateral
             areaActual={currentPageName === 'Home' ? null : areaActual?.id}
             paginaActual={sitio?.apartado?.id}
@@ -255,7 +258,7 @@ export default function Layout({ children, currentPageName }) {
             <BarraNavegacion enInicio={currentPageName === 'Home'} />
             <div ref={contenidoRef} className={`min-w-0 w-full${enEstudio ? ' gpt-estudio' : ''}${enCampo ? ' gpt-estudio--campo' : ''}`}
               data-familia={familiaEstudio?.id || undefined}
-              style={enEstudio ? variablesFamilia(familiaEstudio) : undefined}>
+              style={varsEstudio}>
               {/* Suspense propio: al abrir una pantalla el menú y la barra se quedan; solo cambia el contenido. */}
               <Suspense fallback={<div className="flex items-center justify-center h-32"><div className="w-6 h-6 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin opacity-60" /></div>}>{children}</Suspense>
             </div>

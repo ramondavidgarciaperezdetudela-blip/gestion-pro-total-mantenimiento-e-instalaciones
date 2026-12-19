@@ -42,6 +42,33 @@ export const ESTILOS_CON_ESTUDIO = new Set(['auto', 'ingenieria']);
 /** Área cuyo estilo automático es el claro (A); la usa Layout con Light Studio. */
 export const AREA_ESTILO_CLARO = 'clientes';
 
+/**
+ * Color propio de cada área del menú, para las pantallas que no son de una
+ * familia técnica (oficina, SAT, almacén...). Mismo papel que los colores de
+ * las 14 familias: identificar de un vistazo dónde estás.
+ */
+export const COLOR_POR_AREA = {
+  operacion: { label: 'Operación', color: '#EA580C' },
+  clientes: { label: 'Clientes y proyectos', color: '#2563EB' },
+  comercial: { label: 'Comercial', color: '#7C3AED' },
+  calculo: { label: 'Cálculos', color: '#0EA5E9' },
+  planos: { label: 'Planos y diseños', color: '#0891B2' },
+  memorias: { label: 'Memorias', color: '#0D9488' },
+  almacen: { label: 'Almacén y proveedores', color: '#B45309' },
+  facturacion: { label: 'Facturación', color: '#059669' },
+  documentacion: { label: 'Documentación', color: '#475569' },
+  ia: { label: 'IA y asistencia', color: '#6366F1' },
+  paneles: { label: 'Paneles del negocio', color: '#0F766E' },
+  ajustes: { label: 'Ajustes', color: '#64748B' },
+  modulos: { label: 'Módulos', color: '#64748B' },
+};
+
+/** Apartado de color de un área del menú (id, label, color), o null. */
+export function familiaDeArea(areaId) {
+  const a = COLOR_POR_AREA[areaId];
+  return a ? { id: `area-${areaId}`, ...a } : null;
+}
+
 /** Familia de cada pantalla (por nombre de página y, si hace falta, ?tipo=). */
 const FAMILIA_POR_PAGINA = {
   ColdRoomCalc: 'refrigeracion',

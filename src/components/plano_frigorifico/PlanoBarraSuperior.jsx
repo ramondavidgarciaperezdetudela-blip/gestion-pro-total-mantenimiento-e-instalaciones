@@ -13,12 +13,17 @@ import PlanoBarraHerramientas from './PlanoBarraHerramientas';
  * Arriba va la barra de dibujo y edición (estilo Paint), después las acciones
  * (Guardar, PDF, Visor 3D, Salir) y debajo los menús de equipos por categoría
  * con el buscador. El lienzo ocupa todo lo que queda.
+ *
+ * Con `compacta` (botón «Más espacio para el plano») todo cabe en una sola
+ * barra: herramientas de dibujo solo con su icono (el nombre sale al pasar el
+ * ratón), acciones a la derecha y los equipos en la paleta lateral, que ya los
+ * tiene por familias. Ningún botón desaparece del programa.
  */
 export default function PlanoBarraSuperior({
   mode, activeType, connectType, manual, onPick, onSala, onCamara, onCalculo,
   onUndo, onRedo, onCopy, onCut, onPaste, canUndo, canRedo, canCopy, canPaste,
   saving, onSave, onPDF, on3D, onCAD, onExit,
-  extraPorCat, onAddElement, onEditarIconos, iaIcons = {},
+  extraPorCat, onAddElement, onEditarIconos, iaIcons = {}, compacta = false,
 }) {
   const [q, setQ] = useState('');
   const [busqAbierta, setBusqAbierta] = useState(false);
@@ -38,7 +43,9 @@ export default function PlanoBarraSuperior({
   const elegir = (el) => { onPick({ mode: 'place', element: el }); setQ(''); setBusqAbierta(false); };
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-2">
+    <div className={compacta
+      ? 'gpt-barra-unica flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-1.5'
+      : 'flex flex-col gap-2 rounded-lg border border-border bg-card p-2'}>
       {/* Fila 1: barra de dibujo y edición (estilo Paint) */}
       <PlanoBarraHerramientas
         mode={mode} connectType={connectType} manual={manual} onPick={onPick} onSala={onSala} onCamara={onCamara} onCalculo={onCalculo}
@@ -61,17 +68,19 @@ export default function PlanoBarraSuperior({
           style={{ background: 'linear-gradient(135deg,#00D4FF,#7C3AED)' }}>
           <Box className="w-3.5 h-3.5" /> Visor 3D
         </button>
-        <button onClick={onExit}
-          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-white hover:opacity-90 ml-auto"
-          style={{ background: '#0f172a' }}>
-          <Minimize2 className="w-3.5 h-3.5" /> Salir
-        </button>
+        {!compacta && (
+          <button onClick={onExit}
+            className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-white hover:opacity-90 ml-auto"
+            style={{ background: '#0f172a' }}>
+            <Minimize2 className="w-3.5 h-3.5" /> Salir
+          </button>
+        )}
       </div>
 
       {/* Fila 3: menús de equipos por categoría + buscador */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">Equipos</span>
-        {APARTADOS.map((cat) => (
+        {!compacta && <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">Equipos</span>}
+        {!compacta && APARTADOS.map((cat) => (
           <PlanoMenuEquipos key={cat.id} cat={cat} activeType={activeType} onPick={onPick} extraPorCat={extraPorCat} iaIcons={iaIcons} />
         ))}
         {onAddElement && (

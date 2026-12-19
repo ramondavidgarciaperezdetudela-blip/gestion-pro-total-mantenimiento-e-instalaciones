@@ -123,7 +123,9 @@ export default function PlanoFrigorifico() {
   // el lienzo ocupe casi toda la pantalla. Solo cambia lo que se ve; las
   // herramientas siguen igual al desplegarlas. Se recuerda en el aparato.
   const [barrasPlegadas, setBarrasPlegadas] = useState(() => {
-    try { return localStorage.getItem('gpt_plano_barras_plegadas') === '1'; } catch { return false; }
+    // Por defecto el plano sale con la barra única (más lienzo); quien prefiera
+    // todas las barras abiertas lo elige una vez y se recuerda.
+    try { return localStorage.getItem('gpt_plano_barras_plegadas') !== '0'; } catch { return true; }
   });
   const alternarBarras = () => setBarrasPlegadas((v) => {
     const n = !v;
@@ -1384,7 +1386,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
             className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
             title={barrasPlegadas ? 'Ver las barras de CAD y de vista' : 'Plegar las barras de CAD y de vista para ver más plano'}>
             {barrasPlegadas ? <PanelTopOpen className="w-3.5 h-3.5" /> : <PanelTopClose className="w-3.5 h-3.5" />}
-            {barrasPlegadas ? 'Mostrar barras CAD y vista' : 'Más espacio para el plano'}
+            {barrasPlegadas ? 'Ver todas las barras' : 'Más espacio para el plano'}
           </button>
         ) : (
           <>
@@ -1428,7 +1430,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               saving={saving} onSave={guardar} onPDF={() => setExportarDialog(true)}
               on3D={() => setVer3D(true)} onCAD={() => setDialogoCAD(true)} onExit={() => setFullscreen(false)}
               extraPorCat={extraPorCat} iaIcons={iaIcons} onAddElement={() => setDialogoCatalogo(true)}
-              onEditarIconos={() => setIconosDialog(true)} />
+              onEditarIconos={() => setIconosDialog(true)} compacta={!compacto && barrasPlegadas} />
             {(compacto || !barrasPlegadas) && BarraCad}
 
             {(compacto || !barrasPlegadas) && Controles}
@@ -1438,7 +1440,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               3D y el presupuesto que van debajo del lienzo. En escritorio el
               lienzo se reparte el espacio con el panel lateral sin scroll. */}
             <div className={`flex flex-col gap-3 ${L('lg:flex-row lg:flex-1 lg:min-h-0')}`}>
-              <div className={compacto ? 'hidden' : 'hidden lg:block lg:w-[230px] lg:flex-shrink-0 lg:min-h-0'}>
+              <div className={compacto ? 'hidden' : `hidden lg:block ${barrasPlegadas ? 'lg:w-[284px]' : 'lg:w-[230px]'} lg:flex-shrink-0 lg:min-h-0`}>
                 <PlanoPanelCatalogo activeType={activeType} onPick={onPick} extraPorCat={extraPorCat} iaIcons={iaIcons} />
               </div>
               <div className={`flex flex-col gap-1 ${L('lg:flex-1 lg:min-h-0')}`}>

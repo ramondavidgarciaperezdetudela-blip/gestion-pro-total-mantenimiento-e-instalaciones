@@ -240,3 +240,185 @@
     min-height: var(--gpt-toque-guantes, 56px);
   }
 }
+
+/* =====================================================================
+   Nuevo estilo visible (combinación de las tres opciones, 2026-12-19)
+   1. Color de familia fuerte  2. Plano con barra única  3. Cálculo en dos columnas
+   Los iconos no se tocan: solo cambian fondos, bordes y reparto.
+   ===================================================================== */
+
+/* ---------- 1. Color de familia fuerte ---------- */
+
+/* Banda de color arriba del contenido: se ve de un vistazo en qué familia
+   o área estás. Debajo, el fondo vuelve al gris muy claro. */
+.gpt-estudio {
+  border-top: 4px solid var(--estudio-familia, #0EA5E9);
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, var(--estudio-tinte, #F0F9FF) 0, #F8FAFC 240px);
+  padding: 12px;
+}
+@media (max-width: 640px) { .gpt-estudio { padding: 8px; } }
+
+/* Títulos de pantalla con barra lateral del color de la familia. */
+.gpt-estudio h1:not(.gpt-estudio-cabecera__titulo) {
+  border-left: 5px solid var(--estudio-familia, #0EA5E9);
+  padding-left: 12px;
+}
+
+/* Tarjetas: franja superior del color de la familia y cabecera tintada. */
+.gpt-estudio .rounded-lg.border.bg-card {
+  border-top: 3px solid var(--estudio-familia, #0EA5E9);
+}
+.gpt-estudio .rounded-lg.border.bg-card > .flex.flex-col.p-6:first-child {
+  background: var(--estudio-tinte, #F0F9FF);
+  border-bottom: 1px solid var(--estudio-tinte-fuerte, #E0F2FE);
+  border-radius: 9px 9px 0 0;
+}
+
+/* Cabecera de las calculadoras: banda tintada, icono grande y franja lateral. */
+.gpt-estudio-cabecera {
+  background: linear-gradient(90deg, var(--estudio-tinte-fuerte, #E0F2FE), #FFFFFF 70%);
+  border-color: var(--estudio-tinte-fuerte, #E0F2FE);
+  box-shadow: inset 6px 0 0 var(--estudio-familia, #0EA5E9), 0 1px 2px rgba(15, 23, 42, 0.05);
+  padding: 18px 20px 18px 24px;
+}
+.gpt-estudio-cabecera__pozo {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid var(--estudio-familia, #0EA5E9);
+}
+.gpt-estudio-cabecera__pozo > svg,
+.gpt-estudio-cabecera__pozo > img { max-width: 34px; max-height: 34px; width: 34px; height: 34px; }
+.gpt-estudio-cabecera__titulo { font-size: 24px; }
+.gpt-estudio-cabecera__familia {
+  background: var(--estudio-familia, #0EA5E9);
+  color: #FFFFFF;
+  padding: 5px 12px;
+}
+.gpt-estudio-cabecera__punto { background: #FFFFFF; }
+
+/* Menú lateral: el apartado abierto lleva el color de su familia o área. */
+.gpt-estudio-lateral .gpt-lateral a[aria-current="page"] {
+  background: var(--estudio-tinte-fuerte, #E0F2FE);
+  color: var(--estudio-tinta, #0369A1);
+  box-shadow: inset 4px 0 0 var(--estudio-familia, #0EA5E9);
+}
+.gpt-estudio-lateral .gpt-lateral__sub a[aria-current="location"] {
+  color: var(--estudio-tinta, #0369A1);
+  background: var(--estudio-tinte, #F0F9FF);
+  box-shadow: inset 3px 0 0 var(--estudio-familia, #0EA5E9);
+}
+
+/* Iconos de la paleta algo más grandes y con su pozo luminoso más marcado. */
+.gpt-estudio .gpt-tarjeta-simbolo { border-width: 1.5px; }
+.gpt-estudio .gpt-tarjeta-simbolo:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10); }
+
+/* ---------- 2. Plano con barra única ---------- */
+.gpt-barra-unica {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+/* Herramientas de dibujo en una fila: solo el icono (el nombre sale en el
+   rótulo emergente), con desplazamiento lateral si no caben. */
+.gpt-barra-unica > :first-child {
+  flex: 1 1 560px;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  border: 0;
+  padding: 0;
+  scrollbar-width: thin;
+}
+.gpt-barra-unica > :first-child > span { display: none; }
+.gpt-barra-unica > :first-child button {
+  font-size: 0;
+  gap: 0;
+  padding: 7px;
+  flex: none;
+}
+.gpt-barra-unica > :first-child button svg { width: 18px; height: 18px; }
+.gpt-barra-unica > div { flex-wrap: nowrap; }
+.gpt-barra-unica > div:not(:first-child) { flex: none; }
+
+/* ---------- 3. Cálculo en dos columnas ---------- */
+.gpt-calculo-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .gpt-calculo-columnas { grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); }
+  .gpt-calculo-columnas__datos { position: sticky; top: 12px; }
+}
+.gpt-calculo-columnas__datos,
+.gpt-calculo-columnas__resultados { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.gpt-calculo-columnas__rotulo {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--estudio-tinta, #0369A1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gpt-calculo-columnas__rotulo::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--estudio-familia, #0EA5E9);
+}
+/* Cifras de resultado grandes y en monoespaciada. */
+.gpt-calculo-columnas__resultados .text-xl.font-bold,
+.gpt-calculo-columnas__resultados .text-2xl.font-bold,
+.gpt-calculo-columnas__resultados .text-3xl.font-bold,
+.gpt-calculo-columnas__resultados .text-lg.font-bold {
+  font-family: var(--gpt-fuente-cifras, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.gpt-calculo-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 40px 20px;
+  border: 2px dashed var(--estudio-tinte-fuerte, #E0F2FE);
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+.gpt-calculo-vacio__pozo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--estudio-tinte, #F0F9FF);
+  color: var(--estudio-tinta, #0369A1);
+}
+.gpt-calculo-vacio__titulo { margin: 4px 0 0; font-size: 16px; font-weight: 700; color: #0F172A; }
+.gpt-calculo-vacio__texto { margin: 0; font-size: 13px; color: #475569; max-width: 36ch; }
+.gpt-calculo-vacio__unidades { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.gpt-calculo-vacio__unidades span {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #94A3B8;
+}
+
+@media print {
+  .gpt-estudio { border-top: 0; background: none; padding: 0; }
+  .gpt-estudio h1:not(.gpt-estudio-cabecera__titulo) { border-left: 0; padding-left: 0; }
+  .gpt-calculo-columnas { display: block; }
+  .gpt-calculo-columnas__rotulo, .gpt-calculo-vacio { display: none; }
+}
