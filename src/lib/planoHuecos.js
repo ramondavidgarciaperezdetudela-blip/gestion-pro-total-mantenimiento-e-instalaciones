@@ -14,6 +14,8 @@
 export const TIPOS_HUECO = {
   puerta:        { alto: 2.05, antepecho: 0,   ancho: 0.9 },
   camara_puerta: { alto: 2.0,  antepecho: 0,   ancho: 1.0 },
+  puerta_camara: { alto: 2.0,  antepecho: 0,   ancho: 1.0 },
+  puerta_doble:  { alto: 2.05, antepecho: 0,   ancho: 1.8 },
   ventana:       { alto: 1.2,  antepecho: 0.9, ancho: 1.2 },
 };
 
@@ -35,6 +37,8 @@ export function anchoHueco(el) {
 }
 
 export function altoHueco(el) {
+  const cm = num(el?.datos?.alto_cm);
+  if (cm !== null && cm > 0) return cm / 100;
   const a = num(el?.alto_m);
   return a !== null && a > 0 ? a : (TIPOS_HUECO[el?.type]?.alto || 2.0);
 }

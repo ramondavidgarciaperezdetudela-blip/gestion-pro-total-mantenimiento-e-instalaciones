@@ -255,6 +255,79 @@ function modeloEquipo(el, clase, ancho, fondo, alto, catColor) {
 
 // ── Muros, huecos, suelos ────────────────────────────────────────────────────────────────────────
 
+const dp = (el, k, def) => { const v = (el.datos || {})[k]; return v === undefined || v === '' ? def : v; };
+const siD = (el, k, def) => String(dp(el, k, def)) === 'Sí';
+
+// Sonda: varilla con punta verde y un cuerpo pequeño, a la altura y sitio que le corresponden.
+function sonda(x, y, z, color = '#22c55e') {
+  const gs = new THREE.Group();
+  gs.add(caja(0.025, 0.1, 0.025, '#e5e7eb', 0, 0, 0, { metal: 0.3 }));
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), mat(color, { rugoso: 0.4, emisivo: color }));
+  bola.position.set(0, 0.07, 0);
+  gs.add(bola);
+  gs.position.set(x, y, z);
+  return gs;
+}
+
+// Puerta de cámara frigorífica: hoja de panel igual que las paredes, con su tipo, rampa, hacha de seguridad,
+// cuadro eléctrico, extractor de calor y sondas, con las medidas reales de la ficha.
+function puertaCamara3D(grupo, el, h, w, esp, z1, colorPanel) {
+  const g = 0.05, z0 = h.z0, ancho = h.t1 - h.t0, cx = (h.t0 + h.t1) / 2;
+  const tipo = String(dp(el, 'tipo_puerta', 'Pivotante sin rampa'));
+  const corredera = /corredera/i.test(tipo), rampa = /con rampa/i.test(tipo);
+  const izq = /izquierda/i.test(String(dp(el, 'apertura', 'Derecha')));
+  const sg = /dentro/i.test(String(dp(el, 'sentido', 'Hacia fuera'))) ? -1 : 1;
+  const eh = Math.min(esp, Math.max(0.04, (Number(dp(el, 'espesor_hoja_mm', 100)) || 100) / 1000));
+  const alturaHoja = z1 - z0 - g;
+  const matHoja = { rugoso: 0.35, metal: 0.1 };
+  if (corredera) {
+    const lw = ancho * 0.9;
+    const zc = sg * (esp / 2 + 0.03 + eh / 2);
+    const tc = izq ? h.t1 - g - lw / 2 + lw * 0.45 : h.t0 + g + lw / 2 - lw * 0.45;   // hoja a medio abrir
+    const hoja = caja(lw, alturaHoja, eh, colorPanel, tc, z0 + alturaHoja / 2, zc, matHoja); conAristas(hoja, '#3b82f6', 0.5);
+    grupo.add(hoja);
+    grupo.add(caja(ancho * 2.1, 0.05, 0.07, '#64748b', cx + (izq ? -ancho * 0.5 : ancho * 0.5), z1 + 0.07, zc, { metal: 0.5 }));
+    grupo.add(caja(0.03, 0.18, 0.03, '#111827', tc + (izq ? lw * 0.4 : -lw * 0.4), z0 + 1.0, zc + sg * (eh / 2 + 0.03)));
+  } else {
+    const pivote = new THREE.Group();
+    const ah = ancho - 2 * g;
+    pivote.position.set(izq ? h.t0 + g : h.t1 - g, z0, sg * esp / 2);
+    const hoja = caja(ah, alturaHoja, eh, colorPanel, izq ? ah / 2 : -ah / 2, alturaHoja / 2, sg * eh / 2, matHoja);
+    conAristas(hoja, '#3b82f6', 0.5);
+    pivote.add(hoja);
+    pivote.add(caja(0.03, 0.2, 0.05, '#111827', izq ? ah * 0.92 : -ah * 0.92, 1.0, sg * (eh + 0.03)));       // maneta exterior
+    if (siD(el, 'hacha_seguridad', 'Sí')) {                                                                  // hacha de seguridad (cara interior)
+      const palanca = caja(0.03, 0.16, 0.03, '#dc2626', izq ? ah * 0.9 : -ah * 0.9, 1.0, -sg * 0.04, { emisivo: '#7f1d1d' });
+      pivote.add(palanca);
+    }
+    pivote.rotation.y = sg * (izq ? 1 : -1) * (65 * Math.PI) / 180;
+    grupo.add(pivote);
+  }
+  if (siD(el, 'hacha_seguridad', 'Sí') && corredera) {
+    grupo.add(caja(0.03, 0.16, 0.03, '#dc2626', izq ? h.t1 - 0.12 : h.t0 + 0.12, z0 + 1.0, -sg * (esp / 2 + 0.03), { emisivo: '#7f1d1d' }));
+  }
+  if (rampa) {
+    const largoR = 1.0, subida = Math.min(0.18, z0 + 0.15);
+    const r = caja(ancho + 0.3, 0.05, largoR, '#d4a017', cx, subida / 2 + 0.02, sg * (esp / 2 + largoR / 2), { rugoso: 0.6 });
+    r.rotation.x = -sg * Math.atan2(subida, largoR) * -1;
+    conAristas(r, '#78350f', 0.6);
+    grupo.add(r);
+  }
+  if (siD(el, 'cuadro_electrico', 'No')) {
+    const lado = izq ? h.t1 + 0.3 : h.t0 - 0.3;
+    const cuadro = caja(0.3, 0.4, 0.14, '#9ca3af', lado, 1.5, sg * (esp / 2 + 0.07), { metal: 0.3 }); conAristas(cuadro, '#111827', 0.5);
+    grupo.add(cuadro);
+    grupo.add(caja(0.12, 0.08, 0.01, '#fde047', lado, 1.6, sg * (esp / 2 + 0.145), { emisivo: '#a16207' }));
+  }
+  if (siD(el, 'extractor_calor', 'No')) {
+    grupo.add(caja(Math.min(ancho * 0.6, 0.6), 0.1, 0.14, '#fb923c', cx, z1 + 0.18, sg * (esp / 2 + 0.07), { metal: 0.2 }));
+    grupo.add(caja(Math.min(ancho * 0.5, 0.5), 0.02, 0.1, '#7c2d12', cx, z1 + 0.18, sg * (esp / 2 + 0.145)));
+  }
+  const dentro = -sg;
+  if (siD(el, 'sonda_ambiente', 'Sí')) grupo.add(sonda(h.t0 - 0.35, 1.7, dentro * (esp / 2 + 0.06), '#22c55e'));
+  if (siD(el, 'sonda_producto', 'No')) grupo.add(sonda(cx, 0.9, dentro * (esp / 2 + 0.9), '#15803d'));
+}
+
 function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
   const grupo = new THREE.Group();
   const m = (px) => px / scale;
@@ -311,6 +384,7 @@ function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
       grupo.add(caja(ancho - 2 * g, z1 - z0 - 2 * g, 0.02, '#7dd3fc', cx, (z0 + z1) / 2, 0, { alfa: 0.35, rugoso: 0.05, metal: 0.2 }));
       return;
     }
+    if (el.type === 'puerta_camara' || el.type === 'camara_puerta') { puertaCamara3D(grupo, el, h, w, esp, z1, color); return; }
     const apertura = String((el.datos || {}).apertura || (el.datos || {}).variante || '');
     const colHoja = el.type === 'camara_puerta' || w.camara ? '#e2e8f0' : '#b45309';
     const alturaHoja = z1 - z0 - g;
@@ -523,6 +597,14 @@ export function construirEscena3D({ walls = [], elements = [], connections = [],
       if (sp) { sp.position.set(m(el.x), z0 + alto + 0.2, m(el.y)); raiz.add(sp); }
     }
   });
+
+  // Sonda de desescarche: va en el evaporador (si alguna puerta de cámara la lleva).
+  if (elements.some((e) => (e.type === 'puerta_camara') && siD(e, 'sonda_desescarche', 'No'))) {
+    elements.filter((e) => claseDe(e.type) === 'evaporador').forEach((ev) => {
+      const alto = altoEquipo(ev);
+      raiz.add(sonda(m(ev.x), cotaEquipo(ev, walls, scale, alturaSuelo) + alto * 0.55, m(ev.y) + (ev.h_m || 0.5) / 2 + 0.03, '#16a34a'));
+    });
+  }
 
   // Conexiones.
   const porId = new Map(elements.map((e) => [e.id, e]));

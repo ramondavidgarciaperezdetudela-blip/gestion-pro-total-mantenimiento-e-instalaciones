@@ -89,7 +89,7 @@ function capaConexion(c) {
 export default function PlanoCanvas({
   walls, elements, connections, selectedId, mode, activeElement, connectType, polyline, orto = true,
   scale = 50, gridMeters = 1, snapMode = 'libre', iman = true, onCursor, capasVisibles = {}, onChange,
-  onConexionCreada, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
+  onConexionCreada, onElementoColocado, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
   paredNueva = null, onParedNueva,
 }) {
   const svgRef = useRef(null);
@@ -478,6 +478,7 @@ export default function PlanoCanvas({
     if (!def) return;
     const el = nuevoElemento(def, p);
     onChange({ elements: [...elements, el], selectedId: el.id });
+    if (onElementoColocado) onElementoColocado(el, def);
   };
 
   // Equipo nuevo en el punto p (los huecos se pegan a la pared más cercana).
@@ -1067,6 +1068,12 @@ export default function PlanoCanvas({
                 <PlanoSimbolo el={el} scale={scale} selected={sel} fromHere={fromHere} />
               </g>
               <text x={0} y={h / 2 + 15} textAnchor="middle" fontSize="13" fontWeight="600" fill="hsl(var(--foreground))" style={{ pointerEvents: 'none' }}>{el.label}</text>
+              {el.datos?.refrigerante && /^(compresor|evaporador|condensad|grupo_frio|central_frigorifica|enfriadora|exterior_clima|vitrina|arcon|mural|abatidor)/.test(el.type) && (
+                <g style={{ pointerEvents: 'none' }} data-prueba="gas-equipo">
+                  <rect x={-(String(el.datos.refrigerante).length * 3.4 + 6)} y={h / 2 + 19} width={String(el.datos.refrigerante).length * 6.8 + 12} height="14" rx="7" fill="#0ea5e9" />
+                  <text x={0} y={h / 2 + 29.5} textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">{String(el.datos.refrigerante)}</text>
+                </g>
+              )}
             </g>
           );
         })}

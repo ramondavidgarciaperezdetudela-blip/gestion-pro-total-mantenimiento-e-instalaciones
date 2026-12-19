@@ -49,6 +49,15 @@ export default function LeyendaPlano() {
           </div>
         ))}
       </div>
+      <div className="mt-1.5 pt-1.5 border-t border-border flex flex-col gap-0.5" data-prueba="leyenda-sondas">
+        {[['S', '#22c55e', 'Sonda de ambiente'], ['D', '#16a34a', 'Sonda de desescarche'], ['P', '#15803d', 'Sonda de producto'], ['H', '#dc2626', 'Hacha de seguridad'], ['Q', '#fde047', 'Cuadro eléctrico de la puerta'], ['EC', '#fb923c', 'Extractor de calor']].map(([l, c, t]) => (
+          <div key={l} className="flex items-center gap-1.5 text-[10px]">
+            <span className="flex h-3.5 w-5 flex-shrink-0 items-center justify-center rounded-full text-[8px] font-bold" style={{ background: c, color: l === 'Q' ? '#713f12' : '#fff' }}>{l}</span>
+            <span className="text-muted-foreground">{t}</span>
+          </div>
+        ))}
+        <div className="flex items-center gap-1.5 text-[10px]"><span className="rounded-full bg-sky-500 px-1.5 text-[8px] font-bold text-white">R-449A</span><span className="text-muted-foreground">Gas del equipo</span></div>
+      </div>
     </div>
   );
 }
