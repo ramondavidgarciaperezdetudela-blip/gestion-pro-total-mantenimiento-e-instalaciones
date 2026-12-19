@@ -63,6 +63,7 @@ const BusinessCards = lazy(() => import('./pages/BusinessCards'));
 const Catalogs = lazy(() => import('./pages/Catalogs'));
 const ClientPortal = lazy(() => import('./pages/ClientPortal'));
 const ColdRoomCalc = lazy(() => import('./pages/ColdRoomCalc'));
+const Simulador = lazy(() => import('./pages/Simulador'));
 const ContactDetail = lazy(() => import('./pages/ContactDetail'));
 const Contacts = lazy(() => import('./pages/Contacts'));
 const CodigosError = lazy(() => import('./pages/CodigosError'));
@@ -148,6 +149,7 @@ export const PAGES = {
     "Catalogs": Catalogs,
     "ClientPortal": ClientPortal,
     "ColdRoomCalc": ColdRoomCalc,
+    "Simulador": Simulador,
     "ContactDetail": ContactDetail,
     "Contacts": Contacts,
     "CodigosError": CodigosError,
