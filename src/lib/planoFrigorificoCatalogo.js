@@ -149,6 +149,8 @@ export const ELEMENTOS = [
     campos: [campoPotencia, campoConsumo, campoRefrigerante, campoTension,
       { id: 'tipo_compresor', etiqueta: 'Tipo', tipo: 'opcion', opciones: ['Hermético', 'Semihermético', 'Scroll', 'Tornillo'] },
       { id: 'cv', etiqueta: 'Potencia (CV)', tipo: 'numero' },
+      { id: 'presion_alta_bar', etiqueta: 'Presión de alta (bar)', tipo: 'numero', ayuda: 'Dato de partida de la presión del gas (descarga / condensación)' },
+      { id: 'presion_baja_bar', etiqueta: 'Presión de baja (bar)', tipo: 'numero', ayuda: 'Dato de partida de la presión del gas (aspiración / evaporación)' },
       { id: 'desplazamiento_m3h', etiqueta: 'Desplazamiento (m³/h)', tipo: 'numero' },
       { id: 'temp_evaporacion', etiqueta: 'Temperatura de evaporación (°C)', tipo: 'numero' },
       { id: 'aceite', etiqueta: 'Aceite', tipo: 'opcion', opciones: ['Mineral', 'Polioléster (POE)', 'Alquilbenceno', 'PAG'] }] },

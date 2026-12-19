@@ -14,3 +14,20 @@ export const esLineaAgua = (t) => !!LINEAS[t]?.tuberia;
 export const colorLinea = (t) => LINEAS[t]?.color || '#888';
 export const DIAMETROS_AGUA = ['12', '15', '16', '20', '22', '25', '32', '40', '50', '63'];
 export const MATERIALES_AGUA = ['Cobre', 'Multicapa', 'PEX', 'Polipropileno', 'Acero', 'PE-X con aislante'];
+
+// Tubería frigorífica: la línea de líquido (alta) y la de gas/aspiración (baja) no se conectan a los mismos equipos.
+export const LINEAS_FRIGO = { ambas: 'Líquido y gas (las dos)', liquido: 'Línea de líquido (alta)', gas: 'Línea de gas / aspiración (baja)' };
+const EN_LIQUIDO = /^(valvula_expansion|visor_liquido|valvula_solenoide|filtro_deshidratador|recibidor)/;
+const EN_GAS = /^(separador_aceite|acumulador_aspiracion|antivibrador)/;
+/** Línea a la que pertenece un accesorio frigorífico: 'liquido', 'gas' o null si va en cualquiera. */
+export function lineaDeAccesorio(tipo) {
+  const t = String(tipo || '');
+  if (EN_LIQUIDO.test(t)) return 'liquido';
+  if (EN_GAS.test(t)) return 'gas';
+  return null;
+}
+/** Línea que le toca a una conexión según los dos equipos que une (si no hay accesorios, la que se pidió). */
+export function lineaSugerida(tipoA, tipoB, pedida = 'ambas') {
+  const la = lineaDeAccesorio(tipoA), lb = lineaDeAccesorio(tipoB);
+  return la || lb || pedida;
+}

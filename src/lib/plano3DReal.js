@@ -468,8 +468,9 @@ function construirConexion(c, porId, walls, scale, alturaSuelo) {
   const zr = c.type === 'desague' ? 0.12 : Math.min(ALT_RUTA[c.type] || 2.2, techo - 0.15);
   const ref = c.type === 'refrigerante';
   const dg = ref ? diametroMm(c.gas_diameter) : null, dl = ref ? diametroMm(c.liquid_diameter) : null;
+  const gasL = { d: 0.04, r: dg ? (dg + 26) / 2000 : 0.022, color: '#111827' }, liqL = { d: -0.04, r: dl ? dl / 2000 : 0.011, color: '#b45309' };
   const lineas = ref
-    ? [{ d: 0.04, r: dg ? (dg + 26) / 2000 : 0.022, color: '#111827' }, { d: -0.04, r: dl ? dl / 2000 : 0.011, color: '#b45309' }]       // aspiración aislada + línea de líquido (cobre)
+    ? (c.linea === 'liquido' ? [{ ...liqL, d: 0 }] : c.linea === 'gas' ? [{ ...gasL, d: 0 }] : [gasL, liqL])       // aspiración aislada + línea de líquido (cobre)
     : c.type === 'conducto' ? [{ d: 0, r: 0.16, color: '#9ca3af' }]
       : c.type === 'desague' ? [{ d: 0, r: 0.02, color: '#0d9488' }]
         : c.type === 'agua_fria' ? [{ d: 0, r: 0.016, color: '#2563eb' }]

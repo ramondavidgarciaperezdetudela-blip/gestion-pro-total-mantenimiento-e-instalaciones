@@ -382,12 +382,39 @@ function escalera({ id, W, H }) {
 }
 const puertaDoble = (p) => (MAPA_FRIO.puerta)(p);
 
+// Instrumentos de cámara: termómetro digital (interior), termómetro de reloj (exterior) e higrómetro.
+function instrumentoReloj({ id, W, H }, { t, esc, aguja = 0.2 }) {
+  const s = Math.min(W, H, 90);
+  return (
+    <g>
+      <defs><Rad id={id} n="rl" c={['#ffffff', '#f8fafc', '#cbd5e1']} /></defs>
+      {Ci(0, 0, s * 0.46, '#475569', '#111827', 1.4)}{Ci(0, 0, s * 0.4, g(id, 'rl'), '#64748b', 0.8)}
+      {Array.from({ length: 11 }).map((_, i) => { const a = ((-140 + i * 28) * Math.PI) / 180; return <line key={i} x1={Math.cos(a) * s * 0.3} y1={Math.sin(a) * s * 0.3} x2={Math.cos(a) * s * 0.37} y2={Math.sin(a) * s * 0.37} stroke="#334155" strokeWidth="0.8" />; })}
+      {esc.map((e, i) => Tx(Math.cos(((-140 + i * 56) * Math.PI) / 180) * s * 0.22, Math.sin(((-140 + i * 56) * Math.PI) / 180) * s * 0.22 + s * 0.02, s * 0.07, e, '#334155'))}
+      {Ln(0, 0, Math.cos(aguja * Math.PI) * s * 0.27, Math.sin(aguja * Math.PI) * s * 0.27 - s * 0.05, '#dc2626', 1.6)}{Ci(0, 0, s * 0.04, '#334155', 'none', 0)}
+      {Tx(0, s * 0.2, s * 0.1, t, '#334155')}
+      {Brillo(-s * 0.14, -s * 0.2, s * 0.1, s * 0.06)}
+    </g>
+  );
+}
+function termometroDigital({ W, H }) {
+  const a = Math.min(W, 90), b = Math.min(H, 60);
+  return (
+    <g>
+      {Rc(-a / 2, -b / 2, a, b, 4, '#f1f5f9', '#334155', 1.3)}
+      {Rc(-a * 0.4, -b * 0.34, a * 0.8, b * 0.44, 2, '#052e16', '#14532d', 0.8)}
+      {Tx(0, b * 0.0, b * 0.3, '-18.0', '#4ade80')}{Tx(a * 0.3, -b * 0.18, b * 0.1, '°C', '#4ade80')}
+      {Ci(-a * 0.3, b * 0.32, b * 0.07, '#22c55e', '#14532d', 0.6)}{Ci(0, b * 0.32, b * 0.07, '#94a3b8', '#334155', 0.6)}{Ci(a * 0.3, b * 0.32, b * 0.07, '#94a3b8', '#334155', 0.6)}
+    </g>
+  );
+}
 const F = (k) => (p) => MAPA_FRIO[k](p);
 const AM = {
   compresor_tornillo: (p) => compresor(p, { c1: '#fca5a5', c2: '#b91c1c' }), compresor_scroll: (p) => compresor(p, { c1: '#93c5fd', c2: '#1d4ed8' }),
   enfriadora_agua: (p) => unidadExterior(p, { n: 3, c1: '#dbeafe', c2: '#60a5fa', rotulo: 'CHILLER' }), torre_refrigeracion: F('condensadora_evaporativa'),
   evaporador_cubico: (p) => evaporador(p, { n: 1 }), evaporador_doble_flujo: (p) => evaporador(p, { n: 4, c1: '#f1f5f9' }),
   acumulador_aspiracion: F('separador_aceite'), antivibrador: manguito, valvula_retencion_ref: F('valvula_expansion'), valvula_cierre_ref: F('valvula_solenoide'),
+  termometro_camara: termometroDigital, termometro_reloj: (p) => instrumentoReloj(p, { t: '°C', esc: ['-40', '-20', '0', '20', '40'], aguja: -0.1 }), higrometro: (p) => instrumentoReloj(p, { t: '% HR', esc: ['0', '25', '50', '75', '100'], aguja: -0.35 }),
   manometro_ref: F('presostato'), cortina_aire: F('consola_suelo'), puerta_camara: puertaCamara, evaporador_zapatilla: evaporadorZapatilla, cuadro_camara: (p) => armario(p, { rotulo: 'CAM', filas: 1, modulos: 6 }),
   vrf_exterior: (p) => unidadExterior(p, { n: 2, c1: '#e2e8f0', c2: '#64748b', rotulo: 'VRF' }), multisplit_exterior: (p) => unidadExterior(p, { n: 1, c1: '#ffffff', c2: '#cbd5e1', rotulo: 'MULTI' }),
   rooftop: F('uvt'), suelo_techo: F('split_pared'), caja_vrf: F('caja_toma'), mando_cable: F('control_temperatura'), cassette_1via: F('difusor_lineal'), bomba_calor_agua: F('condensadora_agua'),

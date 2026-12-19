@@ -28,7 +28,7 @@ const POWER_OPTS = [
 ];
 const TENSIONES = ['230 V monofásica', '400 V trifásica', '24 V', '12 V'];
 
-import { esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } from '@/lib/planoLineas';
+import { LINEAS_FRIGO, esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } from '@/lib/planoLineas';
 
 export default function DialogoNuevaConexion({ connection, elements, scale, onSave, onClose }) {
   const esRef = connection.type === 'refrigerante';
@@ -56,6 +56,7 @@ export default function DialogoNuevaConexion({ connection, elements, scale, onSa
   );
 
   const [form, setForm] = useState(() => ({
+    linea: connection.linea || 'ambas',
     gas_diameter: connection.gas_diameter || sugTub?.gas?.pulgadas || '',
     liquid_diameter: connection.liquid_diameter || sugTub?.liquido?.pulgadas || '',
     power_w: connection.power_w ?? conDato?.datos?.potencia_w ?? conDato?.datos?.consumo_w ?? '',
@@ -109,20 +110,26 @@ export default function DialogoNuevaConexion({ connection, elements, scale, onSa
 
         {esRef && (
           <div className="flex flex-col gap-2">
-            <Campo label="Línea de gas (diámetro)">
+            <Campo label="Qué tubería es">
+              <select value={form.linea} data-prueba="dlg-linea" onChange={(e) => poner('linea', e.target.value)}
+                className="w-full rounded-md border border-border bg-input px-2 py-1.5 text-xs">
+                {Object.entries(LINEAS_FRIGO).map(([k, et]) => <option key={k} value={k}>{et}</option>)}
+              </select>
+            </Campo>
+            {form.linea !== 'liquido' && (<Campo label="Línea de gas (diámetro)">
               <select value={form.gas_diameter} data-prueba="dlg-gas" onChange={(e) => poner('gas_diameter', e.target.value)}
                 className="w-full rounded-md border border-border bg-input px-2 py-1.5 text-xs">
                 <option value="">—</option>
                 {DIAMETROS.map((d) => <option key={d.pulgadas} value={d.pulgadas}>{d.pulgadas} ({d.mm} mm)</option>)}
               </select>
-            </Campo>
-            <Campo label="Línea de líquido (diámetro)">
+            </Campo>)}
+            {form.linea !== 'gas' && (<Campo label="Línea de líquido (diámetro)">
               <select value={form.liquid_diameter} data-prueba="dlg-liquido" onChange={(e) => poner('liquid_diameter', e.target.value)}
                 className="w-full rounded-md border border-border bg-input px-2 py-1.5 text-xs">
                 <option value="">—</option>
                 {DIAMETROS.map((d) => <option key={d.pulgadas} value={d.pulgadas}>{d.pulgadas} ({d.mm} mm)</option>)}
               </select>
-            </Campo>
+            </Campo>)}
             <div className="grid grid-cols-2 gap-2">
               <Campo label="Potencia que mueve (W)">
                 <input inputMode="decimal" value={form.power_w} onChange={(e) => poner('power_w', e.target.value)}

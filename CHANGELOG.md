@@ -15,6 +15,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.188.3] - 2026-12-19
+
+### Añadido
+- Tuberías frigoríficas de líquido (alta) y de gas (baja) independientes: al conectar se elige cuál es (se propone sola según los accesorios: válvula de expansión, visor, recibidor y solenoide van en líquido; separador y recibidor de aceite y acumulador en gas) y cada una se dibuja y se ve en 3D por separado, con su diámetro.
+- Compresor, grupo y central: presión de alta y de baja como dato de partida.
+- Instrumentos de cámara: higrómetro, termómetro interior y termómetro de reloj analógico exterior.
+
 ## [1.188.2] - 2026-12-19
 
 ### Añadido

@@ -14,6 +14,7 @@ export function crearConexion(type, from_id, to_id, path = []) {
     from_id,
     to_id,
     path: path || [],
+    linea: 'ambas',
     gas_diameter: '',
     liquid_diameter: '',
     power_type: '',
