@@ -1,0 +1,84 @@
+import React from 'react';
+import PlanoSimbolo from '@/components/plano_frigorifico/PlanoSimbolo';
+import { ELEMENTO_POR_ID } from '@/lib/planoFrigorificoCatalogo';
+
+export const COL = { ok: '#16a34a', aviso: '#d97706', mal: '#dc2626', off: '#64748b', info: '#0284c7', tinta: '#0f172a' };
+const S = { stroke: COL.tinta, fill: '#fff', strokeWidth: 2, strokeLinejoin: 'round' };
+
+/** Imagen real del componente, la misma del plano (PlanoSimbolo). */
+export function ImagenReal({ tipo, x = 0, y = 0, tam = 72, color }) {
+  const def = ELEMENTO_POR_ID?.[tipo] || { id: tipo, cat: 'refrigeracion', w_m: 1, h_m: 1, glyph: '?' };
+  const w = def.w_m || 0.6; const h = def.h_m || 0.6; const sc = tam / Math.max(w, h);
+  return <g transform={`translate(${x} ${y})`}><PlanoSimbolo el={{ ...def, type: def.id, id: `sim-${tipo}`, datos: {}, color, w_m: w, h_m: h }} scale={sc} mini /></g>;
+}
+
+/* ── Símbolos normalizados (centrados en 0,0) ── */
+export const Simbolos = {
+  compresor: () => <g><circle r="24" {...S} /><path d="M -14 -9 L 14 -3 M -14 9 L 14 3" stroke={COL.tinta} strokeWidth="2.4" fill="none" /><path d="M -14 -9 L -14 9" stroke={COL.tinta} strokeWidth="2.4" /></g>,
+  condensador: () => <g><rect x="-42" y="-24" width="84" height="48" rx="4" {...S} /><path d="M -34 12 l 8 -18 l 8 18 l 8 -18 l 8 18 l 8 -18 l 8 18 l 8 -18" fill="none" stroke={COL.tinta} strokeWidth="2" /></g>,
+  evaporador: () => <g><rect x="-44" y="-24" width="88" height="48" rx="4" {...S} /><path d="M -34 -12 l 8 18 l 8 -18 l 8 18 l 8 -18 l 8 18 l 8 -18 l 8 18" fill="none" stroke={COL.tinta} strokeWidth="2" /></g>,
+  txv: () => <g><path d="M -20 -14 L 0 0 L -20 14 Z M 20 -14 L 0 0 L 20 14 Z" {...S} /><circle cy="-22" r="8" {...S} /><path d="M 0 -14 L 0 0" stroke={COL.tinta} strokeWidth="2" /></g>,
+  solenoide: () => <g><path d="M -18 -12 L 0 0 L -18 12 Z M 18 -12 L 0 0 L 18 12 Z" {...S} /><rect x="-10" y="-34" width="20" height="18" {...S} /><text y="-20" fontSize="11" fontWeight="700" textAnchor="middle" fill={COL.tinta}>S</text><path d="M 0 -16 L 0 0" stroke={COL.tinta} strokeWidth="2" /></g>,
+  filtro: () => <g><path d="M -22 0 L 0 -16 L 22 0 L 0 16 Z" {...S} /><path d="M -12 0 L 12 0" stroke={COL.tinta} strokeDasharray="3 2" /></g>,
+  visor: () => <g><circle r="15" {...S} /><circle r="6" fill="#bae6fd" stroke={COL.tinta} strokeWidth="1.5" /></g>,
+  receptor: () => <g><rect x="-20" y="-32" width="40" height="64" rx="18" {...S} /><path d="M -20 6 Q 0 14 20 6" stroke="#2563eb" fill="none" strokeWidth="2" /></g>,
+  presostato: ({ txt = 'P' }) => <g><rect x="-20" y="-16" width="40" height="32" rx="4" {...S} /><circle cy="0" r="9" fill="#fff" stroke={COL.tinta} strokeWidth="1.5" /><text y="4" fontSize="10" fontWeight="700" textAnchor="middle" fill={COL.tinta}>{txt}</text></g>,
+  resistencia: () => <g><path d="M -30 0 L -22 0 L -18 -10 L -10 10 L -2 -10 L 6 10 L 14 -10 L 18 0 L 30 0" fill="none" stroke="#dc2626" strokeWidth="2.4" /></g>,
+  ventilador: ({ marcha }) => <g><circle r="22" {...S} /><g>{[0, 120, 240].map((a) => <path key={a} transform={`rotate(${a})`} d="M 0 0 C 4 -8 12 -16 4 -20 C -2 -16 -4 -8 0 0" fill="#94a3b8" stroke={COL.tinta} strokeWidth="1.3" />)}
+    {marcha && <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.7s" repeatCount="indefinite" />}</g></g>,
+  termometro: ({ t }) => <g><rect x="-6" y="-24" width="12" height="40" rx="6" {...S} /><circle cy="20" r="9" fill="#ef4444" stroke={COL.tinta} strokeWidth="1.5" /><text x="14" y="-6" fontSize="11" fontWeight="700" fill={COL.tinta}>{t}</text></g>,
+  puerta: ({ abierta }) => <g><rect x="-22" y="-34" width="44" height="68" {...S} /><path d={abierta ? 'M -22 -34 L -40 -26 L -40 40 L -22 34' : 'M -16 -28 L 16 -28 L 16 28 L -16 28 Z'} fill={abierta ? '#fde68a' : '#e2e8f0'} stroke={COL.tinta} strokeWidth="1.5" /></g>,
+  sirena: ({ activa }) => <g><path d="M -14 10 L -14 -2 Q -14 -16 0 -16 Q 14 -16 14 -2 L 14 10 Z" fill={activa ? '#dc2626' : '#fff'} stroke={COL.tinta} strokeWidth="2" />{activa && <animate attributeName="opacity" values="1;0.3;1" dur="0.5s" repeatCount="indefinite" />}</g>,
+  seta: () => <g><circle r="16" fill="#dc2626" stroke={COL.tinta} strokeWidth="2" /><circle r="8" fill="#ef4444" /></g>,
+  detector: () => <g><circle r="14" {...S} /><path d="M -8 -2 Q 0 -12 8 -2 M -5 4 Q 0 -3 5 4" stroke={COL.tinta} fill="none" strokeWidth="1.6" /></g>,
+  filtroAire: () => <g><rect x="-10" y="-30" width="20" height="60" {...S} /><path d="M -10 -22 L 10 -14 M -10 -8 L 10 0 M -10 6 L 10 14 M -10 20 L 10 28" stroke={COL.tinta} strokeWidth="1.5" /></g>,
+  compuerta: ({ apertura = 100 }) => <g><rect x="-18" y="-26" width="36" height="52" {...S} /><path d={`M -14 0 L ${14} ${-(apertura / 100) * 22}`} stroke={COL.tinta} strokeWidth="3" /></g>,
+  split: () => <g><rect x="-48" y="-18" width="96" height="36" rx="8" {...S} /><path d="M -34 10 L 34 10" stroke={COL.tinta} strokeWidth="3" /></g>,
+  humo: () => <g><circle r="13" {...S} /><circle r="3" fill={COL.tinta} /></g>,
+  bomba: () => <g><circle r="14" {...S} /><path d="M -6 6 L 0 -8 L 6 6 Z" fill={COL.tinta} /></g>,
+};
+
+/** Un elemento del esquema: símbolo o imagen real, con nombre, valor y estado. */
+export function Nodo({ x, y, modo, simbolo, imagen, nombre, valor, estado = 'ok', parado, tamImg = 72, props = {}, dy = 44, ancho = 120, color }) {
+  const Sim = Simbolos[simbolo];
+  const aro = estado === 'mal' ? COL.mal : estado === 'aviso' ? COL.aviso : null;
+  return (
+    <g transform={`translate(${x} ${y})`} data-prueba={`nodo-${simbolo || imagen}`} opacity={parado ? 0.55 : 1}>
+      {aro && <rect x={-ancho / 2} y={-dy + 8} width={ancho} height={dy * 2 - 4} rx="10" fill={`${aro}14`} stroke={aro} strokeWidth="2" strokeDasharray="5 3">
+        {estado === 'mal' && <animate attributeName="stroke-opacity" values="1;0.2;1" dur="0.9s" repeatCount="indefinite" />}</rect>}
+      {modo === 'imagen' && imagen ? <ImagenReal tipo={imagen} tam={tamImg} color={color} /> : Sim ? <Sim {...props} /> : null}
+      {nombre && <text y={dy + 2} fontSize="11" textAnchor="middle" fill="#334155" fontWeight="600">{nombre}</text>}
+      {valor != null && <text y={dy + 15} fontSize="12" textAnchor="middle" fill={estado === 'mal' ? COL.mal : estado === 'aviso' ? COL.aviso : COL.tinta} fontWeight="700">{valor}</text>}
+      {parado && <g transform={`translate(0 ${-dy + 4})`}><rect x="-30" y="-9" width="60" height="16" rx="8" fill={COL.mal} /><text y="3" fontSize="10" fontWeight="800" textAnchor="middle" fill="#fff">PARADO</text></g>}
+    </g>
+  );
+}
+
+export function Tub({ pts, color, flujo, grosor = 4, inversa }) {
+  const d = pts.map(([a, b], i) => `${i ? 'L' : 'M'} ${a} ${b}`).join(' ');
+  return (
+    <g>
+      <path d={d} fill="none" stroke={color} strokeWidth={grosor} strokeLinejoin="round" strokeLinecap="round" opacity={flujo ? 0.95 : 0.35} />
+      {flujo && <path d={d} fill="none" stroke="#fff" strokeWidth={grosor - 2} strokeDasharray="2 20" strokeLinecap="round" opacity="0.9" style={{ animation: `simflujo ${inversa ? '-' : ''}0.9s linear infinite` }} />}
+    </g>
+  );
+}
+
+export const EstiloFlujo = () => <style>{`@keyframes simflujo { to { stroke-dashoffset: -22; } } @keyframes simblink { 50% { opacity: .25 } }`}</style>;
+
+export function Etiqueta({ x, y, lineas, color = '#0f172a', ancho = 130 }) {
+  const h = lineas.length * 14 + 8;
+  return (
+    <g transform={`translate(${x} ${y})`}>
+      <rect width={ancho} height={h} rx="6" fill="#ffffffee" stroke="#cbd5e1" />
+      {lineas.map((l, i) => <text key={i} x="7" y={16 + i * 14} fontSize="11" fill={Array.isArray(l) ? l[1] : color} fontWeight={i === 0 ? 700 : 500}>{Array.isArray(l) ? l[0] : l}</text>)}
+    </g>
+  );
+}
+
+export const Lampara = ({ x, y, on, color = '#16a34a', texto, parpadea }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <circle r="8" fill={on ? color : '#cbd5e1'} stroke="#0f172a" strokeWidth="1.5" style={on && parpadea ? { animation: 'simblink 0.7s infinite' } : undefined} />
+    <text y="22" fontSize="10" textAnchor="middle" fill="#334155" fontWeight="600">{texto}</text>
+  </g>
+);

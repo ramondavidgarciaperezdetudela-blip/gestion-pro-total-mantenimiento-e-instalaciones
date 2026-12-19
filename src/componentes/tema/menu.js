@@ -62,6 +62,7 @@ export const AREAS = [
     apartados: [
       ap('ColdRoomCalc', 'Cámara frigorífica', 'calculo'),
       ap('CalculoCamaraGPT', 'Cálculo de cámaras (por partidas)', 'calculo'),
+      ap('Simulador', 'Simulador de sistemas', 'calculo'),
       ap('DiagnosticoCarga', 'Diagnóstico de carga', 'medidas'),
       ap('PresionesGas', 'Presiones y carga', 'medidas'),
       ap('TablasRefrigerantes', 'Tablas de gases', 'medidas'),
@@ -232,7 +233,7 @@ export const FONDO_POR_PAGINA = {
   ContactDetail: 'cliente', ContactForm: 'cliente',
   InstrumentosTaller: 'medidas', DiagnosticoCarga: 'medidas', PresionesGas: 'medidas', TablasRefrigerantes: 'medidas',
   GaleriaImagenes: 'fotos',
-  CalculoCamaraGPT: 'calculo', Visor3DGPT: 'calculo', ColdRoomCalc: 'calculo', PlanoFrigorifico: 'calculo', PlanoIA: 'calculo', Instalaciones: 'calculo', Memorias: 'calculo',
+  CalculoCamaraGPT: 'calculo', Visor3DGPT: 'calculo', ColdRoomCalc: 'calculo', Simulador: 'calculo', PlanoFrigorifico: 'calculo', PlanoIA: 'calculo', Instalaciones: 'calculo', Memorias: 'calculo',
   CADCraft: 'calculo', CuadroElectrico: 'calculo', ThermalCalc: 'calculo', MultiAreaCalc: 'calculo', ACPotenciaCalc: 'calculo', ACPlanAnalysis: 'calculo',
   Home: 'logo'
 };

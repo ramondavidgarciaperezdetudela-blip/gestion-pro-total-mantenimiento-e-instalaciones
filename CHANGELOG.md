@@ -15,6 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.189.0] - 2026-12-19
+
+### Añadido
+- **Simulador de sistemas** (Cálculos > Simulador de sistemas): tres simuladores en vivo, cámara frigorífica, climatización (frío y bomba de calor) y ventilación. Cada vez que cambias un dato se recalculan al momento el ciclo (presiones, temperaturas, recalentamiento, subenfriamiento, consumo), la temperatura del local y el caudal.
+- **Alarmas y seguridades**: presostatos de alta, baja y aceite, térmico y fallo de motor, falta de fase, fuga de gas, golpe de líquido, hielo, filtros sucios, humo, compuerta cortafuegos, CO2 y límites del RITE. Las enclavadas se rearman a mano y solo si la causa ya está resuelta.
+- **Sistema de emergencia**: cuando salta una seguridad se paran los elementos asociados (compresor, ventiladores, solenoide, resistencias, compuertas), suena la sirena y entra la ventilación de emergencia. Hay una matriz editable para decidir qué para cada alarma.
+- **Esquema con símbolos o con imágenes reales de los componentes**, con valores y colores que cambian según los datos, aviso de errores de configuración y averías de prueba con un clic.
+
 ## [1.188.4] - 2026-12-19
 
 ### Añadido
