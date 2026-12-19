@@ -32,6 +32,16 @@ export const AREAS_ESTUDIO = new Set([
  */
 export const AREAS_CAMPO = new Set(['operacion']);
 
+/**
+ * Light Studio convive con los estilos A, B y C de estiloVisual.js: se pinta
+ * con el estilo en automático o en Ingeniería (claro). Si el usuario elige a
+ * mano Sala de control o Carril DIN, se respeta su elección.
+ */
+export const ESTILOS_CON_ESTUDIO = new Set(['auto', 'ingenieria']);
+
+/** Área cuyo estilo automático es el claro (A); la usa Layout con Light Studio. */
+export const AREA_ESTILO_CLARO = 'clientes';
+
 /** Familia de cada pantalla (por nombre de página y, si hace falta, ?tipo=). */
 const FAMILIA_POR_PAGINA = {
   ColdRoomCalc: 'refrigeracion',

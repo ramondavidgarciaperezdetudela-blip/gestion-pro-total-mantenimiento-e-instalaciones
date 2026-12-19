@@ -23,11 +23,12 @@ import AjusteRapidoLetra from './components/AjusteRapidoLetra';
 import BotonesImprimirPantalla from './components/BotonesImprimirPantalla';
 import {
   ProveedorTema, MenuLateral, MenuMovil, BarraInferior, BarraSuperior, FondoTecnico, Icono, AREAS, registrarModulos,
+  useEstiloVisual, useEstiloElegido, SelectorEstiloCompacto,
 } from '@/componentes/tema';
 import VisorInformeGlobal from '@/components/VisorInforme';
 import { ubicarPagina, FONDO_POR_PAGINA } from '@/componentes/tema/menu';
 import { empresaParaTema, EVENTO_TEMA, guardarLocal, ajustesDeEmpresa } from '@/lib/temaEmpresa';
-import { AREAS_ESTUDIO, AREAS_CAMPO, familiaDePagina, variablesFamilia } from '@/lib/estudioFamilias';
+import { AREAS_ESTUDIO, AREAS_CAMPO, ESTILOS_CON_ESTUDIO, AREA_ESTILO_CLARO, familiaDePagina, variablesFamilia } from '@/lib/estudioFamilias';
 
 // Accesos fijos de la barra inferior del móvil (la del técnico).
 const ACCESOS_MOVIL = [
@@ -159,10 +160,18 @@ export default function Layout({ children, currentPageName }) {
   // cálculos llevan el color suave de su familia técnica; Operación (SAT,
   // técnicos, reparto) va en «modo campo», con más contraste y botones
   // grandes. Sin fondo decorativo detrás, para que los datos se vean primero.
-  const enEstudio = currentPageName !== 'Home' && AREAS_ESTUDIO.has(areaActual?.id);
+  // Se aplica con el estilo en «Automático» o en «Ingeniería (claro)»; si el
+  // usuario elige a mano Sala de control o Carril DIN, manda su elección.
+  const areaEstilo = currentPageName === 'Home' ? null : areaActual?.id;
+  const [estiloElegido] = useEstiloElegido();
+  const enEstudio = !!areaEstilo && AREAS_ESTUDIO.has(areaEstilo) && ESTILOS_CON_ESTUDIO.has(estiloElegido);
   const familiaEstudio = enEstudio ? familiaDePagina(currentPageName, location.search) : null;
-  const enCampo = enEstudio && AREAS_CAMPO.has(areaActual?.id);
+  const enCampo = enEstudio && AREAS_CAMPO.has(areaEstilo);
   const fondoTipo = enEstudio ? null : FONDO_POR_PAGINA[currentPageName];
+  // Estilo A, B o C: el elegido o, en automático, el que va con el área abierta.
+  // Con Light Studio el cuerpo va en el estilo claro (A), así los diálogos y
+  // menús que se abren fuera del contenido también salen en claro.
+  const estiloVisual = useEstiloVisual(enEstudio ? AREA_ESTILO_CLARO : areaEstilo);
   const empresaTema = React.useMemo(() => empresaParaTema(company), [company]);
 
   const ruta = currentPageName === 'Home'
@@ -193,6 +202,7 @@ export default function Layout({ children, currentPageName }) {
       <AIChat />
       <QuickPriceDBAccess />
       <span className="gpt-barra__herramientas">
+        <SelectorEstiloCompacto elegido={estiloVisual.elegido} onCambiar={estiloVisual.cambiar} />
         <AjusteRapidoLetra compacto />
         <ThemeToggle size="w-5 h-5" />
         <NotificationsPanel />
@@ -220,7 +230,7 @@ export default function Layout({ children, currentPageName }) {
         `}</style>
 
         {/* Menú de escritorio */}
-        <aside className="hidden lg:flex lg:flex-col fixed h-full z-30 print:hidden" style={{ width: 248, overflowY: 'auto', background: 'var(--gpt-tinta)' }}>
+        <aside className="hidden lg:flex lg:flex-col fixed h-full z-30 print:hidden" style={{ width: 248, overflowY: 'auto', background: 'var(--gpt-cromo-fondo)' }}>
           <MenuLateral
             areaActual={currentPageName === 'Home' ? null : areaActual?.id}
             paginaActual={sitio?.apartado?.id}
@@ -276,7 +286,7 @@ export default function Layout({ children, currentPageName }) {
         </div>
 
         {/* Barra inferior del móvil */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)', background: 'var(--gpt-tinta)' }}>
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)', background: 'var(--gpt-cromo-fondo)' }}>
           <BarraInferior
             actual={ACCESOS_MOVIL.find((a) => a.id === currentPageName)?.id || ''}
             accesos={ACCESOS_MOVIL}

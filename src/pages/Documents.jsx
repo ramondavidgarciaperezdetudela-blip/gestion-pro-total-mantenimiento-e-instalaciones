@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   Plus, Search, FileText, Trash2, Edit, ShoppingCart, Copy,
-  ChevronDown, ChevronUp, Save, Phone, Mail, AlertCircle, CheckCircle, Clock, Printer, FileDown, Bell, X, Link, Send, MessageCircle, XCircle, Layers, Loader2, ShieldCheck, Snowflake, FileUp, Eye } from
+  ChevronDown, ChevronUp, Save, Phone, Mail, AlertCircle, CheckCircle, Clock, Printer, FileDown, Bell, X, Link, Send, MessageCircle, XCircle, Layers, Loader2, ShieldCheck, Snowflake, FileUp, Eye, Car } from
 'lucide-react';
 import QRCodeLib from 'qrcode';
 import CargaDeGas from '@/components/CargaDeGas';
@@ -45,6 +45,8 @@ import { direccionPublica, AVISO_SIN_DIRECCION, faltaParaAvisos } from '@/lib/co
 import { abrirEnlaceAvisando, enlaceWhatsApp } from '@/lib/abrirEnlace';
 import { compartirDocumentoWhatsApp } from '@/lib/compartirDocumentoWhatsApp';
 import { borrarCopias } from '@/lib/copiasDocumentos';
+import DialogoDesplazamiento from '@/components/DialogoDesplazamiento';
+import { configDesplazamiento, estimarHorasTrabajo, aplicarLineasAuto } from '@/lib/desplazamiento';
 
 const DOC_TYPES = ['factura', 'presupuesto', 'recibo'];
 const STATUSES = ['borrador', 'enviado', 'pagado', 'vencido', 'cancelado'];
@@ -318,6 +320,20 @@ export default function Documents() {
     setRefBuscando(false);
   }, [refBusca, ponerLineaDeReferencia]);
 
+  // ── Desplazamiento, dietas y alojamiento (desde la base de la empresa) ─────
+  const [despAbierto, setDespAbierto] = useState(false);
+  const [despCfg, setDespCfg] = useState(null);
+  const despCfgRef = useRef(null); despCfgRef.current = despCfg;
+  const editingRef = useRef(null); editingRef.current = editing;
+  useEffect(() => { base44.entities.CompanySettings.list().then((l) => setDespCfg(configDesplazamiento(l?.[0]?.desplazamiento_config))).catch(() => setDespCfg(configDesplazamiento(null))); }, []);
+  const aplicarDesplazamiento = useCallback((r) => {
+    setForm((prev) => {
+      const items = aplicarLineasAuto(prev.items, r.lineas, newItem);
+      const { desplazamiento: _antes, ...resto } = prev;
+      return { ...resto, ...recalculate(items, prev.iva_rate), ...(r.datos ? { desplazamiento: r.datos } : {}) };
+    });
+  }, []);
+
   const addItem = useCallback(() => {
     setForm((prev) => ({ ...prev, items: [...prev.items, newItem()] }));
   }, []);
@@ -404,6 +420,8 @@ export default function Documents() {
         contact_address: `${c.address || ''}, ${c.city || ''} ${c.postal_code || ''}`.trim()
       };
     });
+    // Documento nuevo: al elegir cliente se pregunta por el desplazamiento (se puede cerrar con «Ahora no»).
+    if (!editingRef.current && despCfgRef.current?.auto_preguntar) setTimeout(() => setDespAbierto(true), 200);
   }, [contacts]);
 
   const handleIvaChange = useCallback((val) => {
@@ -1367,6 +1385,8 @@ export default function Documents() {
               )}
               <div className="flex gap-2 flex-wrap">
                 <Button size="sm" variant="outline" onClick={addItem}><Plus className="w-3 h-3 mr-1" />Línea</Button>
+                <Button size="sm" variant="outline" onClick={() => setDespAbierto(true)} data-prueba="abrir-desplazamiento"
+                  className="border-teal-300 text-teal-700 gap-1"><Car className="w-3 h-3" />Desplazamiento y dietas</Button>
                 <Button size="sm" variant="outline" onClick={() => setImportarAbierto(true)} data-prueba="importar-fichero"
                   className="border-blue-300 text-blue-700 gap-1"><FileUp className="w-3 h-3" />Importar de fichero</Button>
                 {/* Carga de gas: el gas, los kilos, el precio y el impuesto,
@@ -1510,6 +1530,8 @@ export default function Documents() {
         onClose={() => setArticuloNuevo(null)}
         onSaved={(it) => { if (articuloNuevo?.indice === -1) ponerLineaDeReferencia({ proveedor: it.supplier_name, ref: it.reference, descripcion: it.description, precio: it.unit_price, plazo: it.delivery_days }); setPropiosCache((c) => (c ? [...c, it] : c)); setAvisosLinea((p) => { const n = { ...p }; const linea = form.items[articuloNuevo?.indice]; if (linea) n[linea._id] = { descartado: true }; return n; }); }}
       />
+      <DialogoDesplazamiento open={despAbierto} onClose={() => setDespAbierto(false)} config={despCfg} direccion={form.contact_address}
+        horasTrabajo={estimarHorasTrabajo(form.items)} inicial={form.desplazamiento || null} onAplicar={aplicarDesplazamiento} />
       <SupplierProductSearch open={supplierSearchOpen} onClose={() => setSupplierSearchOpen(false)} onAddItem={addItemFromSupplier} />
 
       {/* La carga de gas añade sus líneas y deja la normativa en observaciones:

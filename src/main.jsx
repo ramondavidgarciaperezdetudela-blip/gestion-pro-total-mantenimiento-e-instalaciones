@@ -6,6 +6,7 @@ import App from '@/App.jsx'
 import '@/index.css'
 import '@/estilos/gpt-tema.css'
 import '@/estilos/gpt-integracion.css'
+import '@/estilos/gpt-estilos.css'
 import '@/estilos/gpt-estudio.css'
 import { aplicarFuenteGuardada } from '@/lib/tipoDeFuente'
 
