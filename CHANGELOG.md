@@ -15,6 +15,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.188.2] - 2026-12-19
+
+### Añadido
+- Catálogo completo: más de 100 equipos nuevos en todos los apartados (válvulas y reguladores frigoríficos, presostatos de alta y baja, transductor de presión, sondas, resistencias, luz de cámara fluorescente, bombilla o LED, interruptor de luz de cámara con piloto, sirena con flash, pulsador de alarma interior, sensor de presión de cámara, sensores, difusores, aparatos sanitarios, elementos de obra y más), todos con dibujo realista, bloque CAD y 3D.
+- Protecciones eléctricas con características completas al colocarlas: magnetotérmicos (In, curva, polos, poder de corte, tensión, norma), diferenciales (sensibilidad, clase, disparo, rearme), protectores de sobretensiones (tipo, Uc, Up, In, Imax, Iimp, protección previa), fusibles, seccionadores, contactores y guardamotores. El resumen se ve sobre el plano.
+- Tamaño del desagüe de cada aparato (diámetro, unidades de desagüe, pendiente y material), visible sobre el plano.
+
 ## [1.188.1] - 2026-12-19
 
 ### Añadido

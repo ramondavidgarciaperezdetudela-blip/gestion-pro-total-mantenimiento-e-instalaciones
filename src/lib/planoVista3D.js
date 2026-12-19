@@ -87,7 +87,9 @@ export function alturaDe(el) {
     case 'estufa_pellets': return 1.1;
     case 'radiador': case 'radiador_aluminio': case 'toallero_electrico': case 'calefactor': return 0.6;
     case 'lavabo': return 0.85; case 'inodoro': return 0.4; case 'ducha': return 0.1; case 'banera': return 0.55; case 'fregadero': return 0.9;
-    case 'luminaria': case 'luminaria_estanca': case 'panel_led': return 0.08;
+    case 'luminaria': case 'luminaria_estanca': case 'panel_led': case 'luz_camara_fluorescente': case 'luz_camara_bombilla': case 'luz_camara_led': return 0.08;
+    case 'urinario': return 0.7; case 'bidet': return 0.4; case 'plato_ducha': return 0.08; case 'radiador_acero': return 0.6;
+    case 'viga': return 0.3; case 'tabique': return 2.6; case 'barandilla': return 1.0; case 'plataforma': return 0.4; case 'rampa': return 0.2; case 'muelle_carga': return 1.2; case 'bancada_antivibratoria': return 0.15; case 'canaleta': case 'sumidero_sifonico': case 'desague_suelo_camara': return 0.02;
     case 'armario_exterior': case 'cuadro_camara': case 'central_incendios': return 1.2;
     default: return Math.max(0.2, (el.h_m || 0.5));
   }
@@ -402,7 +404,11 @@ const CLASES_EXTRA = [
   ['radiador', EN('radiador radiador_aluminio toallero_electrico calefactor')],
   ['caldera', EN('caldera caldera_condensacion caldera_gasoil caldera_biomasa estufa_pellets aerotermia bomba_calor_acs bomba_calor_agua')],
   ['luminaria', EN('luminaria luminaria_estanca panel_led proyector_exterior')],
-  ['bomba', EN('bomba_circuladora bomba_doble bomba_recirculacion bomba_sumergible grupo_presion grupo_hidraulico_solar')],
+  ['bomba', EN('bomba_circuladora bomba_doble bomba_recirculacion bomba_sumergible grupo_presion grupo_hidraulico_solar bomba_achique bomba_calefaccion')],
+  ['luminaria', EN('luz_camara_fluorescente luz_camara_bombilla luz_camara_led')],
+  ['sanitario', EN('urinario bidet plato_ducha')],
+  ['radiador', EN('radiador_acero')],
+  ['ventilador', EN('ventilador_helicocentrifugo sombrerete ventilador_cuadro')],
 ];
 
 export function claseDe(type) {

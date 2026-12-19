@@ -3,6 +3,9 @@ import { dibujarExtra } from './simbolosExtras';
 import { dibujarRealista } from './simbolosRealistas';
 import './simbolosRealistasFrio';
 import './simbolosAmpliados';
+import './simbolosCompletos';
+import { resumenProteccion } from '@/lib/planoProtecciones';
+import { etiquetaDesague } from '@/lib/planoDesagues';
 
 // Imagen realista (símbolo técnico) de una condensadora por aire, generada
 // como referencia de estilo. Se usa tal cual para que el elemento del plano
@@ -116,6 +119,18 @@ export default function PlanoSimbolo({ el, scale = 50, selected = false, fromHer
       <g filter={mini ? undefined : `url(#sh-${id})`} stroke={borde} strokeWidth={grosor}>
         {dibujo}
       </g>
+      {!mini && (() => {
+        // Características a la vista: protecciones (curva, calibre, sensibilidad) y tamaño del desagüe.
+        const txt = resumenProteccion(tipoCond, datos) || etiquetaDesague(tipoCond, datos);
+        if (!txt) return null;
+        const ancho = txt.length * 5.6 + 10;
+        return (
+          <g style={{ pointerEvents: 'none' }} data-prueba="caracteristicas-equipo">
+            <rect x={-ancho / 2} y={y0 - 15} width={ancho} height="13" rx="6.5" fill="#fef3c7" stroke="#b45309" strokeWidth="0.8" />
+            <text x={0} y={y0 - 5.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="#78350f" stroke="none">{txt}</text>
+          </g>
+        );
+      })()}
     </g>
   );
 }
