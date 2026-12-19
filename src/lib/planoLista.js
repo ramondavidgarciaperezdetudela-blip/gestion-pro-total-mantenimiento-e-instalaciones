@@ -269,7 +269,9 @@ export function hojaMateriales({ walls = [], elements = [], connections = [], sc
     const medidas = hueco ? `${fmt(anchoHueco(e))} × ${fmt(altoHueco(e))} m (hueco)` : `${fmt(e.w_m || 0.5)} × ${fmt(e.h_m || 0.5)} m`;
     const nom = nombreElemento(e);
     const d = e.datos || {};
-    const ref = [d.marca || d.brand, d.modelo || d.model, d.referencia].filter(Boolean).join(' ');
+    const marcaModelo = [d.marca || d.brand, d.modelo || d.model, d.referencia].filter(Boolean).join(' ');
+    const pp = Number(d.precio_proveedor) || 0;
+    const ref = `${marcaModelo}${d.proveedor ? ` (${d.proveedor}${pp ? `, ${pp.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : ''})` : ''}`;
     const k = `${nom}|${medidas}|${ref}`;
     const o = porTipo.get(k) || { nom, medidas, ref, n: 0 };
     o.n += 1; porTipo.set(k, o);
@@ -277,7 +279,7 @@ export function hojaMateriales({ walls = [], elements = [], connections = [], sc
   if (porTipo.size) {
     secciones.push({
       id: 'equipos', titulo: 'Equipos, puertas y elementos',
-      columnas: ['Elemento', 'Cantidad', 'Medidas', 'Marca / modelo / referencia'],
+      columnas: ['Elemento', 'Cantidad', 'Medidas', 'Marca / modelo / referencia (proveedor y precio)'],
       filas: [...porTipo.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'es')).map((o) => [o.nom, o.n, o.medidas, o.ref]),
     });
   }

@@ -10,6 +10,7 @@
  * papel (A4 o A3), cajetín y numeración de hojas. Sin React: se puede probar solo.
  */
 import { jsPDF } from 'jspdf';
+import { numerarElementos, codigosConexiones } from './planoNumeracion.js';
 import { primitivasBloque } from './planoBloquesCad.js';
 import { elementoDe } from './planoFrigorificoCatalogo.js';
 import { longitudConexion, resumenTuberias } from './planoCalculo.js';
@@ -92,7 +93,10 @@ export function datosDeElemento(el) {
     if (v !== '' && v != null) filas.push([c.etiqueta, String(v)]);
   });
   const d = el.datos || {};
-  if (d.referencia) filas.unshift(['Referencia', `${d.referencia}${d.proveedor ? ` (${d.proveedor})` : ''}`]);
+  if (d.referencia) {
+    const pr = Number(d.precio_proveedor) || 0;
+    filas.unshift(['Referencia', `${d.referencia}${d.marca ? ` - ${d.marca}` : ''}${d.codigo ? ` - cód. ${d.codigo}` : ''}${d.proveedor ? ` (${d.proveedor})` : ''}${pr ? ` - ${fmt(pr, 2)} €` : ''}`]);
+  }
   if (d.ancho_cm) filas.push(['Ancho hueco', `${fmt(d.ancho_cm / 100)} m`]);
   return filas;
 }
@@ -219,6 +223,7 @@ export function dibujarPlanta(doc, { modo, plan, elements, walls, connections, b
   }
 
   // Conexiones
+  const codigosCon = codigosConexiones(connections);
   cons.forEach((c) => {
     const a = elements.find((e) => e.id === c.from_id), b = elements.find((e) => e.id === c.to_id);
     if (!a || !b) return;
@@ -230,12 +235,22 @@ export function dibujarPlanta(doc, { modo, plan, elements, walls, connections, b
     const pts = [{ x: a.x, y: a.y }, ...(c.path || []), { x: b.x, y: b.y }];
     for (let i = 1; i < pts.length; i++) doc.line(X(pts[i - 1].x), Y(pts[i - 1].y), X(pts[i].x), Y(pts[i].y));
     doc.setLineDash([]);
+    // código de la línea en el punto medio, para encontrarla en la leyenda
+    const k = Math.floor(pts.length / 2);
+    const mx = pts.length % 2 ? X(pts[k].x) : (X(pts[k - 1].x) + X(pts[k].x)) / 2;
+    const my = pts.length % 2 ? Y(pts[k].y) : (Y(pts[k - 1].y) + Y(pts[k].y)) / 2;
+    const cod = codigosCon.get(c.id) || '';
+    doc.setFillColor(...rgb); doc.rect(mx - 3.2, my - 1.7, 6.4, 3.4, 'F');
+    doc.setTextColor(255); doc.setFontSize(5); doc.setFont(undefined, 'bold');
+    doc.text(cod, mx, my + 0.1, { align: 'center', baseline: 'middle' });
   });
 
-  // Elementos y numeración
+  // Elementos y numeración (la misma que lleva el dibujo en pantalla)
   const numeros = new Map();
+  const numG = numerarElementos(elements);
   els.forEach((el, i) => {
-    numeros.set(el.id, i + 1);
+    const num = numG.get(el.id) ?? (i + 1);
+    numeros.set(el.id, num);
     const col = hexToRgb(el.color || elementoDe(el.type || el.id)?.color);
     const q = esquinas(el, scale);
     doc.setDrawColor(...col); doc.setLineWidth(0.35); doc.setFillColor(255, 255, 255);
@@ -253,7 +268,7 @@ export function dibujarPlanta(doc, { modo, plan, elements, walls, connections, b
     const nx = X(Math.min(...q.map((p) => p.x))), ny = Y(Math.min(...q.map((p) => p.y)));
     doc.setFillColor(15, 23, 42); doc.circle(nx, ny, 1.9, 'F');
     doc.setTextColor(255); doc.setFontSize(5.5); doc.setFont(undefined, 'bold');
-    doc.text(String(i + 1), nx, ny + 0.1, { align: 'center', baseline: 'middle' });
+    doc.text(String(num), nx, ny + 0.1, { align: 'center', baseline: 'middle' });
   });
 
   // Barra de escala (2 m)
@@ -299,33 +314,55 @@ function hojaConPlanta(doc, ctx, modo, primera) {
 export function lineasLeyenda(modo, elementosNumerados, conexiones, datos) {
   const { elements, plan } = datos;
   const scale = plan.scale || 50;
+  const cod = codigosConexiones(datos.connections || []);
   const out = [];
   const T = (t) => out.push({ tipo: 'titulo', t });
-  const nombreNum = (el) => `${el.n}. ${nombreDe(el)}${el.brand ? ` — ${el.brand}` : ''}${el.model ? ` ${el.model}` : ''}`;
+  const nombreNum = (el) => `${el.n}. ${nombreDe(el)}${el.brand ? ` - ${el.brand}` : ''}${el.model ? ` ${el.model}` : ''}`;
   T('Leyenda');
   if (modo === 'electrico') {
     [['Potencia / fuerza', [235, 130, 30]], ['Comunicación / datos', [139, 92, 246]], ['Pared / mampara', [90, 90, 90]]]
       .forEach(([t, rgb]) => out.push({ tipo: 'muestra', t, rgb }));
-    T(`Líneas eléctricas (${conexiones.length})`);
-    if (!conexiones.length) out.push({ tipo: 'linea', t: 'No hay conexiones eléctricas dibujadas.' });
-    conexiones.forEach((c, i) => {
-      const a = elements.find((e) => e.id === c.from_id), b = elements.find((e) => e.id === c.to_id);
-      out.push({ tipo: 'negrita', t: `L${i + 1}. ${nombreDe(a || {})} → ${nombreDe(b || {})} · ${fmt(longitudConexion(c, elements, scale))} m` });
-      const ds = c.conn_kind === 'comunicacion'
-        ? [`Bus: ${c.comm_type || '—'}${c.cable ? ` · Cable: ${c.cable}` : ''}`]
-        : [`${c.power_type || 'Potencia'}${c.power_w ? ` · ${fmt(c.power_w, 0)} W` : ''}`, `Sección: ${c.section_mm2 ? `${c.section_mm2} mm²` : '—'}${c.voltage ? ` · ${c.voltage}` : ''}`];
-      ds.forEach((t) => out.push({ tipo: 'dato', t }));
-    });
   } else {
-    [['Tubería refrigerante (gas / líquido)', [0, 150, 220]], ['Conducto de aire', [34, 160, 90]], ['Cámara positiva', [37, 99, 235]], ['Cámara negativa', [220, 38, 38]], ['Pared / mampara', [90, 90, 90]]]
+    [['Tubería refrigerante (gas / líquido)', [0, 150, 220]], ['Conducto de aire', [34, 160, 90]], ['Desagüe', [13, 148, 136]], ['Agua fría', [37, 99, 235]], ['ACS', [220, 38, 38]], ['Calefacción', [234, 88, 12]], ['Gas', [202, 138, 4]], ['Cámara positiva', [37, 99, 235]], ['Cámara negativa', [220, 38, 38]], ['Pared / mampara', [90, 90, 90]]]
       .forEach(([t, rgb]) => out.push({ tipo: 'muestra', t, rgb }));
   }
+  T(`${modo === 'electrico' ? 'Líneas eléctricas' : 'Tuberías, conductos y líneas'} (${conexiones.length})`);
+  if (!conexiones.length) out.push({ tipo: 'linea', t: 'No hay líneas dibujadas.' });
+  conexiones.forEach((c) => {
+    const a = elements.find((e) => e.id === c.from_id), b = elements.find((e) => e.id === c.to_id);
+    out.push({ tipo: 'negrita', t: `${cod.get(c.id) || '-'}. ${NOMBRE_LINEA[c.type] || 'Línea'}: ${nombreDe(a || {})} -> ${nombreDe(b || {})} - ${fmt(longitudConexion(c, elements, scale))} m` });
+    datosDeConexion(c).forEach((t) => out.push({ tipo: 'dato', t }));
+  });
   T(`Elementos (${elementosNumerados.length})`);
   elementosNumerados.forEach((el) => {
     out.push({ tipo: 'negrita', t: nombreNum(el) });
     datosDeElemento(el).forEach(([k, v]) => out.push({ tipo: 'dato', t: `${k}: ${v}` }));
   });
   return out;
+}
+
+const NOMBRE_LINEA = { refrigerante: 'Tubería frigorífica', electrica: 'Línea eléctrica', conducto: 'Conducto', desague: 'Desagüe', agua_fria: 'Agua fría', acs: 'ACS', calefaccion: 'Calefacción', gas: 'Gas' };
+
+/** Datos técnicos de una línea (diámetros, sección, material…), una frase por dato. */
+export function datosDeConexion(c) {
+  const d = [];
+  if (c.type === 'refrigerante') {
+    if (c.gas_diameter || c.liquid_diameter) d.push(`Gas ${c.gas_diameter || '-'} / líquido ${c.liquid_diameter || '-'}`);
+    if (c.refrigerant) d.push(`Refrigerante: ${c.refrigerant}`);
+  } else if (c.type === 'electrica') {
+    if (c.conn_kind === 'comunicacion') d.push(`Bus: ${c.comm_type || '-'}${c.cable ? ` - Cable: ${c.cable}` : ''}`);
+    else {
+      d.push(`${c.power_type || 'Potencia'}${c.power_w ? ` - ${fmt(c.power_w, 0)} W` : ''}`);
+      d.push(`Sección: ${c.section_mm2 ? `${c.section_mm2} mm²` : '-'}${c.voltage ? ` - ${c.voltage}` : ''}`);
+    }
+  } else if (c.type === 'conducto') {
+    if (c.duct_section) d.push(`Sección: ${c.duct_section} mm${c.duct_shape ? ` (${c.duct_shape})` : ''}`);
+  } else if (c.type === 'desague') {
+    if (c.drain_diameter) d.push(`Ø ${c.drain_diameter}${c.drain_slope_pct ? ` - pendiente ${c.drain_slope_pct} %` : ''}`);
+  } else if (c.pipe_diameter || c.pipe_material) {
+    d.push(`${c.pipe_material || ''}${c.pipe_diameter ? ` Ø${c.pipe_diameter}` : ''}`.trim());
+  }
+  return d;
 }
 
 function pintarLineas(cur, lineas) {

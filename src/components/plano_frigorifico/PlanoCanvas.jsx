@@ -1,5 +1,6 @@
 import { puntosImantables, imanCercano, parsearMedida, extremoConLargo, distanciasAParedes, ladoMasCercano, colocarADistancia, LADOS, NOMBRE_LADO, textoMetros } from '@/lib/planoImanes';
 import PlanoRutaRealista from './PlanoRutaRealista';
+import { numerarElementos, codigosConexiones } from '@/lib/planoNumeracion';
 import { LINEAS, esLineaAgua, LINEAS_FRIGO, lineaSugerida } from '@/lib/planoLineas';
 import { materialDe, espesorPared, MATERIALES_PARED, tieneCamaraAire, grosorCamaraAire } from '@/lib/planoParedes';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
@@ -90,9 +91,11 @@ export default function PlanoCanvas({
   walls, elements, connections, selectedId, mode, activeElement, connectType, polyline, orto = true,
   scale = 50, gridMeters = 1, snapMode = 'libre', iman = true, onCursor, capasVisibles = {}, onChange,
   onConexionCreada, onElementoColocado, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
-  paredNueva = null, onParedNueva,
+  paredNueva = null, onParedNueva, ocultarNombres = false,
 }) {
   const svgRef = useRef(null);
+  const numeros = useMemo(() => (ocultarNombres ? numerarElementos(elements) : null), [ocultarNombres, elements]);
+  const codigos = useMemo(() => (ocultarNombres ? codigosConexiones(connections) : null), [ocultarNombres, connections]);
   // Desplazamiento de la vista: esquina superior izquierda de lo que se ve, en
   // unidades del lienzo. El zoom y el desplazamiento se hacen con el viewBox,
   // no con barras de scroll, así se puede arrastrar el plano en cualquier
@@ -963,7 +966,14 @@ export default function PlanoCanvas({
               {sel && (
                 <rect x={mid.x - 78} y={mid.y - 12} width={156} height={19} rx="3" fill="hsl(var(--card))" stroke={esRef ? colorGas : color} strokeWidth="1" />
               )}
-              <text x={mid.x} y={mid.y + 3} textAnchor="middle" fontSize="12" fontWeight="600" fill={sel ? (esRef ? colorGas : color) : 'hsl(var(--muted-foreground))'} style={{ pointerEvents: 'none' }}>{tag}</text>
+              {ocultarNombres && !sel ? (
+                <g style={{ pointerEvents: 'none' }} data-prueba="chapita-codigo">
+                  <rect x={mid.x - 12} y={mid.y - 8} width="24" height="16" rx="8" fill={esRef ? colorGas : color} />
+                  <text x={mid.x} y={mid.y + 0.5} textAnchor="middle" dominantBaseline="middle" fontSize="10" fontWeight="800" fill="#fff">{codigos.get(c.id)}</text>
+                </g>
+              ) : (
+                <text x={mid.x} y={mid.y + 3} textAnchor="middle" fontSize="12" fontWeight="600" fill={sel ? (esRef ? colorGas : color) : 'hsl(var(--muted-foreground))'} style={{ pointerEvents: 'none' }}>{tag}</text>
+              )}
               {/* Diámetros de gas y líquido junto a cada extremo de la tubería */}
               {(c.path || []).map((q, i) => (
                 <g key={`pt${i}`} style={{ pointerEvents: 'none' }}>
@@ -972,7 +982,7 @@ export default function PlanoCanvas({
                   {q.dz ? <text x={q.x + 10} y={q.y - 8} fontSize="10" fontWeight="700" fill="#111827">{q.dz > 0 ? '+' : '-'}{String(Math.abs(q.dz)).replace('.', ',')} m</text> : null}
                 </g>
               ))}
-              {esRef && (() => {
+              {esRef && !(ocultarNombres && !sel) && (() => {
                 const i = 1;
                 const ma = pts[i - 1] || pts[0], mb = pts[i] || pts[pts.length - 1];
                 const mx = (ma.x + mb.x) / 2, my = (ma.y + mb.y) / 2;
@@ -1079,7 +1089,14 @@ export default function PlanoCanvas({
               <g transform={transformacionIcono({ ...el, x: 0, y: 0 })}>
                 <PlanoSimbolo el={el} scale={scale} selected={sel} fromHere={fromHere} />
               </g>
-              <text x={0} y={h / 2 + 15} textAnchor="middle" fontSize="13" fontWeight="600" fill="hsl(var(--foreground))" style={{ pointerEvents: 'none' }}>{el.label}</text>
+              {ocultarNombres ? (numeros.get(el.id) != null && (
+                <g style={{ pointerEvents: 'none' }} data-prueba="chapita-numero">
+                  <circle cx={0} cy={h / 2 + 12} r="9" fill="#0f172a" />
+                  <text x={0} y={h / 2 + 12.5} textAnchor="middle" dominantBaseline="middle" fontSize="10" fontWeight="800" fill="#fff">{numeros.get(el.id)}</text>
+                </g>
+              )) : (
+                <text x={0} y={h / 2 + 15} textAnchor="middle" fontSize="13" fontWeight="600" fill="hsl(var(--foreground))" style={{ pointerEvents: 'none' }}>{el.label}</text>
+              )}
               {el.datos?.refrigerante && /^(compresor|evaporador|condensad|grupo_frio|central_frigorifica|enfriadora|exterior_clima|vitrina|arcon|mural|abatidor)/.test(el.type) && (
                 <g style={{ pointerEvents: 'none' }} data-prueba="gas-equipo">
                   <rect x={-(String(el.datos.refrigerante).length * 3.4 + 6)} y={h / 2 + 19} width={String(el.datos.refrigerante).length * 6.8 + 12} height="14" rx="7" fill="#0ea5e9" />

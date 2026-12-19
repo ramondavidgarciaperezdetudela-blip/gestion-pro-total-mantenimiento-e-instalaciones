@@ -15,6 +15,17 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.190.0] - 2026-12-19
+
+### Añadido
+- **Calcular el plano y recomendar equipos** (botón «Cálculo frío» del plano): según lo que hayas dibujado calcula la carga de cada cámara, la climatización de cada sala y la protección de cada línea eléctrica con potencia (calibre del magnetotérmico y sección del cable), y propone equipos de las tarifas de todos tus proveedores. Al elegirlos se rellenan los equipos ya dibujados (referencia, marca, proveedor y precio) o se añaden al plano si faltan.
+- **Proveedor por equipo**: cada necesidad y cada equipo se puede elegir con un proveedor distinto, y en la ficha de cualquier equipo hay un selector de proveedor y artículo. El presupuesto y la hoja de materiales usan el precio del proveedor de cada equipo, no solo el proveedor general del plano.
+- **Ocultar nombres**: el dibujo deja de mostrar los nombres y pone un número en cada equipo y un código en cada línea (T1 tuberías, E1 cables, C1 conductos, D1 desagües...).
+- **Leyenda completa** con la imagen de cada símbolo, su nombre, marca, referencia, proveedor y precio, y todas las tuberías, conductos y cables con su código, recorrido, diámetro o sección y metros. También sale en el PDF junto al plano.
+
+### Cambiado
+- El PDF numera los equipos igual que el dibujo y marca el código de cada línea en el plano.
+
 ## [1.189.0] - 2026-12-19
 
 ### Añadido
