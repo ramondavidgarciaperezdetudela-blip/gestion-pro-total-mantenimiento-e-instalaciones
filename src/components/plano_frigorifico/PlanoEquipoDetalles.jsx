@@ -2,6 +2,8 @@ import { LINEAS_FRIGO, esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } fr
 import React, { useMemo, useEffect } from 'react';
 import { RotateCcw, RotateCw, FlipHorizontal, FlipVertical, Trash2, AlertTriangle, Ruler, Move, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import SelectorColor from './SelectorColor';
+import DialogoCuadroPlano from './DialogoCuadroPlano';
+import { tablaElementos } from '@/lib/planoCuadro';
 import { MATERIALES_PARED, espesorPared } from '@/lib/planoParedes';
 import { NumberField } from '@/components/ui/number-field';
 import { ALTURA_SUELO, ALTURA_CAMARA, altoEquipo, altoPared, cotaEquipo, techoEn, tieneCotaPropia } from '@/lib/planoVista3D';
@@ -427,6 +429,7 @@ function DetalleEquipo({ element, walls = [], onUpdate, onDelete, scale }) {
   const coma = (n) => String(Math.round(n * 100) / 100).replace('.', ',');
   // Los botones cambian valores desde fuera: se vuelve a montar el campo para que los muestre.
   const [kb, setKb] = React.useState(0);
+  const [cuadroAbierto, setCuadroAbierto] = React.useState(false);
   const act = (patch) => { onUpdate(patch); setKb((n) => n + 1); };
   const datos = element.datos || {};
   const poner = (id, v) => {
@@ -506,6 +509,29 @@ function DetalleEquipo({ element, walls = [], onUpdate, onDelete, scale }) {
             className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs" />
         </Campo>
       </div>
+
+      {/* Cuadros eléctricos y de control: qué elementos se montan dentro, su dibujo y el esquema unifilar. */}
+      {/^cuadro/.test(element.type || '') && (() => {
+        const filas = tablaElementos(element.cuadro);
+        return (
+          <div className="flex flex-col gap-1.5 rounded-md border border-border p-2" data-prueba="cuadro-contenido">
+            <span className="tech-label">Elementos a instalar en el cuadro</span>
+            {!filas.length ? (
+              <div className="text-[11px] text-muted-foreground">Aún no se ha dicho qué lleva el cuadro: magnetotérmicos, diferenciales, protectores, contactores, sondas...</div>
+            ) : (
+              <ul className="flex flex-col gap-0.5 text-[11px]">
+                {filas.map((f) => <li key={f.n}><b>{f.cantidad > 1 ? `${f.cantidad} x ` : ''}{f.nombre}</b>{f.carac ? ` · ${f.carac}` : ''}{f.circuito ? ` · ${f.circuito}` : ''}</li>)}
+              </ul>
+            )}
+            <button type="button" data-prueba="cuadro-abrir" onClick={() => setCuadroAbierto(true)}
+              className="rounded border border-primary/50 bg-primary/10 px-2 py-1.5 text-[11px] font-medium text-primary">
+              {filas.length ? 'Editar elementos, dibujo y esquema unifilar' : 'Definir elementos y ver esquema unifilar'}
+            </button>
+            {cuadroAbierto && <DialogoCuadroPlano elemento={element} onClose={() => setCuadroAbierto(false)}
+              onSave={(cambio) => { onUpdate(cambio); setCuadroAbierto(false); }} />}
+          </div>
+        );
+      })()}
 
       {/* Puertas y ventanas: son huecos de una pared (posición, ancho, hoja). */}
       {esHueco(element) && (() => {

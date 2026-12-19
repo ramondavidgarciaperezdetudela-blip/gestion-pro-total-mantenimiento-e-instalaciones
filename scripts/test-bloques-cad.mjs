@@ -10,10 +10,12 @@ for (const sep of [['hidraulica', 'calefaccion', 'acs'], ['ventilacion', 'conduc
 }
 let total = 0;
 for (const a of APARTADOS) total += elementosDeApartado(a.id).length;
-assert.equal(total, ELEMENTOS.length, 'todo equipo está en un único apartado');
+// Las protecciones y el mando de cuadro (aparamenta) salen además dentro de Electricidad.
+const aparamenta = elementosDeApartado('aparamenta').length;
+assert.equal(total, ELEMENTOS.length + aparamenta, 'todo equipo está en su apartado (y la aparamenta también en Electricidad)');
+assert.ok(elementosDeApartado('electricidad').some((e) => e.id === 'magnetotermico') && elementosDeApartado('electricidad').some((e) => e.id === 'contactor'), 'magnetotérmicos y contactores en Electricidad');
 for (const e of ELEMENTOS) assert.ok(ids.has(apartadoDe(e)), `${e.id} sin apartado`);
 assert.ok(elementosDeApartado('aparamenta').some((e) => e.id === 'magnetotermico'));
-assert.ok(!elementosDeApartado('electricidad').some((e) => e.id === 'magnetotermico'));
 assert.ok(elementosDeApartado('acs').some((e) => e.id === 'acumulador_acs'));
 assert.ok(elementosDeApartado('conductos').some((e) => e.id === 'rejilla_impulsion'));
 

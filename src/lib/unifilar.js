@@ -5,36 +5,36 @@ import { normalizarSim } from './solarSim.js';
 
 const esc = (t) => String(t ?? '').replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 const n1 = (x) => (Math.round(x * 10) / 10).toString().replace('.', ',');
-const INK = '#1a2433'; const ROJO = '#c0392b'; const AZUL = '#0b4a99'; const VERDE = '#2e8b3d';
+export const INK = '#1a2433'; export const ROJO = '#c0392b'; export const AZUL = '#0b4a99'; export const VERDE = '#2e8b3d';
 const trif = (m) => /^(3P|4P)/i.test(m.polos || '');
 
 // ---- símbolos (línea vertical que pasa por x; y = parte superior) ----
-const linea = (x1, y1, x2, y2, c = INK, w = 1.6, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${extra}/>`;
-const txt = (x, y, s, { size = 11, anchor = 'start', bold = false, color = INK, rot = 0 } = {}) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" font-weight="${bold ? 700 : 400}" fill="${color}" font-family="Arial,Helvetica,sans-serif"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}>${esc(s)}</text>`;
+export const linea = (x1, y1, x2, y2, c = INK, w = 1.6, extra = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${extra}/>`;
+export const txt = (x, y, s, { size = 11, anchor = 'start', bold = false, color = INK, rot = 0 } = {}) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" font-weight="${bold ? 700 : 400}" fill="${color}" font-family="Arial,Helvetica,sans-serif"${rot ? ` transform="rotate(${rot} ${x} ${y})"` : ''}>${esc(s)}</text>`;
 /** Marcas oblicuas de número de conductores sobre un tramo vertical. */
-function conductores(x, y, n) { let s = ''; const k = Math.min(n, 5); for (let i = 0; i < k; i++) s += linea(x - 5, y + 5 + i * 4, x + 5, y - 1 + i * 4, INK, 1.2); return s + (n > 5 ? txt(x + 9, y + 8, `${n}`, { size: 9 }) : ''); }
-function magneto(x, y, { rcd = false } = {}) {
+export function conductores(x, y, n) { let s = ''; const k = Math.min(n, 5); for (let i = 0; i < k; i++) s += linea(x - 5, y + 5 + i * 4, x + 5, y - 1 + i * 4, INK, 1.2); return s + (n > 5 ? txt(x + 9, y + 8, `${n}`, { size: 9 }) : ''); }
+export function magneto(x, y, { rcd = false } = {}) {
   let s = linea(x, y, x, y + 10) + linea(x, y + 10, x + 11, y + 30) + linea(x, y + 30, x, y + 42);
   s += `<rect x="${x - 4}" y="${y + 6}" width="8" height="8" fill="#fff" stroke="${INK}" stroke-width="1.4"/>${linea(x - 4, y + 6, x + 4, y + 14, INK, 1.2)}${linea(x - 4, y + 14, x + 4, y + 6, INK, 1.2)}`;
   s += `<path d="M ${x + 6} ${y + 20} l 5 -4 l 0 8 z" fill="${INK}"/>`; // disparo térmico/magnético
   if (rcd) s += `<circle cx="${x + 13}" cy="${y + 32}" r="6" fill="#fff" stroke="${ROJO}" stroke-width="1.5"/>${linea(x + 7, y + 32, x + 19, y + 32, ROJO, 1.2)}${linea(x + 19, y + 32, x + 25, y + 32, ROJO, 1.2, 'stroke-dasharray="2 2"')}`;
   return s;
 }
-function diferencial(x, y) {
+export function diferencial(x, y) {
   return linea(x, y, x, y + 10) + linea(x, y + 10, x + 11, y + 30) + linea(x, y + 30, x, y + 42)
     + `<rect x="${x - 10}" y="${y + 14}" width="20" height="12" rx="6" fill="#fff" stroke="${ROJO}" stroke-width="1.6"/><text x="${x}" y="${y + 24}" font-size="8" text-anchor="middle" fill="${ROJO}" font-weight="700" font-family="Arial">Δ</text>`
     + `<circle cx="${x + 21}" cy="${y + 33}" r="3" fill="none" stroke="${ROJO}" stroke-width="1.4"/>`;
 }
-function interruptor(x, y) { return linea(x, y, x, y + 10) + linea(x, y + 10, x + 11, y + 30) + linea(x, y + 30, x, y + 42) + `<rect x="${x - 4}" y="${y + 6}" width="8" height="8" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`; }
-function fusible(x, y) { return linea(x, y, x, y + 42) + `<rect x="${x - 5}" y="${y + 9}" width="10" height="24" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`; }
-function spd(x, y) { return linea(x, y, x, y + 14) + `<rect x="${x - 8}" y="${y + 14}" width="16" height="26" fill="#fff" stroke="${INK}" stroke-width="1.5"/><path d="M ${x} ${y + 18} l -4 8 h 8 l -4 8" fill="none" stroke="${ROJO}" stroke-width="1.4"/>` + linea(x, y + 40, x, y + 52) + tierra(x, y + 52); }
-function tierra(x, y) { return linea(x, y, x, y + 6, VERDE, 1.6) + linea(x - 9, y + 6, x + 9, y + 6, VERDE, 2) + linea(x - 6, y + 10, x + 6, y + 10, VERDE, 2) + linea(x - 3, y + 14, x + 3, y + 14, VERDE, 2); }
+export function interruptor(x, y) { return linea(x, y, x, y + 10) + linea(x, y + 10, x + 11, y + 30) + linea(x, y + 30, x, y + 42) + `<rect x="${x - 4}" y="${y + 6}" width="8" height="8" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`; }
+export function fusible(x, y) { return linea(x, y, x, y + 42) + `<rect x="${x - 5}" y="${y + 9}" width="10" height="24" fill="#fff" stroke="${INK}" stroke-width="1.6"/>`; }
+export function spd(x, y) { return linea(x, y, x, y + 14) + `<rect x="${x - 8}" y="${y + 14}" width="16" height="26" fill="#fff" stroke="${INK}" stroke-width="1.5"/><path d="M ${x} ${y + 18} l -4 8 h 8 l -4 8" fill="none" stroke="${ROJO}" stroke-width="1.4"/>` + linea(x, y + 40, x, y + 52) + tierra(x, y + 52); }
+export function tierra(x, y) { return linea(x, y, x, y + 6, VERDE, 1.6) + linea(x - 9, y + 6, x + 9, y + 6, VERDE, 2) + linea(x - 6, y + 10, x + 6, y + 10, VERDE, 2) + linea(x - 3, y + 14, x + 3, y + 14, VERDE, 2); }
 function contador(x, y, t = 'kWh') { return `<circle cx="${x}" cy="${y + 18}" r="16" fill="#fff" stroke="${INK}" stroke-width="1.6"/>` + linea(x, y, x, y + 2) + linea(x, y + 34, x, y + 42) + txt(x, y + 22, t, { size: 10, anchor: 'middle', bold: true }); }
-function etiqueta(x, y, lineas, { anchor = 'start' } = {}) { return lineas.map((l, i) => txt(x, y + i * 13, l, { anchor, bold: i === 0, size: i === 0 ? 11 : 10, color: i === 0 ? INK : '#44505f' })).join(''); }
-function marco(w, h, titulo, nombre, subtit) {
+export function etiqueta(x, y, lineas, { anchor = 'start' } = {}) { return lineas.map((l, i) => txt(x, y + i * 13, l, { anchor, bold: i === 0, size: i === 0 ? 11 : 10, color: i === 0 ? INK : '#44505f' })).join(''); }
+export function marco(w, h, titulo, nombre, subtit) {
   return `<rect x="6" y="6" width="${w - 12}" height="${h - 12}" fill="#fff" stroke="${INK}" stroke-width="2"/>` + txt(24, 36, titulo, { size: 18, bold: true, color: AZUL }) + txt(24, 54, `${nombre}${subtit ? ' · ' + subtit : ''}`, { size: 11, color: '#44505f' });
 }
-const cabecera = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-unifilar="1" style="background:#fff">${s}</svg>`;
+export const cabecera = (w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" data-unifilar="1" style="background:#fff">${s}</svg>`;
 
 
 /** Leyenda de símbolos y líneas del unifilar (varias filas). */
