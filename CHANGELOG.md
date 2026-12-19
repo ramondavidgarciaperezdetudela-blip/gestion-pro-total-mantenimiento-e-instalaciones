@@ -15,6 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.190.1] - 2026-12-19
+
+### Corregido
+- **Rampa de la puerta de cámara**: ahora va siempre por FUERA de la cámara, tanto en pivotante como en corredera y se cambie como se cambie el sentido en que abre la puerta (antes, al abrir hacia dentro, la rampa salía por dentro). Sale igual en el plano, en el PDF y en la vista 3D.
+
+### Añadido
+- En la ficha de la puerta con rampa: **«Rampa: va por el lado»** (fuera o dentro de la cámara) y **«Rampa: largo (cm)»**.
+
 ## [1.190.0] - 2026-12-19
 
 ### Añadido

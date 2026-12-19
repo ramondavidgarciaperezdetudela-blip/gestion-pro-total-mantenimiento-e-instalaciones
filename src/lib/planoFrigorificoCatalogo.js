@@ -133,6 +133,8 @@ export const CAMPOS_PUERTA_CAMARA = [
   { id: 'alto_cm', etiqueta: 'Alto del hueco (cm)', tipo: 'numero', porDefecto: 200 },
   { id: 'espesor_hoja_mm', etiqueta: 'Espesor de la hoja (mm)', tipo: 'opcion', opciones: ['60', '80', '100', '120', '150'], porDefecto: '100' },
   { id: 'tipo_puerta', etiqueta: 'Tipo de puerta', tipo: 'opcion', opciones: TIPOS_PUERTA_CAMARA, porDefecto: 'Pivotante sin rampa' },
+  { id: 'rampa_lado', etiqueta: 'Rampa: va por el lado', tipo: 'opcion', opciones: ['Fuera de la cámara', 'Dentro de la cámara'], porDefecto: 'Fuera de la cámara' },
+  { id: 'rampa_largo_cm', etiqueta: 'Rampa: largo (cm)', tipo: 'numero', porDefecto: 100 },
   { id: 'apertura', etiqueta: 'Bisagra / lado', tipo: 'opcion', opciones: ['Derecha', 'Izquierda'], porDefecto: 'Derecha' },
   { id: 'sentido', etiqueta: 'Abre hacia', tipo: 'opcion', opciones: ['Hacia fuera', 'Hacia dentro'], porDefecto: 'Hacia fuera' },
   { id: 'hacha_seguridad', etiqueta: 'Hacha de seguridad (apertura de emergencia desde dentro)', tipo: 'opcion', opciones: SI_NO, porDefecto: 'Sí' },
