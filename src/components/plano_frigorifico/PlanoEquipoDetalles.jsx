@@ -1,4 +1,4 @@
-import { esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } from '@/lib/planoLineas';
+import { LINEAS_FRIGO, esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } from '@/lib/planoLineas';
 import React, { useMemo, useEffect } from 'react';
 import { RotateCcw, RotateCw, FlipHorizontal, FlipVertical, Trash2, AlertTriangle, Ruler, Move, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import SelectorColor from './SelectorColor';
@@ -223,6 +223,12 @@ function DetalleConexion({ connection, elements, scale, onUpdate, onDelete }) {
         </>
       ) : esRef ? (
         <>
+          <Campo label="Qué tubería es">
+            <select value={connection.linea || 'ambas'} data-prueba="linea-frigo" onChange={(e) => onUpdate({ linea: e.target.value })}
+              className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs">
+              {Object.entries(LINEAS_FRIGO).map(([k, et]) => <option key={k} value={k}>{et}</option>)}
+            </select>
+          </Campo>
           <Campo label="Potencia que mueve (W)">
             <input inputMode="decimal" data-prueba="potencia-tuberia"
               value={connection.power_w ?? conDato?.datos?.potencia_w ?? ''}
@@ -236,22 +242,22 @@ function DetalleConexion({ connection, elements, scale, onUpdate, onDelete }) {
               className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs" />
           </Campo>
           <div className="grid grid-cols-2 gap-2">
-            <Campo label="Línea de gas">
+            {(connection.linea || 'ambas') !== 'liquido' && (<Campo label="Línea de gas">
               <select value={connection.gas_diameter || sugTub.gas?.pulgadas || ''} data-prueba="gas-tuberia"
                 onChange={(e) => onUpdate({ gas_diameter: e.target.value })}
                 className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs">
                 <option value="">—</option>
                 {DIAMETROS.map((d) => <option key={d.pulgadas} value={d.pulgadas}>{d.pulgadas} ({d.mm} mm)</option>)}
               </select>
-            </Campo>
-            <Campo label="Línea de líquido">
+            </Campo>)}
+            {(connection.linea || 'ambas') !== 'gas' && (<Campo label="Línea de líquido">
               <select value={connection.liquid_diameter || sugTub.liquido?.pulgadas || ''} data-prueba="liquido-tuberia"
                 onChange={(e) => onUpdate({ liquid_diameter: e.target.value })}
                 className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs">
                 <option value="">—</option>
                 {DIAMETROS.map((d) => <option key={d.pulgadas} value={d.pulgadas}>{d.pulgadas} ({d.mm} mm)</option>)}
               </select>
-            </Campo>
+            </Campo>)}
           </div>
           {sugTub.gas ? (
             <div className="rounded-md px-2 py-1.5 text-[11px]" data-prueba="sugerencia-tuberia"

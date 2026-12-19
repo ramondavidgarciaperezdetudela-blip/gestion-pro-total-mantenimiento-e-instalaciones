@@ -17,3 +17,23 @@ const ids = CAMPOS_PUERTA_CAMARA.map((c) => c.id);
 for (const k of ['ancho_cm', 'alto_cm', 'espesor_hoja_mm', 'tipo_puerta', 'hacha_seguridad', 'cuadro_electrico', 'extractor_calor', 'sonda_ambiente', 'sonda_desescarche', 'sonda_producto']) assert.ok(ids.includes(k), k);
 assert.equal(elementoDe('puerta_camara').campos.length, CAMPOS_PUERTA_CAMARA.length);
 console.log('Ficha técnica, puerta de cámara y gas: todas las pruebas correctas');
+
+// Líneas de líquido y de gas independientes, presiones del compresor e instrumentos.
+import { lineaDeAccesorio, lineaSugerida, LINEAS_FRIGO } from '../src/lib/planoLineas.js';
+import { crearConexion } from '../src/lib/planoCalculo.js';
+assert.equal(lineaDeAccesorio('valvula_expansion'), 'liquido');
+assert.equal(lineaDeAccesorio('visor_liquido'), 'liquido');
+assert.equal(lineaDeAccesorio('recibidor'), 'liquido');
+assert.equal(lineaDeAccesorio('valvula_solenoide'), 'liquido');
+assert.equal(lineaDeAccesorio('separador_aceite'), 'gas');
+assert.equal(lineaDeAccesorio('acumulador_aspiracion'), 'gas');
+assert.equal(lineaDeAccesorio('compresor'), null);
+assert.equal(lineaSugerida('compresor', 'visor_liquido', 'ambas'), 'liquido');
+assert.equal(lineaSugerida('compresor', 'separador_aceite', 'ambas'), 'gas');
+assert.equal(lineaSugerida('compresor', 'evaporador', 'gas'), 'gas');
+assert.equal(crearConexion('refrigerante', 'a', 'b').linea, 'ambas');
+assert.equal(Object.keys(LINEAS_FRIGO).length, 3);
+const cc = elementoDe('compresor').campos.map((c) => c.id);
+assert.ok(cc.includes('presion_alta_bar') && cc.includes('presion_baja_bar'));
+for (const id of ['higrometro', 'termometro_camara', 'termometro_reloj']) assert.ok(elementoDe(id), id);
+console.log('Líneas de líquido y gas, presiones e instrumentos: correctas');

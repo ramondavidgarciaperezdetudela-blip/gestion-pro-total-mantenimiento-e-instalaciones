@@ -1,6 +1,6 @@
 import { puntosImantables, imanCercano, parsearMedida, extremoConLargo, distanciasAParedes, ladoMasCercano, colocarADistancia, LADOS, NOMBRE_LADO, textoMetros } from '@/lib/planoImanes';
 import PlanoRutaRealista from './PlanoRutaRealista';
-import { LINEAS, esLineaAgua } from '@/lib/planoLineas';
+import { LINEAS, esLineaAgua, LINEAS_FRIGO, lineaSugerida } from '@/lib/planoLineas';
 import { materialDe, espesorPared, MATERIALES_PARED, tieneCamaraAire, grosorCamaraAire } from '@/lib/planoParedes';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { crearConexion } from '@/lib/planoCalculo';
@@ -112,7 +112,7 @@ export default function PlanoCanvas({
   const [connFrom, setConnFrom] = useState(null);
   const [connPath, setConnPath] = useState([]);
   // Trazado a mano: qué hace el siguiente punto (curva a nivel, sube o baja) y por dónde sale del equipo.
-  const [trazo, setTrazo] = useState({ accion: 'curva', dz: 0.5, salida: 'superior' });
+  const [trazo, setTrazo] = useState({ accion: 'curva', dz: 0.5, salida: 'superior', linea: 'ambas' });
   // Cota: primer clic guarda el origen, el segundo cierra la línea de medida.
   const [cotaStart, setCotaStart] = useState(null);
   // Mano alzada: puntos recogidos mientras se arrastra.
@@ -248,7 +248,11 @@ export default function PlanoCanvas({
       const camino = [{ x: a.x, y: a.y }, ...connPath, { x: hit.x, y: hit.y }];
       pts = (orto ? ortogonalizar(camino) : camino).slice(1, -1);
     }
-    const nueva = { ...crearConexion(connectType || 'refrigerante', connFrom, hit.id, pts), salida: trazo.salida };
+    const tipoCon = connectType || 'refrigerante';
+    // Con accesorios frigoríficos (válvula de expansión, visor, recibidor, separador de aceite...) la tubería
+    // es solo la línea de líquido o solo la de gas, según donde se monte cada uno.
+    const linea = tipoCon === 'refrigerante' ? lineaSugerida(a?.type, hit.type, trazo.linea) : 'ambas';
+    const nueva = { ...crearConexion(tipoCon, connFrom, hit.id, pts), salida: trazo.salida, linea };
     onChange({ connections: [...connections, nueva], selectedId: nueva.id });
     setConnFrom(null);
     setConnPath([]);
@@ -790,6 +794,14 @@ export default function PlanoCanvas({
             <option value="superior">Encima (con curva)</option>
             <option value="lateral">Lateral</option>
           </select>
+          {connectType === 'refrigerante' && (
+            <>
+              <span className="ml-1 font-semibold">Tubería</span>
+              <select value={trazo.linea} data-prueba="trazo-linea" onChange={(e) => setTrazo((t) => ({ ...t, linea: e.target.value }))} className="rounded-md border border-border bg-input px-2 py-1">
+                {Object.entries(LINEAS_FRIGO).map(([k, et]) => <option key={k} value={k}>{et}</option>)}
+              </select>
+            </>
+          )}
           {polyline && (
             <>
               <span className="ml-1 font-semibold">Siguiente punto</span>
@@ -931,7 +943,7 @@ export default function PlanoCanvas({
           }
           return (
             <g key={c.id}>
-              <PlanoRutaRealista tipo={esDatos ? 'datos' : c.type} pts={pts} sel={sel} off={offsetPts} />
+              <PlanoRutaRealista tipo={esDatos ? 'datos' : c.type} pts={pts} sel={sel} off={offsetPts} linea={c.linea || 'ambas'} />
               {sel && (c.path || []).map((pp, i) => (
                 <rect key={i} x={pp.x - 5} y={pp.y - 5} width="10" height="10" rx="2" fill={esRef ? colorGas : color} stroke="#fff" strokeWidth="1.5" style={{ cursor: 'move' }} data-prueba="punto-ruta" />
               ))}
@@ -964,7 +976,7 @@ export default function PlanoCanvas({
                 const i = 1;
                 const ma = pts[i - 1] || pts[0], mb = pts[i] || pts[pts.length - 1];
                 const mx = (ma.x + mb.x) / 2, my = (ma.y + mb.y) / 2;
-                const txt = `G ${c.gas_diameter || '?'} · L ${c.liquid_diameter || '?'}`;
+                const txt = c.linea === 'liquido' ? `Líquido ${c.liquid_diameter || '?'}` : c.linea === 'gas' ? `Gas ${c.gas_diameter || '?'}` : `G ${c.gas_diameter || '?'} · L ${c.liquid_diameter || '?'}`;
                 return (
                   <g style={{ pointerEvents: 'none' }} data-prueba="tamano-tuberia">
                     <rect x={mx - 4 - txt.length * 3.1} y={my - 20} width={txt.length * 6.2 + 8} height="15" rx="3" fill="hsl(var(--card))" stroke={colorGas} strokeWidth="0.8" />

@@ -54,6 +54,9 @@ export function alturaDe(el) {
     case 'condensador': return 1.4;
     case 'uvt': return 1.5;
     case 'evaporador': return 0.6;
+    case 'termometro_camara': return 0.1;
+    case 'termometro_reloj':
+    case 'higrometro': return 0.15;
     case 'cuadro_electrico': return 1.8;
     case 'panel_solar': return 0.9;
     case 'inversor_solar': return 0.55;
@@ -156,6 +159,7 @@ export function cotaEquipo(el, walls = [], scale = 50, alturaSuelo = ALTURA_SUEL
   }
   if (el.type === 'split_pared') return 2.0;
   if (el.type === 'toma_corriente' || el.type === 'interruptor') return 1.1;
+  if (['termometro_camara', 'termometro_reloj', 'higrometro'].includes(el.type)) return 1.5;
   return 0;
 }
 

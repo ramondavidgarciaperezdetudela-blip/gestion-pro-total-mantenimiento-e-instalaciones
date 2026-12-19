@@ -18,22 +18,31 @@ const D = (pts, r = 9) => {
   return `${d} L ${u.x} ${u.y}`;
 };
 
-export default function PlanoRutaRealista({ tipo, pts, sel, off }) {
+export default function PlanoRutaRealista({ tipo, pts, sel, off, linea = 'ambas' }) {
   const L = LINEAS[tipo] || { color: '#888' };
   const k = sel ? 1.3 : 1;
   const base = { fill: 'none', strokeLinejoin: 'round' };
   if (tipo === 'refrigerante') {
-    const gas = off(pts, 5), liq = off(pts, -5);
+    const solo = linea === 'liquido' || linea === 'gas';
+    const gas = solo ? pts : off(pts, 5), liq = solo ? pts : off(pts, -5);
     return (
       <g>
-        {/* gas: tubo de cobre con aislante negro */}
-        <path d={D(gas)} {...base} stroke="#111827" strokeWidth={6.5 * k} strokeLinecap="round" />
-        <path d={D(gas)} {...base} stroke="#ef4444" strokeWidth={2.2 * k} strokeLinecap="round" />
-        <path d={D(gas)} {...base} stroke="#ffffff" strokeOpacity="0.35" strokeWidth={0.8} strokeDasharray="1 7" />
-        {/* líquido: cobre visto */}
-        <path d={D(liq)} {...base} stroke="#78350f" strokeWidth={3.6 * k} strokeLinecap="round" />
-        <path d={D(liq)} {...base} stroke="#f59e0b" strokeWidth={2 * k} strokeLinecap="round" />
-        <path d={D(liq)} {...base} stroke="#fde68a" strokeWidth={0.7} strokeLinecap="round" />
+        {linea !== 'liquido' && (
+          <g>
+            {/* gas / aspiración: tubo de cobre con aislante negro */}
+            <path d={D(gas)} {...base} stroke="#111827" strokeWidth={6.5 * k} strokeLinecap="round" />
+            <path d={D(gas)} {...base} stroke="#ef4444" strokeWidth={2.2 * k} strokeLinecap="round" />
+            <path d={D(gas)} {...base} stroke="#ffffff" strokeOpacity="0.35" strokeWidth={0.8} strokeDasharray="1 7" />
+          </g>
+        )}
+        {linea !== 'gas' && (
+          <g>
+            {/* líquido: cobre visto */}
+            <path d={D(liq)} {...base} stroke="#78350f" strokeWidth={3.6 * k} strokeLinecap="round" />
+            <path d={D(liq)} {...base} stroke="#f59e0b" strokeWidth={2 * k} strokeLinecap="round" />
+            <path d={D(liq)} {...base} stroke="#fde68a" strokeWidth={0.7} strokeLinecap="round" />
+          </g>
+        )}
       </g>
     );
   }
