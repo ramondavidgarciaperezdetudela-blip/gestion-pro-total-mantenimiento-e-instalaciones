@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Thermometer, Plus, Trash2, Calculator, ChevronDown, ChevronRight } from 'lucide-react';
 import NavBar from '@/components/NavBar';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 const MULTI_SPLIT = [
   { brand:'Daikin',     model:'3MXM52A',      power_kw:5.2, zones:3, gas:'R-32' },
@@ -93,6 +94,8 @@ export default function MultiAreaCalc() {
   return (
     <div className="space-y-4 max-w-4xl">
       <NavBar title="Cálculo Multi-área AA" />
+      <CabeceraEstudio familia="clima" icono={<Thermometer className="w-6 h-6" />} titulo="Cálculo Multi-área AA"
+        subtitulo="Varias estancias en un mismo cálculo, con potencia por zona y total" />
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h1 className="text-2xl font-bold flex items-center gap-2">
           <Thermometer className="w-6 h-6 text-red-500" />

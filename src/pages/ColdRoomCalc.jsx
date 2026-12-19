@@ -27,6 +27,7 @@ import { htmlInformeCamara } from '@/lib/informeCamara';
 import { verInforme } from '@/components/VisorInforme';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DatosClienteId } from '../components/DatosCliente';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 const REFRIGERANTS = CODIGOS_USABLES;
 
 // ---------------------------------------------------------------------------
@@ -727,6 +728,8 @@ export default function ColdRoomCalc() {
 
   return (
     <div className="space-y-4 max-w-4xl">
+      <CabeceraEstudio familia="refrigeracion" icono={<Thermometer className="w-6 h-6" />} titulo="Cámara frigorífica"
+        subtitulo="Carga frigorífica, humedad, equipo y ciclo de la cámara" />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
           <TabsTrigger value="esquema" className="flex items-center gap-2">

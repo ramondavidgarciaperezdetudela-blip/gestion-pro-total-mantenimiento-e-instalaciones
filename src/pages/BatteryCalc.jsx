@@ -12,6 +12,7 @@ import PrintButton from '../components/PrintButton';
 import { DatosClienteId } from '../components/DatosCliente';
 import CompanyHeader from '../components/CompanyHeader';
 import BatteryWiringDiagram from '../components/BatteryWiringDiagram';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 function calcBattery(form) {
   const consumoDiarioKwh = parseFloat(form.consumo_diario) || 5;
@@ -187,10 +188,8 @@ Responde en formato JSON con esta estructura:
 
   return (
     <div className="space-y-4 max-w-4xl">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <Battery className="w-6 h-6 text-green-600" />
-        Cálculo de Baterías y Sistema de Almacenamiento
-      </h1>
+      <CabeceraEstudio familia="electricidad" icono={<Battery className="w-6 h-6" />}
+        titulo="Cálculo de Baterías y Sistema de Almacenamiento" />
 
       <Card>
         <CardContent className="p-4 space-y-4">

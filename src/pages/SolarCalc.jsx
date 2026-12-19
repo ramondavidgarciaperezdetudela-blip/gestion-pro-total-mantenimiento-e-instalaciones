@@ -17,6 +17,7 @@ import SolarSiteReport from '../components/solar/SolarSiteReport';
 import PVGISReport from '../components/solar/PVGISReport';
 import ClientSparePartsTab from '../components/solar/ClientSparePartsTab';
 import InverterComparison from '../components/solar/InverterComparison';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 function calcSolar(form, mode) {
   let numPanels = parseInt(form.num_panels) || 0;
@@ -116,13 +117,8 @@ export default function SolarCalc() {
 
   return (
     <div className="space-y-4 max-w-5xl">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-amber-500 rounded-xl"><Sun className="w-6 h-6 text-white" /></div>
-        <div>
-          <h1 className="text-2xl font-bold">Cálculo Solar Fotovoltaico</h1>
-          <p className="text-sm text-gray-500">Cálculo + rentabilidad PVGIS + plano situación + repuestos</p>
-        </div>
-      </div>
+      <CabeceraEstudio familia="solar" icono={<Sun className="w-6 h-6" />} titulo="Cálculo Solar Fotovoltaico"
+        subtitulo="Cálculo + rentabilidad PVGIS + plano situación + repuestos" />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="w-full flex-wrap h-auto gap-1 p-1">

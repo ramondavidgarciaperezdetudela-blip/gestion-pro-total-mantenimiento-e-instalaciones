@@ -13,6 +13,7 @@ import { DatosClienteId } from '../components/DatosCliente';
 import CompanyHeader from '../components/CompanyHeader';
 import { ThermalLoadBreakdown, PressureChart, EfficiencyRadar } from '../components/ThermalCharts';
 import EquipmentSelector, { CLIMATE_CATALOG } from '../components/EquipmentSelector';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 const REFRIGERANTS = ['R-32', 'R-410A', 'R-290', 'R-407C', 'R-134a', 'R-449A', 'R-452A', 'R-448A'];
 
@@ -338,9 +339,8 @@ export default function ThermalCalc() {
 
   return (
     <div className="space-y-4 max-w-4xl">
-      <h1 className="text-2xl font-bold flex items-center gap-2">
-        <Thermometer className="w-6 h-6 text-red-500" />Cálculo Térmico — Climatización
-      </h1>
+      <CabeceraEstudio familia="clima" icono={<Thermometer className="w-6 h-6" />}
+        titulo="Cálculo Térmico - Climatización" />
 
       <Card>
         <CardContent className="p-4 space-y-3">

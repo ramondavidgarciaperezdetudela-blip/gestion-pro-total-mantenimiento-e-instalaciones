@@ -27,6 +27,7 @@ import {
 import VisorInformeGlobal from '@/components/VisorInforme';
 import { ubicarPagina, FONDO_POR_PAGINA } from '@/componentes/tema/menu';
 import { empresaParaTema, EVENTO_TEMA, guardarLocal, ajustesDeEmpresa } from '@/lib/temaEmpresa';
+import { AREAS_ESTUDIO, AREAS_CAMPO, familiaDePagina, variablesFamilia } from '@/lib/estudioFamilias';
 
 // Accesos fijos de la barra inferior del móvil (la del técnico).
 const ACCESOS_MOVIL = [
@@ -153,7 +154,15 @@ export default function Layout({ children, currentPageName }) {
   const titulo = sitio?.apartado?.texto || currentPageName;
   // «Tareas y avisos» lleva PDF e Imprimir en su propia barra de título; los de la barra de arriba no se ponen ahí.
   const sinFlotantes = currentPageName === 'PanelesNegocio' && new URLSearchParams(location.search).get('panel') === 'tareas';
-  const fondoTipo = FONDO_POR_PAGINA[currentPageName];
+  // Estilo Light Studio en todas las pantallas (menos el cuadro general, que
+  // conserva su aspecto): fondo gris muy claro y tarjetas blancas. Planos y
+  // cálculos llevan el color suave de su familia técnica; Operación (SAT,
+  // técnicos, reparto) va en «modo campo», con más contraste y botones
+  // grandes. Sin fondo decorativo detrás, para que los datos se vean primero.
+  const enEstudio = currentPageName !== 'Home' && AREAS_ESTUDIO.has(areaActual?.id);
+  const familiaEstudio = enEstudio ? familiaDePagina(currentPageName, location.search) : null;
+  const enCampo = enEstudio && AREAS_CAMPO.has(areaActual?.id);
+  const fondoTipo = enEstudio ? null : FONDO_POR_PAGINA[currentPageName];
   const empresaTema = React.useMemo(() => empresaParaTema(company), [company]);
 
   const ruta = currentPageName === 'Home'
@@ -223,7 +232,7 @@ export default function Layout({ children, currentPageName }) {
         </aside>
 
         {/* Columna principal */}
-        <div className="flex-1 lg:ml-[248px] min-h-screen relative min-w-0 gpt-pantalla">
+        <div className={`flex-1 lg:ml-[248px] min-h-screen relative min-w-0 gpt-pantalla${enEstudio ? ' gpt-pantalla--estudio' : ''}`}>
           {fondoTipo && (
             <FondoTecnico
               tipo={fondoTipo}
@@ -234,7 +243,9 @@ export default function Layout({ children, currentPageName }) {
 
           <main className="gpt-contenido gpt-contenido--pagina pb-28 lg:pb-6 min-w-0 w-full" style={{ contain: 'layout style' }}>
             <BarraNavegacion enInicio={currentPageName === 'Home'} />
-            <div ref={contenidoRef} className="min-w-0 w-full">
+            <div ref={contenidoRef} className={`min-w-0 w-full${enEstudio ? ' gpt-estudio' : ''}${enCampo ? ' gpt-estudio--campo' : ''}`}
+              data-familia={familiaEstudio?.id || undefined}
+              style={enEstudio ? variablesFamilia(familiaEstudio) : undefined}>
               {/* Suspense propio: al abrir una pantalla el menú y la barra se quedan; solo cambia el contenido. */}
               <Suspense fallback={<div className="flex items-center justify-center h-32"><div className="w-6 h-6 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin opacity-60" /></div>}>{children}</Suspense>
             </div>

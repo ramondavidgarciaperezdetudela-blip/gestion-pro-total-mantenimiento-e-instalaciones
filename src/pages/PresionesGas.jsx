@@ -9,6 +9,7 @@ import {
 } from '@/lib/presionesRefrigerante';
 import { TIPOS_EQUIPO } from '@/lib/modelosDocumentos';
 import { toneladasCO2, periodicidadFugas } from '@/lib/refrigerantes';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 /**
  * PresionesGas — presiones de trabajo y cálculo de carga.
@@ -119,18 +120,9 @@ export default function PresionesGas() {
 
   return (
     <div className="space-y-4 max-w-5xl">
-      <div className="flex items-center gap-3">
-        <div className="p-2 bg-gradient-to-br from-sky-500 to-blue-700 rounded-xl">
-          <Gauge className="w-6 h-6 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold">Presiones de trabajo y carga de gas</h1>
-          <p className="text-sm text-gray-500">
-            Qué presión te toca según el gas, la instalación y el ambiente de hoy — y cuánto gas hay que
-            añadir o sacar. Funciona sin cobertura.
-          </p>
-        </div>
-      </div>
+      <CabeceraEstudio familia="refrigeracion" icono={<Gauge className="w-6 h-6" />}
+        titulo="Presiones de trabajo y carga de gas"
+        subtitulo="Qué presión te toca según el gas, la instalación y el ambiente de hoy, y cuánto gas hay que añadir o sacar. Funciona sin cobertura." />
 
       <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 flex gap-2">
         <AlertTriangle className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />

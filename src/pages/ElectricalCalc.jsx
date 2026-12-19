@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Zap, Calculator } from 'lucide-react';
 import PrintButton from '../components/PrintButton';
 import CompanyHeader from '../components/CompanyHeader';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 const WIRE_COLORS = { L1: 'Marrón', L2: 'Negro', L3: 'Gris', N: 'Azul', PE: 'Amarillo-Verde' };
 
@@ -65,7 +66,8 @@ export default function ElectricalCalc() {
 
   return (
     <div className="space-y-4 max-w-2xl">
-      <h1 className="text-2xl font-bold flex items-center gap-2"><Zap className="w-6 h-6 text-yellow-500" />Cálculo Eléctrico</h1>
+      <CabeceraEstudio familia="electricidad" icono={<Zap className="w-6 h-6" />} titulo="Cálculo Eléctrico"
+        subtitulo="Intensidad, sección de cable, caída de tensión y protección" />
 
       <Card>
         <CardContent className="p-4 space-y-3">

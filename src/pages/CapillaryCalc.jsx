@@ -38,6 +38,7 @@ import {
 import { UNIDADES_POTENCIA, aWatios, deWatios, textoPotencia } from '@/lib/potencia';
 import { esquemaCapilarCotas, esquemaCircuito, fmt, graficoPerfilSVG } from '@/lib/esquemasFrigorificos';
 import { htmlInformeCapilar, referenciaInforme } from '@/lib/informeCapilar';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 const GASES = listaGases();
 const COLOR_VALORACION = {
@@ -328,17 +329,9 @@ export default function CapillaryCalc() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-3 sm:p-5" data-prueba="capilar-calc">
-      <header className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-cyan-700 text-white">
-          <Droplets className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold leading-tight text-foreground">Cálculo de tubo capilar</h1>
-          <p className="text-sm text-muted-foreground">
-            Diámetro y longitud según el refrigerante, las temperaturas de trabajo y la potencia. Con informe completo, esquema con cotas y vínculo al cliente.
-          </p>
-        </div>
-      </header>
+      <CabeceraEstudio familia="refrigeracion" icono={<Droplets className="h-6 w-6" />}
+        titulo="Cálculo de tubo capilar"
+        subtitulo="Diámetro y longitud según el refrigerante, las temperaturas de trabajo y la potencia. Con informe completo, esquema con cotas y vínculo al cliente." />
 
       <Tabs value={modo} onValueChange={setModo}>
         <TabsList className="grid h-auto w-full grid-cols-3" data-prueba="capilar-pestanas">

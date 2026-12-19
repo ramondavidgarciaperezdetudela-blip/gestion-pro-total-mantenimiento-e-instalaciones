@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { ChevronDown, Sparkles } from 'lucide-react';
 import PlanoSimbolo from './PlanoSimbolo';
 import MenuElegirVersion from './MenuElegirVersion';
+import PozoIcono from '@/componentes/estudio/PozoIcono';
+import { tinte, oscuro } from '@/lib/estudioFamilias';
 import { ELEMENTOS, elementosDeApartado, escalaMini } from '@/lib/planoFrigorificoCatalogo';
 
 /**
@@ -63,11 +65,11 @@ export default function PlanoMenuEquipos({ cat, activeType, onPick, extraPorCat,
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-all"
+        className="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors"
         style={{
-          borderColor: open ? cat.color : cat.color + '66',
-          color: open ? cat.color : 'hsl(var(--foreground))',
-          background: open ? cat.color + '22' : cat.color + '0d',
+          borderColor: open ? cat.color : '#E2E8F0',
+          color: open ? oscuro(cat.color, 0.4) : '#1E293B',
+          background: open ? tinte(cat.color, 0.12) : '#FFFFFF',
         }}
       >
         <span className="w-2.5 h-2.5 rounded-full" style={{ background: cat.color }} />
@@ -76,9 +78,13 @@ export default function PlanoMenuEquipos({ cat, activeType, onPick, extraPorCat,
       </button>
 
       {open && pos && createPortal(
-        <div ref={menuRef} data-prueba="menu-equipos" className="fixed z-[10050] rounded-lg border border-border bg-card shadow-2xl p-2"
+        <div ref={menuRef} data-prueba="menu-equipos" className="fixed z-[10050] rounded-xl border border-slate-200 bg-white shadow-2xl p-2.5"
           style={{ left: pos.left, top: pos.top, width: pos.width, maxHeight: pos.maxHeight, overflowY: 'auto', overscrollBehavior: 'contain', touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}>
-          <div className="text-[11px] font-semibold mb-1.5" style={{ color: cat.color }}>{cat.label} ({items.length})</div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold mb-2 text-slate-800">
+            <span className="w-2.5 h-2.5 rounded-full" style={{ background: cat.color }} />
+            {cat.label}
+            <span className="gpt-sigla font-normal text-slate-500">{items.length}</span>
+          </div>
           <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))' }}>
             {items.map((el) => (
               <OpcionEquipo key={el.id} el={el} cat={cat} activo={activeType === el.id}
@@ -106,28 +112,30 @@ export function OpcionEquipo({ el, cat, activo, onPick }) {
       <button
         onClick={pulsar}
         title={el.label}
-        className="relative flex flex-col items-center gap-0.5 rounded-md border px-1 py-1 w-full max-w-[96px] transition-all hover:scale-[1.03]"
+        className="gpt-tarjeta-simbolo relative flex flex-col items-stretch gap-1 p-1 w-full max-w-[96px]"
         style={{
-          borderColor: activo ? cat.color : 'hsl(var(--border))',
-          background: activo ? cat.color + '22' : 'transparent',
-          borderTopColor: cat.color, borderTopWidth: 2,
+          borderColor: activo ? cat.color : '#E2E8F0',
+          background: activo ? tinte(cat.color, 0.08) : '#FFFFFF',
+          boxShadow: activo ? `inset 0 2px 0 ${cat.color}, 0 0 0 2px ${cat.color}55` : `inset 0 2px 0 ${cat.color}`,
         }}
       >
-        {el.glyph && (
-          <span className="absolute top-0.5 right-1 text-[8px] font-bold px-0.5 rounded leading-none"
-            style={{ color: cat.color, background: cat.color + '1a' }}>{el.glyph}</span>
-        )}
-        {el.image_url && (
-          <span className="absolute top-0.5 left-1 text-[7px] font-bold px-0.5 rounded leading-none flex items-center gap-0.5"
-            style={{ color: '#7C3AED', background: '#7C3AED1a' }}>
-            <Sparkles className="w-2 h-2" />IA
-          </span>
-        )}
-        <svg viewBox="-40 -30 80 60" width="72" height="54" style={{ display: 'block' }}>
-          <PlanoSimbolo el={{ ...el, type: el.id, id: 'm-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color: cat.color, w_m: el.w_m, h_m: el.h_m }} scale={escalaMini(el)} mini />
-        </svg>
+        <PozoIcono color={cat.color} activo={activo} ancho="100%" alto={56} className="mt-0.5">
+          <svg viewBox="-40 -30 80 60" width="72" height="54" style={{ display: 'block' }}>
+            <PlanoSimbolo el={{ ...el, type: el.id, id: 'm-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color: cat.color, w_m: el.w_m, h_m: el.h_m }} scale={escalaMini(el)} mini />
+          </svg>
+          {el.glyph && (
+            <span className="gpt-sigla absolute top-0.5 right-0.5 text-[8px] px-0.5 rounded leading-none"
+              style={{ color: oscuro(cat.color, 0.35), background: tinte(cat.color, 0.14) }}>{el.glyph}</span>
+          )}
+          {el.image_url && (
+            <span className="absolute top-0.5 left-0.5 text-[7px] font-bold px-0.5 rounded leading-none flex items-center gap-0.5"
+              style={{ color: '#5B21B6', background: '#EDE9FE' }}>
+              <Sparkles className="w-2 h-2" />IA
+            </span>
+          )}
+        </PozoIcono>
         <span className="text-[9px] leading-tight text-center w-full truncate"
-          style={{ color: activo ? cat.color : 'hsl(var(--foreground))', fontWeight: activo ? 700 : 500 }}>
+          style={{ color: activo ? oscuro(cat.color, 0.35) : '#1E293B', fontWeight: activo ? 700 : 500 }}>
           {el.label}
         </span>
       </button>

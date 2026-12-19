@@ -14,6 +14,7 @@ import CargaLatente from '@/components/instrumentos/CargaLatente';
 import EsquemaInteractivoAC from '@/components/EsquemaInteractivoAC';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, ReferenceLine } from 'recharts';
 import { todosLosPrecios } from '@/lib/todosPrecios';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 // ─── Tipos de máquina disponibles (definición explícita y ordenada) ─────────
 const TIPOS_MAQUINA = [
@@ -698,6 +699,8 @@ EXCLUYE SIEMPRE: baños, aseos, garajes, jardines, terrazas.`;
   return (
     <div className="space-y-4 max-w-4xl">
       <NavBar title="Cálculo de Potencia AA" />
+      <CabeceraEstudio familia="clima" icono={<Wind className="w-6 h-6" />} titulo="Cálculo de Potencia AA"
+        subtitulo="Carga térmica por estancia, equipo recomendado y materiales" />
 
       <div className="flex items-center gap-2 flex-wrap">
         <Thermometer className="w-6 h-6 text-red-500" />
