@@ -53,12 +53,18 @@ function puertaCamara({ W, H, datos }) {
           {Ci(bis, y + b * 0.5, 1.8, '#475569', NEGRO, 0.5)}
         </g>
       )}
-      {rampa && (
-        <g>
-          <path d={`M ${x + 2} ${y + b * 0.75} L ${x + a - 2} ${y + b * 0.75} L ${x + a + 6} ${y + b * 1.15} L ${x - 6} ${y + b * 1.15} Z`} fill="#fbbf24" stroke="#92400e" strokeWidth="0.9" />
-          {[0.2, 0.4, 0.6, 0.8].map((t) => Ln(x + a * t, y + b * 0.76, x + a * t + (t - 0.5) * 8, y + b * 1.14, '#92400e', 0.8))}
-        </g>
-      )}
+      {rampa && (() => {
+        // La rampa va por fuera de la cámara (arriba en el símbolo) salvo que se pida por dentro, sea cual sea el sentido de la hoja.
+        const lado = /dentro/i.test(String(datos?.rampa_lado || 'Fuera de la cámara')) ? 1 : -1;
+        const largo = b * 0.4 * Math.min(3, Math.max(0.3, (Number(datos?.rampa_largo_cm) || 100) / 100));
+        const y0 = lado < 0 ? y + b * 0.25 : y + b * 0.75, y1 = y0 + lado * largo;
+        return (
+          <g data-prueba="rampa-puerta" data-lado={lado < 0 ? 'fuera' : 'dentro'}>
+            <path d={`M ${x + 2} ${y0} L ${x + a - 2} ${y0} L ${x + a + 6} ${y1} L ${x - 6} ${y1} Z`} fill="#fbbf24" stroke="#92400e" strokeWidth="0.9" />
+            {[0.2, 0.4, 0.6, 0.8].map((t) => Ln(x + a * t, y0 + lado * 0.5, x + a * t + (t - 0.5) * 8, y1 - lado * 0.5, '#92400e', 0.8))}
+          </g>
+        );
+      })()}
       {si(datos, 'hacha_seguridad', 'Sí') && <g>{Ci(izq ? x + a - 8 : x + 8, y + b * 0.5, 3.2, '#dc2626', '#7f1d1d', 0.8)}{Tx(izq ? x + a - 8 : x + 8, y + b * 0.5 + 1.2, 3.6, 'H', '#fff')}</g>}
       {si(datos, 'cuadro_electrico', 'No') && <g>{Rc(izq ? x + a + 4 : x - 14, y + b * 0.1, 10, 12, 1, '#fde047', '#713f12', 0.8)}{Tx(izq ? x + a + 9 : x - 9, y + b * 0.1 + 8, 5, 'Q', '#713f12')}</g>}
       {si(datos, 'extractor_calor', 'No') && <g>{Rc(x + a * 0.3, y - 5, a * 0.4, 6, 1, '#fb923c', '#7c2d12', 0.8)}{Tx(x + a * 0.5, y - 0.8, 3.8, 'EC', '#431407')}</g>}
