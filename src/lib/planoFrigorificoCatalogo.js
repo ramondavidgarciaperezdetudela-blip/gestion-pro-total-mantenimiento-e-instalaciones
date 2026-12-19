@@ -24,6 +24,9 @@
 import { CAMPOS_CONTROL_TEMPERATURA } from './planoControlTemperatura.js';
 import { ELEMENTOS_EXTRA } from './planoSimbolosExtra.js';
 import { ELEMENTOS_AMPLIADOS } from './planoCatalogoAmpliado.js';
+import { ELEMENTOS_COMPLETOS } from './planoCatalogoCompleto.js';
+import { aplicarCamposProtecciones, IDS_PROTECCION } from './planoProtecciones.js';
+import { aplicarCamposDesagues, DESAGUE_POR_EQUIPO } from './planoDesagues.js';
 
 export const CATEGORIAS = [
   { id: 'refrigeracion', label: 'Refrigeración', color: '#06B6D4', capa: 'frio' },
@@ -369,6 +372,10 @@ export const ELEMENTOS = [
 ELEMENTOS.push(...ELEMENTOS_EXTRA);
 ELEMENTOS.push(...ELEMENTOS_AMPLIADOS);
 ELEMENTOS_AMPLIADOS.forEach((e) => { APARTADO_DE_ID[e.id] = e.apartado; });
+// Catálogo completo: instrumentos, luces, sensores, sanitarios, obra... (sin duplicar lo que ya exista).
+ELEMENTOS_COMPLETOS.filter((e) => !ELEMENTOS.some((x) => x.id === e.id)).forEach((e) => { ELEMENTOS.push(e); APARTADO_DE_ID[e.id] = e.apartado; });
+aplicarCamposProtecciones(ELEMENTOS);
+aplicarCamposDesagues(ELEMENTOS);
 // Los equipos ampliados heredan los datos técnicos de su familia (gas refrigerante incluido).
 const CAMPOS_FAMILIA = {
   compresor: ELEMENTOS.find((e) => e.id === 'compresor').campos,
@@ -384,6 +391,8 @@ if (puertaCamara) puertaCamara.campos = CAMPOS_PUERTA_CAMARA;
 export const pideFichaAlColocar = (def) => {
   const id = def?.id || '';
   if (id === 'puerta_camara') return true;
+  if (IDS_PROTECCION.includes(id)) return true;
+  if (DESAGUE_POR_EQUIPO[id] && DESAGUE_POR_EQUIPO[id][0] >= 40) return true;
   return /^(compresor|condensad|evaporador|grupo_frio|central_frigorifica|enfriadora|torre_refrigeracion|control_temperatura)/.test(id);
 };
 APARTADO_DE_ID.desague = 'sanitaria';
