@@ -15,6 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.188.1] - 2026-12-19
+
+### Añadido
+- Tuberías: al trazar a mano se elige por dónde sale del equipo (encima con curva o lateral) y el siguiente punto puede ser curva a nivel, sube o baja (con su altura). Las esquinas salen redondeadas y el 3D dibuja la tubería con sus curvas, subidas y bajadas, con el grosor según el diámetro.
+- El tamaño de la tubería frigorífica (gas y líquido) se ve sobre el plano.
+- La longitud de la tubería incluye los tramos que suben o bajan.
+- Termostato: marca, modelo, consigna, temperaturas mínima y máxima, histéresis, descarche (tipo, cada cuántas horas, duración, fin y goteo), retardos y alarmas.
+
 ## [1.188.0] - 2026-12-18
 
 ### Añadido

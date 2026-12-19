@@ -21,6 +21,7 @@
  * letras), precio y campos.
  */
 
+import { CAMPOS_CONTROL_TEMPERATURA } from './planoControlTemperatura.js';
 import { ELEMENTOS_EXTRA } from './planoSimbolosExtra.js';
 import { ELEMENTOS_AMPLIADOS } from './planoCatalogoAmpliado.js';
 
@@ -203,7 +204,7 @@ export const ELEMENTOS = [
   { id: 'presostato', cat: 'refrigeracion', label: 'Presostato', w_m: 0.2, h_m: 0.2, glyph: 'PR', precio: 85,
     campos: [{ id: 'funcion', etiqueta: 'Función', tipo: 'opcion', opciones: ['Alta', 'Baja', 'Combinado', 'Aceite'] }] },
   { id: 'control_temperatura', cat: 'refrigeracion', label: 'Control / termostato', w_m: 0.2, h_m: 0.2, glyph: 'CT', precio: 140,
-    campos: [campoTension] },
+    campos: CAMPOS_CONTROL_TEMPERATURA },
 
   /* ── Climatización ── */
   { id: 'exterior_clima', cat: 'clima', label: 'Unidad exterior', w_m: 1.0, h_m: 0.4, glyph: 'UE', precio: 1500,

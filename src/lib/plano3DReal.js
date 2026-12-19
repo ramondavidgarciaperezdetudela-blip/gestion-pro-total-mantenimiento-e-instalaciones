@@ -355,6 +355,36 @@ function tramoTubo(a, b, radio, color, opts = {}) {
   return m;
 }
 
+/** Diámetro en mm de un texto como 5/8", 16 mm o 22. */
+export function diametroMm(txt) {
+  const t = String(txt ?? '').replace(',', '.').trim();
+  if (!t) return null;
+  const frac = t.match(/(?:(\d+)\s+)?(\d+)\/(\d+)/);
+  if (frac) return 25.4 * ((Number(frac[1]) || 0) + Number(frac[2]) / Number(frac[3]));
+  const n = parseFloat(t);
+  return Number.isFinite(n) && n > 0 ? (n <= 4 ? n * 25.4 : n) : null;
+}
+
+/** Camino 3D con las esquinas redondeadas (curvas de tubería). Devuelve puntos Vector3. */
+export function redondearRuta(pts, radio = 0.09, pasos = 6) {
+  if (pts.length < 3) return pts.map((p) => p.clone());
+  const out = [pts[0].clone()];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const l1 = a.distanceTo(b), l2 = b.distanceTo(c);
+    const k = Math.min(radio, l1 / 2, l2 / 2);
+    if (k < 0.004) { out.push(b.clone()); continue; }
+    const p0 = b.clone().addScaledVector(a.clone().sub(b).normalize(), k);
+    const p2 = b.clone().addScaledVector(c.clone().sub(b).normalize(), k);
+    for (let j = 0; j <= pasos; j++) {
+      const t = j / pasos, u = 1 - t;
+      out.push(new THREE.Vector3(u * u * p0.x + 2 * u * t * b.x + t * t * p2.x, u * u * p0.y + 2 * u * t * b.y + t * t * p2.y, u * u * p0.z + 2 * u * t * b.z + t * t * p2.z));
+    }
+  }
+  out.push(pts[pts.length - 1].clone());
+  return out;
+}
+
 function construirConexion(c, porId, walls, scale, alturaSuelo) {
   const a = porId.get(c.from_id), b = porId.get(c.to_id);
   if (!a || !b) return null;
@@ -362,9 +392,10 @@ function construirConexion(c, porId, walls, scale, alturaSuelo) {
   const m = (px) => px / scale;
   const techo = Math.min(techoEn(a, walls, scale, alturaSuelo) ?? alturaSuelo, techoEn(b, walls, scale, alturaSuelo) ?? alturaSuelo);
   const zr = c.type === 'desague' ? 0.12 : Math.min(ALT_RUTA[c.type] || 2.2, techo - 0.15);
-  const ruta = [a, ...(c.path || []), b].map((q) => ({ x: m(q.x), z: m(q.y) }));
-  const lineas = c.type === 'refrigerante'
-    ? [{ d: 0.04, r: 0.022, color: '#111827' }, { d: -0.04, r: 0.011, color: '#b45309' }]       // aspiración aislada + línea de líquido (cobre)
+  const ref = c.type === 'refrigerante';
+  const dg = ref ? diametroMm(c.gas_diameter) : null, dl = ref ? diametroMm(c.liquid_diameter) : null;
+  const lineas = ref
+    ? [{ d: 0.04, r: dg ? (dg + 26) / 2000 : 0.022, color: '#111827' }, { d: -0.04, r: dl ? dl / 2000 : 0.011, color: '#b45309' }]       // aspiración aislada + línea de líquido (cobre)
     : c.type === 'conducto' ? [{ d: 0, r: 0.16, color: '#9ca3af' }]
       : c.type === 'desague' ? [{ d: 0, r: 0.02, color: '#0d9488' }]
         : c.type === 'agua_fria' ? [{ d: 0, r: 0.016, color: '#2563eb' }]
@@ -372,21 +403,50 @@ function construirConexion(c, porId, walls, scale, alturaSuelo) {
             : c.type === 'calefaccion' ? [{ d: 0.03, r: 0.016, color: '#ea580c' }, { d: -0.03, r: 0.016, color: '#3b82f6' }]
               : c.type === 'gas' ? [{ d: 0, r: 0.017, color: '#ca8a04' }]
                 : [{ d: 0, r: 0.012, color: '#f59e0b' }];
-  lineas.forEach(({ d, r, color }) => {
-    const pts = ruta.map((p, i) => {
-      const n = i < ruta.length - 1 ? { x: ruta[i + 1].x - p.x, z: ruta[i + 1].z - p.z } : { x: p.x - ruta[i - 1].x, z: p.z - ruta[i - 1].z };
-      const l = Math.hypot(n.x, n.z) || 1;
-      return new THREE.Vector3(p.x + (-n.z / l) * d, zr, p.z + (n.x / l) * d);
-    });
-    for (let i = 0; i + 1 < pts.length; i++) { const t = tramoTubo(pts[i], pts[i + 1], r, color); if (t) g.add(t); }
-    pts.forEach((p) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(color)); s.position.copy(p); g.add(s); });
+
+  // Ruta 3D: sale del equipo (por encima o lateral), recorre los puntos marcados
+  // (con sus subidas y bajadas) y llega al equipo destino.
+  const lateral = c.salida === 'lateral' && c.type !== 'conducto';
+  const alto = (e) => cotaEquipo(e, walls, scale, alturaSuelo) + altoEquipo(e);
+  const mitad = (e) => cotaEquipo(e, walls, scale, alturaSuelo) + altoEquipo(e) / 2;
+  const hor = (p, q) => { const x = q.x - p.x, z = q.z - p.z; const l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; };
+  const xy = [a, ...(c.path || []), b].map((q) => ({ x: m(q.x), z: m(q.y), dz: Number(q.dz) || 0 }));
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  let nivel = zr;
+  const pts = [];
+  const s0 = xy[0], s1 = xy[1], e1 = xy[xy.length - 1], e0 = xy[xy.length - 2];
+  if (lateral) {
+    const d = hor(s0, s1);
+    pts.push(V(s0.x, mitad(a), s0.z), V(s0.x + d.x * 0.35, mitad(a), s0.z + d.z * 0.35), V(s0.x + d.x * 0.35, nivel, s0.z + d.z * 0.35));
+  } else {
+    pts.push(V(s0.x, alto(a), s0.z), V(s0.x, nivel, s0.z));
+  }
+  for (let i = 1; i < xy.length - 1; i++) {
+    const q = xy[i];
+    pts.push(V(q.x, nivel, q.z));
+    if (q.dz) { nivel = Math.max(0.05, Math.min(techo - 0.1, nivel + q.dz)); pts.push(V(q.x, nivel, q.z)); }
+  }
+  if (lateral) {
+    const d = hor(e1, e0);
+    pts.push(V(e1.x + d.x * 0.35, nivel, e1.z + d.z * 0.35), V(e1.x + d.x * 0.35, mitad(b), e1.z + d.z * 0.35), V(e1.x, mitad(b), e1.z));
+  } else {
+    pts.push(V(e1.x, nivel, e1.z), V(e1.x, alto(b), e1.z));
+  }
+  // quita puntos repetidos
+  const ruta = pts.filter((p, i) => i === 0 || p.distanceTo(pts[i - 1]) > 0.002);
+  const curva = redondearRuta(ruta, Math.max(0.06, lineas[0].r * 3.5));
+  // dirección horizontal de cada punto (para separar las dos tuberías)
+  let tx = 1, tz = 0;
+  const dir = curva.map((p, i) => {
+    const n = curva[i + 1] || p, o = curva[i - 1] || p;
+    const hx = (curva[i + 1] ? n.x - p.x : p.x - o.x), hz = (curva[i + 1] ? n.z - p.z : p.z - o.z);
+    const l = Math.hypot(hx, hz);
+    if (l > 0.001) { tx = hx / l; tz = hz / l; }
+    return { tx, tz };
   });
-  // Bajantes a los equipos.
-  [a, b].forEach((e) => {
-    const top = cotaEquipo(e, walls, scale, alturaSuelo) + altoEquipo(e);
-    const t = tramoTubo(new THREE.Vector3(m(e.x), top, m(e.y)), new THREE.Vector3(m(e.x), zr, m(e.y)), c.type === 'conducto' ? 0.12 : 0.014,
-      c.type === 'electrica' ? '#f59e0b' : c.type === 'conducto' ? '#9ca3af' : c.type === 'desague' ? '#0d9488' : '#475569');
-    if (t) g.add(t);
+  lineas.forEach(({ d, r, color }) => {
+    const puntos = curva.map((p, i) => V(p.x + -dir[i].tz * d, p.y, p.z + dir[i].tx * d));
+    for (let i = 0; i + 1 < puntos.length; i++) { const t = tramoTubo(puntos[i], puntos[i + 1], r, color); if (t) g.add(t); }
   });
   return g;
 }
