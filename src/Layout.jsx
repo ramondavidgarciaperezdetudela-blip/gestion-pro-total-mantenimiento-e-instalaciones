@@ -23,6 +23,7 @@ import AjusteRapidoLetra from './components/AjusteRapidoLetra';
 import BotonesImprimirPantalla from './components/BotonesImprimirPantalla';
 import {
   ProveedorTema, MenuLateral, MenuMovil, BarraInferior, BarraSuperior, FondoTecnico, Icono, AREAS, registrarModulos,
+  useEstiloVisual, SelectorEstiloCompacto,
 } from '@/componentes/tema';
 import VisorInformeGlobal from '@/components/VisorInforme';
 import { ubicarPagina, FONDO_POR_PAGINA } from '@/componentes/tema/menu';
@@ -154,6 +155,8 @@ export default function Layout({ children, currentPageName }) {
   // «Tareas y avisos» lleva PDF e Imprimir en su propia barra de título; los de la barra de arriba no se ponen ahí.
   const sinFlotantes = currentPageName === 'PanelesNegocio' && new URLSearchParams(location.search).get('panel') === 'tareas';
   const fondoTipo = FONDO_POR_PAGINA[currentPageName];
+  // Estilo A, B o C: el elegido o, en automático, el que va con el área abierta.
+  const estiloVisual = useEstiloVisual(currentPageName === 'Home' ? null : areaActual?.id);
   const empresaTema = React.useMemo(() => empresaParaTema(company), [company]);
 
   const ruta = currentPageName === 'Home'
@@ -184,6 +187,7 @@ export default function Layout({ children, currentPageName }) {
       <AIChat />
       <QuickPriceDBAccess />
       <span className="gpt-barra__herramientas">
+        <SelectorEstiloCompacto elegido={estiloVisual.elegido} onCambiar={estiloVisual.cambiar} />
         <AjusteRapidoLetra compacto />
         <ThemeToggle size="w-5 h-5" />
         <NotificationsPanel />
@@ -211,7 +215,7 @@ export default function Layout({ children, currentPageName }) {
         `}</style>
 
         {/* Menú de escritorio */}
-        <aside className="hidden lg:flex lg:flex-col fixed h-full z-30 print:hidden" style={{ width: 248, overflowY: 'auto', background: 'var(--gpt-tinta)' }}>
+        <aside className="hidden lg:flex lg:flex-col fixed h-full z-30 print:hidden" style={{ width: 248, overflowY: 'auto', background: 'var(--gpt-cromo-fondo)' }}>
           <MenuLateral
             areaActual={currentPageName === 'Home' ? null : areaActual?.id}
             paginaActual={sitio?.apartado?.id}
@@ -265,7 +269,7 @@ export default function Layout({ children, currentPageName }) {
         </div>
 
         {/* Barra inferior del móvil */}
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)', background: 'var(--gpt-tinta)' }}>
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)', background: 'var(--gpt-cromo-fondo)' }}>
           <BarraInferior
             actual={ACCESOS_MOVIL.find((a) => a.id === currentPageName)?.id || ''}
             accesos={ACCESOS_MOVIL}

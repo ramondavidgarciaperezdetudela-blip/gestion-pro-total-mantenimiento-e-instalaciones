@@ -24,8 +24,8 @@
 /* Menú lateral: apartados del área abierta. */
 .gpt-lateral { min-height: 100%; }
 .gpt-lateral__sub { display: flex; flex-direction: column; margin: 0 0 8px 29px; border-left: 2px solid var(--gpt-grafito); }
-.gpt-lateral__sub a { min-height: 38px; font-size: 14px; color: var(--gpt-texto-claro); padding-left: 14px; }
-.gpt-lateral__sub a[aria-current="location"] { background: transparent; color: #FFFFFF; font-weight: 700; box-shadow: inset 3px 0 0 var(--gpt-blanco); }
+.gpt-lateral__sub a { min-height: 38px; font-size: 14px; color: var(--gpt-cromo-texto2); padding-left: 14px; }
+.gpt-lateral__sub a[aria-current="location"] { background: transparent; color: var(--gpt-cromo-texto); font-weight: 700; box-shadow: inset 3px 0 0 var(--gpt-cromo-texto); }
 
 /* Herramientas pequeñas en la barra superior. */
 .gpt-barra__herramientas { display: inline-flex; align-items: center; gap: 4px; }
@@ -37,7 +37,7 @@
 /* Los botones del tema no heredan el azul de los enlaces. */
 .gpt-app a.gpt-boton { color: var(--gpt-tinta); }
 .gpt-app a.gpt-boton--primario { color: #FFFFFF; }
-.gpt-app a.gpt-boton--oscuro, .gpt-barra a.gpt-boton--oscuro { color: var(--gpt-blanco); }
+.gpt-app a.gpt-boton--oscuro, .gpt-barra a.gpt-boton--oscuro { color: var(--gpt-cromo-texto); }
 
 /* Modo oscuro del programa: el papel claro se cambia por el fondo oscuro de siempre. */
 .dark .gpt-layout { background: hsl(var(--background)); }

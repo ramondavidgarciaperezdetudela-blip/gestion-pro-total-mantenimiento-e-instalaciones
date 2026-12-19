@@ -1,0 +1,146 @@
+/*
+  Gestión Pro Total - estilos visuales A, B y C.
+  Va DESPUÉS de gpt-tema.css y gpt-integracion.css.
+
+  El estilo lo pone src/lib/estiloVisual.js en <body data-gpt-estilo="...">:
+    carril      Opción C, Carril DIN con colores RAL (valores de :root, sin cambios aquí)
+    ingenieria  Opción A, ingeniería moderna en claro
+    scada       Opción B, sala de control en oscuro
+
+  Las variables se redefinen enteras en cada estilo porque una variable que
+  depende de otra se resuelve donde se declara (en :root) y no se volvería a
+  calcular. Los iconos del programa no se tocan: usan currentColor.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap');
+
+/* ---------- Opción A: ingeniería moderna (claro) ---------- */
+body[data-gpt-estilo="ingenieria"] {
+  --gpt-gris-armario: #F8FAFC;
+  --gpt-blanco: #FFFFFF;
+  --gpt-papel-blanco: #FFFFFF;
+  --gpt-tinta: #0F172A;
+  --gpt-grafito: #475569;
+  --gpt-acero: #64748B;
+  --gpt-linea: #E2E8F0;
+  --gpt-linea-suave: #F1F5F9;
+  --gpt-azul: #1D4ED8;
+  --gpt-verde: #047857;
+  --gpt-amarillo: #F59E0B;
+  --gpt-texto-claro: #475569;
+  --gpt-fuente: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gpt-fuente-cifras: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --gpt-borde: 1px solid #E2E8F0;
+  --gpt-borde-fuerte: 1px solid #CBD5E1;
+  --gpt-radio: 10px;
+
+  --gpt-cromo-fondo: #FFFFFF;
+  --gpt-cromo-texto: #0F172A;
+  --gpt-cromo-texto2: #475569;
+  --gpt-cromo-borde: #CBD5E1;
+  --gpt-cromo-hover: #F1F5F9;
+  --gpt-cromo-activo-fondo: #EFF6FF;
+  --gpt-cromo-activo-texto: #1D4ED8;
+}
+
+/* ---------- Opción B: sala de control SCADA (oscuro) ---------- */
+body[data-gpt-estilo="scada"] {
+  --gpt-gris-armario: #0F172A;
+  --gpt-blanco: #1E293B;
+  --gpt-papel-blanco: #1E293B;
+  --gpt-tinta: #E2E8F0;
+  --gpt-grafito: #94A3B8;
+  --gpt-acero: #64748B;
+  --gpt-linea: #334155;
+  --gpt-linea-suave: #273449;
+  --gpt-azul: #0E7490;
+  --gpt-verde: #047857;
+  --gpt-amarillo: #F59E0B;
+  --gpt-texto-claro: #94A3B8;
+  --gpt-fuente: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gpt-fuente-cifras: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+  --gpt-borde: 1px solid #334155;
+  --gpt-borde-fuerte: 1px solid #475569;
+  --gpt-radio: 10px;
+  --gpt-frio: #22D3EE;     /* frío y agua */
+  --gpt-calor: #F59E0B;    /* calor y tensión */
+  --gpt-alarma: #EF4444;   /* solo alarmas */
+
+  --gpt-cromo-fondo: #0B1220;
+  --gpt-cromo-texto: #E2E8F0;
+  --gpt-cromo-texto2: #94A3B8;
+  --gpt-cromo-borde: #334155;
+  --gpt-cromo-hover: #1E293B;
+  --gpt-cromo-activo-fondo: #123040;
+  --gpt-cromo-activo-texto: #67E8F9;
+  color-scheme: dark;
+}
+
+/* ---------- Piezas comunes a A y B ---------- */
+body[data-gpt-estilo="ingenieria"] .gpt-pantalla,
+body[data-gpt-estilo="scada"] .gpt-pantalla {
+  color: var(--gpt-tinta);
+  background-color: var(--gpt-gris-armario);
+  background-image: none;
+}
+body[data-gpt-estilo="ingenieria"] .gpt-layout,
+body[data-gpt-estilo="scada"] .gpt-layout { background: var(--gpt-gris-armario); }
+
+:where(body[data-gpt-estilo="ingenieria"], body[data-gpt-estilo="scada"]) :is(.gpt-num, .gpt-valor, .gpt-medida__valor, .gpt-codigo) {
+  font-family: var(--gpt-fuente-cifras);
+  font-stretch: normal;
+}
+:where(body[data-gpt-estilo="ingenieria"], body[data-gpt-estilo="scada"]) :is(.gpt-titulo, .gpt-barra__marca, .gpt-modulo__titulo) {
+  font-stretch: normal;
+}
+:where(body[data-gpt-estilo="ingenieria"], body[data-gpt-estilo="scada"]) :is(.gpt-panel, .gpt-cajetin, .gpt-medida, .gpt-mosaico a, .gpt-vuelo) {
+  border-radius: var(--gpt-radio);
+}
+:where(body[data-gpt-estilo="ingenieria"], body[data-gpt-estilo="scada"]) :is(.gpt-boton, .gpt-chip, .gpt-campo input, .gpt-campo select, .gpt-campo textarea, .gpt-bloque__icono) {
+  border-radius: 8px;
+}
+:where(body[data-gpt-estilo="ingenieria"], body[data-gpt-estilo="scada"]) .gpt-lateral a { border-radius: 8px; }
+:where(body[data-gpt-estilo="ingenieria"], body[data-gpt-estilo="scada"]) .gpt-panel--con-tapa { border-top-width: 1px; }
+:where(body[data-gpt-estilo="ingenieria"], body[data-gpt-estilo="scada"]) .gpt-mosaico a { border-top: var(--gpt-borde); }
+
+/* A: superficies blancas con borde fino, como la propuesta */
+body[data-gpt-estilo="ingenieria"] :is(.gpt-panel, .gpt-panel--fuerte, .gpt-cajetin, .gpt-medida, .gpt-mosaico a) { background: #FFFFFF; }
+body[data-gpt-estilo="ingenieria"] .gpt-barra { border-bottom: 1px solid #E2E8F0; }
+body[data-gpt-estilo="ingenieria"] .gpt-lateral { border-right: 1px solid #E2E8F0; }
+body[data-gpt-estilo="ingenieria"] .gpt-boton { border-color: #CBD5E1; }
+body[data-gpt-estilo="ingenieria"] .gpt-medida { border: 1px solid #CBD5E1; }
+body[data-gpt-estilo="ingenieria"] .gpt-boton--primario { border-color: var(--gpt-azul); }
+body[data-gpt-estilo="ingenieria"] .gpt-campo :where(input, select, textarea) { border-color: #CBD5E1; }
+
+/* B: paneles translúcidos y resaltado luminoso de lo activo */
+body[data-gpt-estilo="scada"] :is(.gpt-panel, .gpt-panel--fuerte, .gpt-cajetin, .gpt-mosaico a) { background: rgba(30, 41, 59, 0.86); color: var(--gpt-tinta); }
+body[data-gpt-estilo="scada"] .gpt-panel--placa { background: #1E293B; }
+body[data-gpt-estilo="scada"] .gpt-medida { background: #1E293B; color: var(--gpt-tinta); border-color: #475569; }
+body[data-gpt-estilo="scada"] .gpt-barra { border-bottom: 1px solid #1E293B; }
+body[data-gpt-estilo="scada"] .gpt-lateral { border-right: 1px solid #1E293B; }
+body[data-gpt-estilo="scada"] .gpt-lateral a[aria-current="page"],
+body[data-gpt-estilo="scada"] .gpt-vuelo a[aria-current="location"] { box-shadow: inset 0 0 0 1px var(--gpt-frio), 0 0 14px rgba(34, 211, 238, 0.22); }
+body[data-gpt-estilo="scada"] .gpt-boton { background: transparent; color: var(--gpt-tinta); border-color: #475569; }
+body[data-gpt-estilo="scada"] .gpt-boton--primario { background: var(--gpt-azul); color: #FFFFFF; border-color: var(--gpt-frio); }
+body[data-gpt-estilo="scada"] .gpt-boton[aria-pressed="true"] { background: #123040; color: #67E8F9; border-color: var(--gpt-frio); }
+body[data-gpt-estilo="scada"] :is(.gpt-chip--urgente, .gpt-modulo--urgente) { color: #0F172A; border-color: #0F172A; }
+body[data-gpt-estilo="scada"] .gpt-pestanas [aria-current="page"],
+body[data-gpt-estilo="scada"] .gpt-pestanas [aria-selected="true"] { background: #123040; color: #67E8F9; }
+body[data-gpt-estilo="scada"] .gpt-bloque__icono { background: #0F172A; border-color: #475569; color: #67E8F9; }
+body[data-gpt-estilo="scada"] .gpt-app a.gpt-boton { color: var(--gpt-tinta); }
+body[data-gpt-estilo="scada"] .gpt-app a.gpt-boton--primario { color: #FFFFFF; }
+
+/* Documentos A4: siempre en papel blanco con tinta oscura, sea cual sea el estilo. */
+body[data-gpt-estilo="scada"] .gpt-documento {
+  --gpt-tinta: #23282B; --gpt-grafito: #474A50; --gpt-linea-suave: #E4E7E5;
+  background: #FFFFFF; color: #23282B;
+}
+
+/* Al imprimir la pantalla, el estilo oscuro se pasa a claro para no gastar tinta. */
+@media print {
+  body[data-gpt-estilo="scada"] .gpt-app {
+    --gpt-gris-armario: #FFFFFF; --gpt-blanco: #FFFFFF; --gpt-papel-blanco: #FFFFFF;
+    --gpt-tinta: #23282B; --gpt-grafito: #474A50; --gpt-linea: #A9AFAB; --gpt-linea-suave: #E4E7E5;
+    color: #23282B;
+  }
+  body[data-gpt-estilo="scada"] :is(.gpt-panel, .gpt-cajetin, .gpt-medida) { background: #FFFFFF !important; box-shadow: none !important; }
+}
