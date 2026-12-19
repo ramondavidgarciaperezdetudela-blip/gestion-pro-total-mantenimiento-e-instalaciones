@@ -28,6 +28,7 @@ const CARGADORES = {
   ClientPortal: () => import('../pages/ClientPortal'),
   CodigosError: () => import('../pages/CodigosError'),
   ColdRoomCalc: () => import('../pages/ColdRoomCalc'),
+  Simulador: () => import('../pages/Simulador'),
   CompanyConfig: () => import('../pages/CompanyConfig'),
   ContactDetail: () => import('../pages/ContactDetail'),
   ContactForm: () => import('../pages/ContactForm'),
