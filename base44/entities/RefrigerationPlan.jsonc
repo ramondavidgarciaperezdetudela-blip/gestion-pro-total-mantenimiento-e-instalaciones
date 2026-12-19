@@ -218,6 +218,10 @@
       "type": "string",
       "description": "Unidades en las que se leyó el CAD (mm, cm, m)"
     },
+    "ocultar_nombres": {
+      "type": "boolean",
+      "description": "Si es verdadero el dibujo no muestra los nombres de los elementos: salen numerados y la leyenda los explica"
+    },
     "proveedor_tarifa": {
       "type": "string",
       "description": "Proveedor elegido al dibujar: sus tarifas se usan para el precio orientativo del presupuesto"

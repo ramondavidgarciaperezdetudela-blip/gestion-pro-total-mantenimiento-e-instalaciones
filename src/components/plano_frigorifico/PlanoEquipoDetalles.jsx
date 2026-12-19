@@ -1,3 +1,4 @@
+import SelectorArticuloEquipo from '@/components/plano_frigorifico/SelectorArticuloEquipo';
 import { LINEAS_FRIGO, esLineaAgua, LINEAS, DIAMETROS_AGUA, MATERIALES_AGUA } from '@/lib/planoLineas';
 import React, { useMemo, useEffect } from 'react';
 import { RotateCcw, RotateCw, FlipHorizontal, FlipVertical, Trash2, AlertTriangle, Ruler, Move, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
@@ -40,7 +41,7 @@ const TENSIONES = ['230 V monofásica', '400 V trifásica', '24 V', '12 V'];
 
 export default function PlanoEquipoDetalles({
   element, wall, connection, elements, walls = [], scale, onUpdate, onDelete,
-  onEditarSala, onBorrarSala, onEditarCamara, onBorrarCamara, onAltoRecinto, onAltoPared, onCambiarPared, onLargoPared, onColorRecinto,
+  onEditarSala, onBorrarSala, onEditarCamara, onBorrarCamara, onAltoRecinto, onAltoPared, onCambiarPared, onLargoPared, onColorRecinto, indiceArticulos = [],
 }) {
   if (connection) {
     return (
@@ -153,7 +154,7 @@ export default function PlanoEquipoDetalles({
     );
   }
 
-  return <DetalleEquipo element={element} walls={walls} onUpdate={onUpdate} onDelete={onDelete} scale={scale} />;
+  return <DetalleEquipo element={element} walls={walls} onUpdate={onUpdate} onDelete={onDelete} scale={scale} indiceArticulos={indiceArticulos} />;
 }
 
 /* ─── Tubería y línea eléctrica ─────────────────────────────────────────── */
@@ -420,7 +421,7 @@ function DetalleConexion({ connection, elements, scale, onUpdate, onDelete }) {
 
 /* ─── Equipo ────────────────────────────────────────────────────────────── */
 
-function DetalleEquipo({ element, walls = [], onUpdate, onDelete, scale }) {
+function DetalleEquipo({ element, walls = [], onUpdate, onDelete, scale, indiceArticulos = [] }) {
   const def = elementoDe(element.type || element.id);
   const techo = techoEn(element, walls, scale || 50);
   const alto = altoEquipo(element);
@@ -473,6 +474,8 @@ function DetalleEquipo({ element, walls = [], onUpdate, onDelete, scale }) {
             className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs" />
         </Campo>
       </div>
+
+      <SelectorArticuloEquipo key={`art-${element.id}`} element={element} indice={indiceArticulos} onUpdate={onUpdate} />
 
       {/* Lo que pide este equipo en concreto, según el catálogo. */}
       {(def?.campos || []).map((c) => (
