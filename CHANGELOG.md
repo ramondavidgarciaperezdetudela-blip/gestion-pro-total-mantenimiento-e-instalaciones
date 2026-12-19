@@ -6,6 +6,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [Sin publicar]
+
+### Añadido
+- **Cargas térmicas sobre plano** (Cálculos > Aire acondicionado). El plano de planta ocupa la pantalla sobre una retícula de puntos y cada local se colorea según sus W/m². Al pulsar un local, el inspector plegable de la derecha muestra el total de verano e invierno, el desglose (radiación solar, transmisión, ventilación, ocupantes, iluminación y equipos) y los datos editables, que aceptan coma decimal.
+- **Biblioteca de equipos en un panel flotante** con buscador por código, nombre o familia. Busca en las 14 familias del plano (Refrigeración, Climatización, Ventilación, Conductos, Electricidad, Aparamenta, Solar, Hidráulica, Calefacción, ACS, Seguridad, Sanitarios, Estructura e Iconos IA) con los mismos símbolos del plano frigorífico, sin redibujarlos ni filtrar sus colores. Los equipos se arrastran a un local o se colocan pulsando el equipo y luego el local.
+- Componente reutilizable `EquipmentIconCard` (código, nombre e icono) y prueba `npm run test:cargas-termicas`.
+
+---
+
 ## [1.103.1] — 2026-11-06
 
 ### Corregido

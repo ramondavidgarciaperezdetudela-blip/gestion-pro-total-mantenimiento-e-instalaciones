@@ -22,6 +22,7 @@ const CARGADORES = {
   CuadroElectrico: () => import('../pages/CuadroElectrico'),
   Instalaciones: () => import('../pages/Instalaciones'),
   Memorias: () => import('../pages/Memorias'),
+  CargasTermicasPlano: () => import('../pages/CargasTermicasPlano'),
   CalculoCamaraGPT: () => import('../pages/CalculoCamaraGPT'),
   CapillaryCalc: () => import('../pages/CapillaryCalc'),
   Catalogs: () => import('../pages/Catalogs'),

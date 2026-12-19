@@ -95,6 +95,7 @@ const Suppliers = lazy(() => import('./pages/Suppliers'));
 const TechnicianFieldWork = lazy(() => import('./pages/TechnicianFieldWork'));
 const TecniciansRoutes = lazy(() => import('./pages/TecniciansRoutes'));
 const ThermalCalc = lazy(() => import('./pages/ThermalCalc'));
+const CargasTermicasPlano = lazy(() => import('./pages/CargasTermicasPlano'));
 const CompanyConfig = lazy(() => import('./pages/CompanyConfig'));
 const EquipmentDiaryPage = lazy(() => import('./pages/EquipmentDiaryPage'));
 const SATChat = lazy(() => import('./pages/SATChat'));
@@ -181,6 +182,7 @@ export const PAGES = {
     "TechnicianFieldWork": TechnicianFieldWork,
     "TecniciansRoutes": TecniciansRoutes,
     "ThermalCalc": ThermalCalc,
+    "CargasTermicasPlano": CargasTermicasPlano,
     "CompanyConfig": CompanyConfig,
     "EquipmentDiaryPage": EquipmentDiaryPage,
     "SATChat": SATChat,
