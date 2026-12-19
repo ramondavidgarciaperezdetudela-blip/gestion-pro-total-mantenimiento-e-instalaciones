@@ -71,6 +71,7 @@ export const AREAS = [
       ap('FilterCalc', 'Filtros', 'calculo'),
       ap('DanfossTools', 'Herramientas Danfoss', 'calculo'),
       ap('ThermalCalc', 'Aire acondicionado: cálculo térmico', 'calculo'),
+      ap('CargasTermicasPlano', 'Cargas térmicas sobre plano', 'calculo'),
       ap('MultiAreaCalc', 'Aire acondicionado: multi-área', 'calculo'),
       ap('ACPotenciaCalc', 'Potencia A/C', 'calculo'),
       ap('ACPlanAnalysis', 'Análisis A/C', 'calculo'),
@@ -234,6 +235,6 @@ export const FONDO_POR_PAGINA = {
   InstrumentosTaller: 'medidas', DiagnosticoCarga: 'medidas', PresionesGas: 'medidas', TablasRefrigerantes: 'medidas',
   GaleriaImagenes: 'fotos',
   CalculoCamaraGPT: 'calculo', Visor3DGPT: 'calculo', ColdRoomCalc: 'calculo', Simulador: 'calculo', PlanoFrigorifico: 'calculo', PlanoIA: 'calculo', Instalaciones: 'calculo', Memorias: 'calculo',
-  CADCraft: 'calculo', CuadroElectrico: 'calculo', ThermalCalc: 'calculo', MultiAreaCalc: 'calculo', ACPotenciaCalc: 'calculo', ACPlanAnalysis: 'calculo',
+  CADCraft: 'calculo', CuadroElectrico: 'calculo', ThermalCalc: 'calculo', CargasTermicasPlano: 'calculo', MultiAreaCalc: 'calculo', ACPotenciaCalc: 'calculo', ACPlanAnalysis: 'calculo',
   Home: 'logo'
 };
