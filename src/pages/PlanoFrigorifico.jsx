@@ -46,7 +46,8 @@ import { autoConectar, resumenTuberias } from '@/lib/planoCalculo';
 import { CAT_COLOR, CATEGORIAS, CAPAS, elementoDe, pideFichaAlColocar } from '@/lib/planoFrigorificoCatalogo';
 import { useCompacto } from '@/hooks/useCompacto';
 import { generarIconoPlano, guardarIconoPlano, iconoPropio } from '@/lib/iconoPlanoIA';
-import DialogoCalculoFrigorifico from '@/components/plano_frigorifico/DialogoCalculoFrigorifico';
+import DialogoLeyendaPlano from '@/components/plano_frigorifico/DialogoLeyendaPlano';
+import DialogoRecomendarEquipos from '@/components/plano_frigorifico/DialogoRecomendarEquipos';
 import { presupuestoAproximado } from '@/lib/instalacionCalculos';
 import { cargarIndiceArticulos } from '@/lib/articulosProveedores';
 import { proveedoresConTarifa, precioEnTarifa } from '@/lib/precioProveedorPlano';
@@ -501,27 +502,11 @@ export default function PlanoFrigorifico() {
     toast.success(`Cámara ${ancho}×${largo} m, alto ${alto} m · ${tipo}`, { description: `${suelo ? 'Con suelo sanitario' : 'Sin suelo sanitario'} · ${espesor} mm` });
   };
 
-  // Máquinas elegidas en el cálculo frigorífico: se colocan junto a la cámara
-  // llevando la referencia y el precio de la tarifa del proveedor.
-  const anadirMaquinasCalculadas = (camara, { evaporador, condensadora, kw }) => {
-    const ref = plan.walls.find((w) => w.room_id === camara.room_id && w.camara);
-    if (!ref) return;
-    const scale = plan.scale || 50;
-    const nuevos = [];
-    const poner = (tipo, m, x, y) => {
-      const def = elementoDe(tipo);
-      if (!def || !m) return;
-      nuevos.push({
-        id: crypto.randomUUID(), type: tipo, x, y, rot: 0, w_m: def.w_m, h_m: def.h_m,
-        datos: { referencia: m.nombre, codigo: m.codigo, proveedor: m.proveedor, precio_proveedor: m.precio, capacidad_kw: m.capacidad_kw, potencia_necesaria_kw: kw },
-      });
-    };
-    const cx = ref.room_x + (camara.ancho * scale) / 2, cy = ref.room_y + (camara.largo * scale) / 2;
-    poner('evaporador', evaporador, cx - 25, cy - 15);
-    poner('condensadora_aire', condensadora, ref.room_x + camara.ancho * scale + 40, ref.room_y + 10);
-    if (!nuevos.length) return;
-    handleChange({ elements: [...plan.elements, ...nuevos] });
-    toast.success('Máquinas añadidas con el precio de la tarifa', { description: nuevos.map((n) => `${n.datos.referencia} · ${n.datos.precio_proveedor} €`).join(' — ') });
+  // Equipos elegidos en el cálculo del plano: se rellenan los ya dibujados (o se añaden)
+  // con su referencia, marca, proveedor y precio.
+  const aplicarRecomendacion = ({ elements, connections, resumen, nuevos }) => {
+    handleChange({ elements, connections });
+    toast.success(nuevos ? `Equipos aplicados (${nuevos} nuevos en el plano)` : 'Equipos aplicados al plano y al presupuesto', { description: resumen.join(' · ') });
   };
 
   const actualizarCamara = (roomId, datos) => {
@@ -736,6 +721,7 @@ export default function PlanoFrigorifico() {
         elements: plan.elements, connections: plan.connections, observations: plan.observations, status: plan.status,
         vista3d_url,
         ...(plan.proveedor_tarifa ? { proveedor_tarifa: plan.proveedor_tarifa } : {}),
+        ...(plan.ocultar_nombres ? { ocultar_nombres: true } : {}),
         ...(plan.cad_file_url ? { cad_file_url: plan.cad_file_url, cad_file_name: plan.cad_file_name, cad_units: plan.cad_units } : {}),
       };
       if (plan.id) {
@@ -798,6 +784,7 @@ export default function PlanoFrigorifico() {
 
   const [exportarDialog, setExportarDialog] = useState(false);
   const [materialesDialog, setMaterialesDialog] = useState(false);
+  const [dialogoLeyenda, setDialogoLeyenda] = useState(false);
   // Guarda o imprime el plano POR APARTADOS (cada uno en su hoja, vertical u horizontal).
   // Cambiar la escala (px por metro) NO cambia lo que mide el dibujo: las coordenadas se reescalan para que
   // una pared de 4 m siga midiendo 4 m, y la vista se recentra para que quepa.
@@ -1072,6 +1059,11 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
           {proveedoresTarifa.map((pv) => <option key={pv.nombre} value={pv.nombre}>{pv.nombre} ({pv.n})</option>)}
         </select>
       </label>
+      <button type="button" onClick={() => setPlan((p) => ({ ...p, ocultar_nombres: !p.ocultar_nombres || undefined }))} data-prueba="ocultar-nombres" aria-pressed={!!plan.ocultar_nombres}
+        className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs ${plan.ocultar_nombres ? 'border-primary bg-primary/10 text-primary' : 'border-border hover:bg-muted'}`}>
+        {plan.ocultar_nombres ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}{plan.ocultar_nombres ? 'Mostrar nombres' : 'Ocultar nombres'}
+      </button>
+      <button type="button" onClick={() => setDialogoLeyenda(true)} data-prueba="abrir-leyenda" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><Table2 className="w-3.5 h-3.5" /> Leyenda completa</button>
       <button type="button" onClick={() => setMaterialesDialog(true)} data-prueba="abrir-materiales" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><Table2 className="w-3.5 h-3.5" /> Hoja de materiales</button>
       <button type="button" onClick={() => setDialogoBoceto(true)} data-testid="boceto-ia" className="flex items-center gap-1.5 rounded-md border border-violet-500 px-2.5 py-1.5 text-xs font-semibold text-violet-700 hover:bg-violet-500/10"><Wand2 className="w-3.5 h-3.5" /> Dibujar desde boceto (IA)</button>
       <button type="button" onClick={() => setDialogoCAD(true)} data-testid="importar-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><FileUp className="w-3.5 h-3.5" /> Importar AutoCAD (DWG o DXF)</button>
@@ -1161,7 +1153,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
       )}
       <PlanoEquipoDetalles
         element={selectedElement} connection={selectedConnection} wall={selectedWall}
-        elements={plan.elements} walls={plan.walls} scale={plan.scale}
+        elements={plan.elements} walls={plan.walls} scale={plan.scale} indiceArticulos={indiceTarifas}
         onColorRecinto={cambiarColorRecinto} onAltoRecinto={cambiarAltoRecinto} onAltoPared={cambiarAltoPared} onCambiarPared={cambiarPared} onLargoPared={cambiarLargo}
         onUpdate={selectedConnection ? actualizarConexion : actualizarElemento}
         onDelete={borrarSeleccion}
@@ -1444,7 +1436,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                     walls={plan.walls} elements={plan.elements} connections={plan.connections}
                     selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                     polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} onCursor={setCursorM} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                    paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} onElementoColocado={onElementoColocado} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen />
+                    paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} onElementoColocado={onElementoColocado} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} ocultarNombres={!!plan.ocultar_nombres} fullscreen />
                 </div>
                 {vistaPlano === '3d' && (
                   <div className="overflow-y-auto rounded-lg border border-border bg-card p-2 lg:flex-1 lg:min-h-0" data-testid="vista-3d-integrada">
@@ -1484,7 +1476,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                 walls={plan.walls} elements={plan.elements} connections={plan.connections}
                 selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                 polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} onElementoColocado={onElementoColocado} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen={false} />
+                paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} onElementoColocado={onElementoColocado} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} ocultarNombres={!!plan.ocultar_nombres} fullscreen={false} />
               {PanelLateral}
             </div>
             {FranjaEscala}
@@ -1623,9 +1615,10 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
       {/* Diálogo para dibujar o editar una cámara frigorífica. Pide medidas,
           tipo (positiva/negativa), suelo sanitario y espesor del panel, y la
           dibuja como un recinto panelado distinto a una pared. */}
+      <DialogoLeyendaPlano open={dialogoLeyenda} onClose={() => setDialogoLeyenda(false)} plan={plan} />
       <DialogoMaterialesPlano open={materialesDialog} onClose={() => setMaterialesDialog(false)} plan={plan} empresa={empresa} />
       <DialogoExportarPlano open={exportarDialog} onClose={() => setExportarDialog(false)} onConfirm={onExportar} />
-      <DialogoCalculoFrigorifico open={dialogoCalculo} walls={plan.walls} onClose={() => setDialogoCalculo(false)} onAnadir={anadirMaquinasCalculadas} />
+      <DialogoRecomendarEquipos open={dialogoCalculo} plan={plan} indice={indiceTarifas} onClose={() => setDialogoCalculo(false)} onAplicar={aplicarRecomendacion} />
       <DialogoCamara
         open={!!dialogoCamara}
         valorInicial={dialogoCamara && !dialogoCamara.nuevo

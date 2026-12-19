@@ -7,13 +7,13 @@ export const norm = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, 
 /** Convierte una línea de tarifa (SupplierPrice) en un artículo para buscar. */
 export const articuloDeTarifa = (m) => ({
   ref: m.product_code || '', nombre: m.product_name || '', extra: `${m.brand || ''} ${m.category || ''}`,
-  proveedor: m.supplier_name || '', precio: Number(m.sale_price) || Number(m.cost_price) || 0, origen: 'Tarifa de proveedor',
+  proveedor: m.supplier_name || '', marca: m.brand || '', precio: Number(m.sale_price) || Number(m.cost_price) || 0, origen: 'Tarifa de proveedor',
 });
 
 /** Convierte un artículo de «Mi base de datos» (PriceItem). */
 export const articuloDePropio = (p) => ({
   ref: p.reference || p.supplier_ref || '', nombre: p.description || '', extra: `${p.brand || ''} ${p.notes || ''} ${p.section || ''}`,
-  proveedor: p.supplier_name || '', precio: Number(p.unit_price) || 0, plazo: p.delivery_days, origen: 'Mi base de datos',
+  proveedor: p.supplier_name || '', marca: p.brand || '', precio: Number(p.unit_price) || 0, plazo: p.delivery_days, origen: 'Mi base de datos',
 });
 
 /**
