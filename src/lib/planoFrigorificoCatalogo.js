@@ -115,9 +115,28 @@ const campoTension = {
   id: 'tension', etiqueta: 'Tensión', tipo: 'opcion',
   opciones: ['230 V monofásica', '400 V trifásica', '24 V', '12 V'], porDefecto: '230 V monofásica',
 };
-const campoRefrigerante = { id: 'refrigerante', etiqueta: 'Refrigerante', tipo: 'texto', ayuda: 'R-449A, R-290, R-744…' };
+export const GASES_REFRIGERANTES = ['R-404A', 'R-449A', 'R-448A', 'R-407F', 'R-452A', 'R-507A', 'R-134a', 'R-513A', 'R-1234ze', 'R-410A', 'R-407C', 'R-32', 'R-290 (propano)', 'R-600a (isobutano)', 'R-744 (CO2)', 'R-717 (amoniaco)'];
+const campoRefrigerante = { id: 'refrigerante', etiqueta: 'Gas refrigerante', tipo: 'opcion', opciones: GASES_REFRIGERANTES, porDefecto: 'R-449A', ayuda: 'El gas con el que trabaja el equipo' };
 const campoIntensidad = { id: 'intensidad_a', etiqueta: 'Intensidad (A)', tipo: 'numero' };
 const campoCaudal = { id: 'caudal_m3h', etiqueta: 'Caudal (m³/h)', tipo: 'numero' };
+
+// Puerta de cámara frigorífica: medidas, tipo, accesorios y sondas (se ve igual en el plano y en el 3D).
+export const TIPOS_PUERTA_CAMARA = ['Pivotante sin rampa', 'Pivotante con rampa', 'Corredera sin rampa', 'Corredera con rampa'];
+const SI_NO = ['No', 'Sí'];
+export const CAMPOS_PUERTA_CAMARA = [
+  { id: 'ancho_cm', etiqueta: 'Ancho del hueco (cm)', tipo: 'numero', porDefecto: 100 },
+  { id: 'alto_cm', etiqueta: 'Alto del hueco (cm)', tipo: 'numero', porDefecto: 200 },
+  { id: 'espesor_hoja_mm', etiqueta: 'Espesor de la hoja (mm)', tipo: 'opcion', opciones: ['60', '80', '100', '120', '150'], porDefecto: '100' },
+  { id: 'tipo_puerta', etiqueta: 'Tipo de puerta', tipo: 'opcion', opciones: TIPOS_PUERTA_CAMARA, porDefecto: 'Pivotante sin rampa' },
+  { id: 'apertura', etiqueta: 'Bisagra / lado', tipo: 'opcion', opciones: ['Derecha', 'Izquierda'], porDefecto: 'Derecha' },
+  { id: 'sentido', etiqueta: 'Abre hacia', tipo: 'opcion', opciones: ['Hacia fuera', 'Hacia dentro'], porDefecto: 'Hacia fuera' },
+  { id: 'hacha_seguridad', etiqueta: 'Hacha de seguridad (apertura de emergencia desde dentro)', tipo: 'opcion', opciones: SI_NO, porDefecto: 'Sí' },
+  { id: 'cuadro_electrico', etiqueta: 'Cuadro eléctrico junto a la puerta', tipo: 'opcion', opciones: SI_NO, porDefecto: 'No' },
+  { id: 'extractor_calor', etiqueta: 'Extractor de calor / resistencia de marco', tipo: 'opcion', opciones: SI_NO, porDefecto: 'No' },
+  { id: 'sonda_ambiente', etiqueta: 'Sonda de ambiente (dentro, junto a la puerta)', tipo: 'opcion', opciones: SI_NO, porDefecto: 'Sí' },
+  { id: 'sonda_desescarche', etiqueta: 'Sonda de desescarche (en el evaporador)', tipo: 'opcion', opciones: SI_NO, porDefecto: 'No' },
+  { id: 'sonda_producto', etiqueta: 'Sonda de producto (pincho, en el centro)', tipo: 'opcion', opciones: SI_NO, porDefecto: 'No' },
+];
 
 /* ─── El catálogo ───────────────────────────────────────────────────────── */
 
@@ -125,7 +144,11 @@ export const ELEMENTOS = [
   /* ── Refrigeración ── */
   { id: 'compresor', cat: 'refrigeracion', label: 'Compresor', w_m: 1.0, h_m: 0.8, glyph: 'CP', precio: 1600,
     campos: [campoPotencia, campoConsumo, campoRefrigerante, campoTension,
-      { id: 'tipo_compresor', etiqueta: 'Tipo', tipo: 'opcion', opciones: ['Hermético', 'Semihermético', 'Scroll', 'Tornillo'] }] },
+      { id: 'tipo_compresor', etiqueta: 'Tipo', tipo: 'opcion', opciones: ['Hermético', 'Semihermético', 'Scroll', 'Tornillo'] },
+      { id: 'cv', etiqueta: 'Potencia (CV)', tipo: 'numero' },
+      { id: 'desplazamiento_m3h', etiqueta: 'Desplazamiento (m³/h)', tipo: 'numero' },
+      { id: 'temp_evaporacion', etiqueta: 'Temperatura de evaporación (°C)', tipo: 'numero' },
+      { id: 'aceite', etiqueta: 'Aceite', tipo: 'opcion', opciones: ['Mineral', 'Polioléster (POE)', 'Alquilbenceno', 'PAG'] }] },
   { id: 'condensador', cat: 'refrigeracion', label: 'Condensador (genérico)', w_m: 1.2, h_m: 0.8, glyph: 'CD', precio: 900,
     campos: [campoPotencia, campoRefrigerante,
       { id: 'ventiladores', etiqueta: 'Nº de ventiladores', tipo: 'numero', porDefecto: 2 }] },
@@ -159,8 +182,12 @@ export const ELEMENTOS = [
     nota: 'Dry-cooler: para sistemas con glicol o condensación indirecta, sin consumo de agua.' },
   { id: 'evaporador', cat: 'refrigeracion', label: 'Evaporador', w_m: 1.0, h_m: 0.6, glyph: 'EV', precio: 950,
     campos: [campoPotencia, campoRefrigerante,
+      campoConsumo, campoTension,
       { id: 'desescarche', etiqueta: 'Desescarche', tipo: 'opcion', opciones: ['Aire', 'Eléctrico', 'Gas caliente', 'Agua'], porDefecto: 'Eléctrico' },
-      { id: 'ventiladores', etiqueta: 'Nº de ventiladores', tipo: 'numero', porDefecto: 2 }] },
+      { id: 'ventiladores', etiqueta: 'Nº de ventiladores', tipo: 'numero', porDefecto: 2 },
+      { id: 'temp_evaporacion', etiqueta: 'Temperatura de evaporación (°C)', tipo: 'numero' },
+      { id: 'caudal_aire_m3h', etiqueta: 'Caudal de aire (m³/h)', tipo: 'numero' },
+      { id: 'sup_intercambio_m2', etiqueta: 'Superficie de intercambio (m²)', tipo: 'numero' }] },
   { id: 'grupo_frio', cat: 'refrigeracion', label: 'Grupo de frío', w_m: 1.8, h_m: 1.2, glyph: 'GF', precio: 1800,
     campos: [campoPotencia, campoConsumo, campoRefrigerante, campoTension,
       { id: 'compresores', etiqueta: 'Nº de compresores', tipo: 'numero', porDefecto: 1 }] },
@@ -342,6 +369,23 @@ export const ELEMENTOS = [
 ELEMENTOS.push(...ELEMENTOS_EXTRA);
 ELEMENTOS.push(...ELEMENTOS_AMPLIADOS);
 ELEMENTOS_AMPLIADOS.forEach((e) => { APARTADO_DE_ID[e.id] = e.apartado; });
+// Los equipos ampliados heredan los datos técnicos de su familia (gas refrigerante incluido).
+const CAMPOS_FAMILIA = {
+  compresor: ELEMENTOS.find((e) => e.id === 'compresor').campos,
+  evaporador: ELEMENTOS.find((e) => e.id === 'evaporador').campos,
+  condensadora_aire: ELEMENTOS.find((e) => e.id === 'condensadora_aire').campos,
+  condensadora_evaporativa: ELEMENTOS.find((e) => e.id === 'condensadora_evaporativa').campos,
+};
+ELEMENTOS.forEach((e) => { if (e.cad && !e.campos.length && CAMPOS_FAMILIA[e.cad]) e.campos = CAMPOS_FAMILIA[e.cad]; });
+const puertaCamara = ELEMENTOS.find((e) => e.id === 'puerta_camara');
+if (puertaCamara) puertaCamara.campos = CAMPOS_PUERTA_CAMARA;
+
+// Equipos que piden su ficha técnica en cuanto se colocan en el plano.
+export const pideFichaAlColocar = (def) => {
+  const id = def?.id || '';
+  if (id === 'puerta_camara') return true;
+  return /^(compresor|condensad|evaporador|grupo_frio|central_frigorifica|enfriadora|torre_refrigeracion|control_temperatura)/.test(id);
+};
 APARTADO_DE_ID.desague = 'sanitaria';
 
 export const ELEMENTO_POR_ID = ELEMENTOS.reduce((m, e) => { m[e.id] = e; return m; }, {});

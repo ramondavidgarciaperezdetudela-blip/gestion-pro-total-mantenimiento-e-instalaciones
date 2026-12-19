@@ -2,7 +2,72 @@
 // Reutilizan los de las familias existentes con otro tamaño/colores, y dibujan a mano los que no tenían familia.
 import React from 'react';
 import { NEGRO, g, Lin, Rad, Rc, Ci, Ln, Tx, Brillo, armario, moduloDin, valvula, bomba, deposito, caldera, contador, MAPA, MAPA_PLUS } from './simbolosRealistas';
-import { Cu, Cil, CilV, Tubo, Aletas, dim, unidadExterior, evaporador, ventiladorAxial, rejillaAire, compresor, bocaAire, MAPA_FRIO } from './simbolosRealistasFrio';
+import { Cu, Fan, Etiqueta, Cil, CilV, Tubo, Aletas, dim, unidadExterior, evaporador, ventiladorAxial, rejillaAire, compresor, bocaAire, MAPA_FRIO } from './simbolosRealistasFrio';
+
+
+// Evaporador tipo zapatilla: plano, ancho y poco fondo, con los ventiladores en fila y la bandeja de desagüe.
+function evaporadorZapatilla({ id, W, H }) {
+  const [a, b, x, y] = dim({ W, H });
+  const n = 3;
+  return (
+    <g>
+      {Rc(x + a * 0.12, y, 2.4, b * 0.2, 0.5, '#94a3b8', NEGRO, 0.5)}{Rc(x + a * 0.84, y, 2.4, b * 0.2, 0.5, '#94a3b8', NEGRO, 0.5)}
+      {Cu(id, 'z', x, y + b * 0.18, a, b * 0.62, 4, ['#ffffff', '#cbd5e1'])}
+      {Rc(x + a * 0.03, y + b * 0.62, a * 0.94, b * 0.13, 1.5, '#e2e8f0', '#94a3b8', 0.6)}{Aletas(x + a * 0.04, y + b * 0.635, a * 0.92, b * 0.1, 40, '#94a3b8')}
+      {Array.from({ length: n }).map((_, i) => <g key={i}>{Fan(x + (a * (i + 0.5)) / n, y + b * 0.4, Math.min((a / n) * 0.4, b * 0.2))}</g>)}
+      {Rc(x + a * 0.02, y + b * 0.8, a * 0.96, b * 0.06, 1, '#9ca3af', '#475569', 0.6)}
+      {Tubo(x + a * 0.94, y + b * 0.86, x + a * 0.94, y + b * 0.99, '#9ca3af', 2.2)}
+      {Etiqueta(x + a * 0.4, y + b * 0.2, a * 0.2, b * 0.08, 'ZAPATILLA', 4)}{Brillo(x, y + b * 0.18, a, b * 0.62, 4)}
+    </g>
+  );
+}
+
+const si = (d, k, def) => String(d?.[k] ?? def) === 'Sí';
+// Puerta de cámara frigorífica en planta: hoja de panel sándwich igual que las paredes de la cámara (blanco con canto azul),
+// con su tipo, rampa, hacha de seguridad, cuadro, extractor de calor y sondas.
+function puertaCamara({ W, H, datos }) {
+  const a = Math.min(W * 0.97, 100), b = Math.min(H * 0.97, 100), x = -a / 2, y = -b / 2;
+  const tipo = String(datos?.tipo_puerta || 'Pivotante sin rampa');
+  const corredera = /corredera/i.test(tipo), rampa = /con rampa/i.test(tipo);
+  const izq = /izquierda/i.test(String(datos?.apertura || 'Derecha'));
+  const dentro = /dentro/i.test(String(datos?.sentido || 'Hacia fuera'));
+  const dir = dentro ? 1 : -1;                         // -1: la hoja gira hacia arriba (fuera del plano de la pared)
+  const bis = izq ? x + 3 : x + a - 3;
+  const sx = izq ? 1 : -1;
+  const hojaL = a - 8;
+  return (
+    <g>
+      {/* hueco en el panel de la pared */}
+      {Rc(x, y + b * 0.25, a, b * 0.5, 0.5, '#f1f5f9', '#3b82f6', 1.4)}
+      {Rc(x - 1, y + b * 0.12, 4, b * 0.76, 1, '#64748b', NEGRO, 0.7)}{Rc(x + a - 3, y + b * 0.12, 4, b * 0.76, 1, '#64748b', NEGRO, 0.7)}
+      {corredera ? (
+        <g>
+          {Rc(x - a * 0.02, y + b * 0.02, a * 1.04, b * 0.07, 1, '#94a3b8', '#334155', 0.7)}
+          {Rc(x + (izq ? a * 0.45 : 4), y + b * (dentro ? 0.62 : 0.14), hojaL * 0.78, b * 0.22, 1, '#ffffff', '#3b82f6', 1.4)}
+          <path d={`M ${x + a * 0.3} ${y + b * 0.5} h ${a * 0.4}`} stroke="#2563eb" strokeWidth="1.2" fill="none" />
+        </g>
+      ) : (
+        <g>
+          <path d={`M ${bis} ${y + b * 0.5} A ${hojaL} ${hojaL} 0 0 ${izq ? (dentro ? 0 : 1) : (dentro ? 1 : 0)} ${bis + sx * hojaL} ${y + b * 0.5}`} fill="none" stroke="#64748b" strokeWidth="0.9" strokeDasharray="3 2" />
+          {Rc(bis - 1.6, y + b * 0.5 + (dentro ? 0 : -hojaL), 3.2, hojaL, 0.8, '#ffffff', '#3b82f6', 1.4)}
+          {Ci(bis, y + b * 0.5, 1.8, '#475569', NEGRO, 0.5)}
+        </g>
+      )}
+      {rampa && (
+        <g>
+          <path d={`M ${x + 2} ${y + b * 0.75} L ${x + a - 2} ${y + b * 0.75} L ${x + a + 6} ${y + b * 1.15} L ${x - 6} ${y + b * 1.15} Z`} fill="#fbbf24" stroke="#92400e" strokeWidth="0.9" />
+          {[0.2, 0.4, 0.6, 0.8].map((t) => Ln(x + a * t, y + b * 0.76, x + a * t + (t - 0.5) * 8, y + b * 1.14, '#92400e', 0.8))}
+        </g>
+      )}
+      {si(datos, 'hacha_seguridad', 'Sí') && <g>{Ci(izq ? x + a - 8 : x + 8, y + b * 0.5, 3.2, '#dc2626', '#7f1d1d', 0.8)}{Tx(izq ? x + a - 8 : x + 8, y + b * 0.5 + 1.2, 3.6, 'H', '#fff')}</g>}
+      {si(datos, 'cuadro_electrico', 'No') && <g>{Rc(izq ? x + a + 4 : x - 14, y + b * 0.1, 10, 12, 1, '#fde047', '#713f12', 0.8)}{Tx(izq ? x + a + 9 : x - 9, y + b * 0.1 + 8, 5, 'Q', '#713f12')}</g>}
+      {si(datos, 'extractor_calor', 'No') && <g>{Rc(x + a * 0.3, y - 5, a * 0.4, 6, 1, '#fb923c', '#7c2d12', 0.8)}{Tx(x + a * 0.5, y - 0.8, 3.8, 'EC', '#431407')}</g>}
+      {si(datos, 'sonda_ambiente', 'Sí') && <g>{Ci(x + a * 0.5, y + b * (dentro ? 0.95 : 0.05), 2.8, '#22c55e', '#14532d', 0.8)}{Tx(x + a * 0.5, y + b * (dentro ? 0.95 : 0.05) + 1.2, 3.4, 'S', '#fff')}</g>}
+      {si(datos, 'sonda_desescarche', 'No') && <g>{Ci(x + a * 0.2, y + b * (dentro ? 0.95 : 0.05), 2.8, '#16a34a', '#14532d', 0.8)}{Tx(x + a * 0.2, y + b * (dentro ? 0.95 : 0.05) + 1.2, 3.4, 'D', '#fff')}</g>}
+      {si(datos, 'sonda_producto', 'No') && <g>{Ci(x + a * 0.8, y + b * (dentro ? 0.95 : 0.05), 2.8, '#15803d', '#14532d', 0.8)}{Tx(x + a * 0.8, y + b * (dentro ? 0.95 : 0.05) + 1.2, 3.4, 'P', '#fff')}</g>}
+    </g>
+  );
+}
 
 const R = (k) => (p) => (MAPA[k] || MAPA_PLUS[k])(p);
 
@@ -323,7 +388,7 @@ const AM = {
   enfriadora_agua: (p) => unidadExterior(p, { n: 3, c1: '#dbeafe', c2: '#60a5fa', rotulo: 'CHILLER' }), torre_refrigeracion: F('condensadora_evaporativa'),
   evaporador_cubico: (p) => evaporador(p, { n: 1 }), evaporador_doble_flujo: (p) => evaporador(p, { n: 4, c1: '#f1f5f9' }),
   acumulador_aspiracion: F('separador_aceite'), antivibrador: manguito, valvula_retencion_ref: F('valvula_expansion'), valvula_cierre_ref: F('valvula_solenoide'),
-  manometro_ref: F('presostato'), cortina_aire: F('consola_suelo'), puerta_camara: F('camara_frigorifica'), cuadro_camara: (p) => armario(p, { rotulo: 'CAM', filas: 1, modulos: 6 }),
+  manometro_ref: F('presostato'), cortina_aire: F('consola_suelo'), puerta_camara: puertaCamara, evaporador_zapatilla: evaporadorZapatilla, cuadro_camara: (p) => armario(p, { rotulo: 'CAM', filas: 1, modulos: 6 }),
   vrf_exterior: (p) => unidadExterior(p, { n: 2, c1: '#e2e8f0', c2: '#64748b', rotulo: 'VRF' }), multisplit_exterior: (p) => unidadExterior(p, { n: 1, c1: '#ffffff', c2: '#cbd5e1', rotulo: 'MULTI' }),
   rooftop: F('uvt'), suelo_techo: F('split_pared'), caja_vrf: F('caja_toma'), mando_cable: F('control_temperatura'), cassette_1via: F('difusor_lineal'), bomba_calor_agua: F('condensadora_agua'),
   ventilador_centrifugo: F('condensadora_centrifugo'), extractor_bano: (p) => ventiladorAxial(p, { tono: '#6b7280', flecha: 'entra' }), ventilador_cubierta: F('extractor_eolico'),

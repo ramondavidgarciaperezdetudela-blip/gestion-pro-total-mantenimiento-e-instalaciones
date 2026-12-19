@@ -393,7 +393,7 @@ const TIPOS_REJILLA = new Set([
 ]);
 const EN = (ids) => new Set(ids.split(' '));
 const CLASES_EXTRA = [
-  ['evaporador', EN('evaporador_cubico evaporador_doble_flujo fancoil')],
+  ['evaporador', EN('evaporador_cubico evaporador_zapatilla evaporador_doble_flujo fancoil')],
   ['split', EN('suelo_techo consola_suelo')],
   ['cuadro', EN('armario_exterior cuadro_camara central_incendios cuadro_secundario cgp cuadro_solar')],
   ['deposito', EN('acumulador_acs deposito_inercia interacumulador_solar acumulador_solar deposito_agua deposito_gasoil vaso_expansion vaso_expansion_sanitario separador_aire descalcificador termo_electrico torre_refrigeracion')],

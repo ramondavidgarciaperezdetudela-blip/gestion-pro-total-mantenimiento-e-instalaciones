@@ -21,6 +21,9 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 - Tuberías: al trazar a mano se elige por dónde sale del equipo (encima con curva o lateral) y el siguiente punto puede ser curva a nivel, sube o baja (con su altura). Las esquinas salen redondeadas y el 3D dibuja la tubería con sus curvas, subidas y bajadas, con el grosor según el diámetro.
 - El tamaño de la tubería frigorífica (gas y líquido) se ve sobre el plano.
 - La longitud de la tubería incluye los tramos que suben o bajan.
+- Al colocar compresor, grupo de frío, evaporador, condensadora, central, termostato o puerta de cámara se piden sus datos técnicos (marca, modelo, gas refrigerante, potencia, etc.). El gas se ve bajo el equipo en el plano.
+- Evaporador tipo zapatilla, con su dibujo igual que el resto.
+- Puerta de cámara frigorífica: medidas del hueco, espesor, pivotante o corredera con y sin rampa, hacha de seguridad, cuadro eléctrico, extractor de calor y sondas (ambiente, desescarche, producto); se ve en el 3D con las medidas reales y en la leyenda.
 - Termostato: marca, modelo, consigna, temperaturas mínima y máxima, histéresis, descarche (tipo, cada cuántas horas, duración, fin y goteo), retardos y alarmas.
 
 ## [1.188.0] - 2026-12-18

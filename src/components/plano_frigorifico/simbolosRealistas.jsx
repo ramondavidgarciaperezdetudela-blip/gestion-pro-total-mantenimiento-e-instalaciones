@@ -1210,7 +1210,7 @@ export const MAPA_PLUS = {};
 export const TIPOS_REALISTAS = Object.keys(MAPA);
 
 /** Envuelve un dibujo realista: lado mayor = 100 unidades, escalado al tamaño (px) del elemento. */
-export function envolverRealista(fn, w, h, id) {
+export function envolverRealista(fn, w, h, id, datos) {
   const mayor = Math.max(w, h);
   const k = mayor / 100;
   const W = (100 * w) / mayor;
@@ -1219,14 +1219,14 @@ export function envolverRealista(fn, w, h, id) {
   return (
     <g transform={`scale(${k})`} strokeLinejoin="round" stroke="none" className="sr-real">
       <style>{'.sr-real *{vector-effect:non-scaling-stroke}'}</style>
-      {fn({ id: `r${safeId}`, W, H })}
+      {fn({ id: `r${safeId}`, W, H, datos: datos || {} })}
     </g>
   );
 }
 
 /** Dibujo realista del tipo, ajustado al ancho x alto (px) del elemento. */
-export function dibujarRealista(tipo, w, h, id) {
+export function dibujarRealista(tipo, w, h, id, datos) {
   const fn = MAPA[tipo] || MAPA_PLUS[tipo];
   if (!fn) return null;
-  return envolverRealista(fn, w, h, id);
+  return envolverRealista(fn, w, h, id, datos);
 }

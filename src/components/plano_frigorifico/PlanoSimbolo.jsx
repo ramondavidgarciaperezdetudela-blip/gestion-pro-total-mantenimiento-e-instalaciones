@@ -142,7 +142,7 @@ function dibujarImagen(w, h, x0, y0, id, url) {
 }
 
 function dibujar(tipo, w, h, x0, y0, id, color, datos, mini, glyph) {
-  const real = dibujarRealista(tipo, w, h, id);
+  const real = dibujarRealista(tipo, w, h, id, datos);
   if (real) return <g transform={`translate(${x0 + w / 2} ${y0 + h / 2})`}>{real}</g>;
   const cx = 0, cy = 0;
   switch (tipo) {
@@ -181,7 +181,7 @@ function dibujar(tipo, w, h, x0, y0, id, color, datos, mini, glyph) {
     default: {
       // Primero los iconos realistas (aparamenta, hidráulica, solar…); si el
       // tipo no tiene, los dibujos de siempre y, al final, la caja genérica.
-      const real = dibujarRealista(tipo, w, h, id);
+      const real = dibujarRealista(tipo, w, h, id, datos);
       if (real) return real;
       const extra = dibujarExtra(tipo, w, h, x0, y0, id, color, datos, mini);
       if (extra) return extra;

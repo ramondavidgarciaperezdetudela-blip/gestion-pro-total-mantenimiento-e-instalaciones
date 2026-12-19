@@ -8,6 +8,7 @@ export const AMPLIADOS = [
   ['enfriadora_agua', 'refrigeracion', 'refrigeracion', 'Enfriadora de agua (chiller)', 2.2, 1.2, 'CHI', 9500, 'condensadora_aire'],
   ['torre_refrigeracion', 'refrigeracion', 'refrigeracion', 'Torre de refrigeración', 1.4, 1.4, 'TRF', 3800, 'condensadora_evaporativa'],
   ['evaporador_cubico', 'refrigeracion', 'refrigeracion', 'Evaporador cúbico', 0.9, 0.6, 'EVC', 750, 'evaporador'],
+  ['evaporador_zapatilla', 'refrigeracion', 'refrigeracion', 'Evaporador zapatilla', 1.6, 0.45, 'EVZ', 680, 'evaporador'],
   ['evaporador_doble_flujo', 'refrigeracion', 'refrigeracion', 'Evaporador doble flujo', 1.5, 0.5, 'EDF', 1100, 'evaporador'],
   ['acumulador_aspiracion', 'refrigeracion', 'refrigeracion', 'Acumulador de aspiración', 0.3, 0.4, 'AAS', 160, 'separador_aceite'],
   ['antivibrador', 'refrigeracion', 'refrigeracion', 'Antivibrador de tubería', 0.3, 0.1, 'AVB', 25, 'tuberia_refrigerante'],
@@ -15,7 +16,7 @@ export const AMPLIADOS = [
   ['valvula_cierre_ref', 'refrigeracion', 'refrigeracion', 'Válvula de cierre frigorífica', 0.2, 0.2, 'VCF', 30, 'valvula_expansion'],
   ['manometro_ref', 'refrigeracion', 'refrigeracion', 'Manómetro de refrigerante', 0.2, 0.2, 'MRF', 22, 'presostato'],
   ['cortina_aire', 'refrigeracion', 'refrigeracion', 'Cortina de aire', 1.0, 0.25, 'CAI', 320, 'difusor_lineal'],
-  ['puerta_camara', 'refrigeracion', 'refrigeracion', 'Puerta de cámara frigorífica', 1.0, 0.2, 'PCF', 650, 'puerta'],
+  ['puerta_camara', 'refrigeracion', 'refrigeracion', 'Puerta de cámara frigorífica', 1.0, 0.3, 'PCF', 650, 'puerta'],
   ['cuadro_camara', 'refrigeracion', 'refrigeracion', 'Cuadro de control de cámara', 0.4, 0.5, 'CCC', 480, 'cuadro_electrico'],
   // Climatización
   ['vrf_exterior', 'clima', 'clima', 'Unidad exterior VRF', 1.2, 0.9, 'VRF', 6500, 'exterior_clima'],
