@@ -15,6 +15,14 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.188.4] - 2026-12-19
+
+### Añadido
+- Cuadro eléctrico y de control del plano: lista de elementos a instalar con sus características técnicas (magnetotérmicos, diferenciales, protectores de sobretensiones, contactores, guardamotores, relés térmicos, fuentes, controladores, sondas...), con marca, modelo y circuito de cada uno. Se ve también en el panel del cuadro.
+- Dibujo del cuadro con esos elementos y esquema unifilar del cableado (cabecera, diferenciales, salidas con contactor y guardamotor, mando y control). Se puede imprimir, pasar a PDF y bajar en SVG.
+- «Cuadro típico de frío (trifásico)» como punto de partida.
+- Dentro de Electricidad aparecen también las protecciones y el mando de cuadro (antes solo salían en Aparamenta), y nuevos elementos: analizador de redes, seta de emergencia, sondas PT100 y PT1000, sonda del cuadro y sensor de presión 4-20 mA.
+
 ## [1.188.3] - 2026-12-19
 
 ### Añadido

@@ -55,6 +55,12 @@ export const COMPLETOS = [
   ['manguito_conducto', 'conductos', 'ventilacion', 'Manguito antivibratorio de conducto', 0.3, 0.3, 'MGC', 40, 'conducto_flexible'],
   ['tapa_registro_conducto', 'conductos', 'ventilacion', 'Tapa de registro de conducto', 0.3, 0.2, 'TRC', 25, 'caja_toma'],
   // Electricidad y aparamenta
+  ['analizador_redes', 'electricidad', 'electrico', 'Analizador de redes', 0.15, 0.15, 'AN', 140, 'contador_kwh'],
+  ['seta_emergencia', 'electricidad', 'electrico', 'Pulsador de emergencia (seta)', 0.08, 0.08, 'SET', 22, 'contactor'],
+  ['sonda_pt100', 'electricidad', 'electrico', 'Sonda de temperatura PT100', 0.1, 0.1, 'PT1', 24, 'visor_liquido'],
+  ['sonda_pt1000', 'electricidad', 'electrico', 'Sonda de temperatura PT1000', 0.1, 0.1, 'PT2', 26, 'visor_liquido'],
+  ['sonda_cuadro', 'electricidad', 'electrico', 'Sonda de temperatura del cuadro', 0.1, 0.1, 'SQ', 15, 'visor_liquido'],
+  ['sonda_presion_4_20', 'electricidad', 'electrico', 'Sensor de presión 4-20 mA', 0.1, 0.1, 'P42', 70, 'presostato'],
   ['base_estanca_ip65', 'electricidad', 'electrico', 'Base de enchufe estanca IP65', 0.1, 0.1, 'BE65', 12, 'enchufe_schuko'],
   ['toma_industrial_32a', 'electricidad', 'electrico', 'Toma industrial 32 A (CETAC)', 0.15, 0.15, 'T32', 38, 'toma_trifasica'],
   ['contador_monofasico', 'electricidad', 'electrico', 'Contador monofásico', 0.15, 0.2, 'CM1', 60, 'contador_kwh'],

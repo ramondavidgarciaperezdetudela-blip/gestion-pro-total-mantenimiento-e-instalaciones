@@ -194,6 +194,10 @@ const CM = {
   manguito_conducto: R('antivibrador'), tapa_registro_conducto: C('REG', '#e2e8f0', { cable: false, tx: '#334155' }),
   // Electricidad y aparamenta
   base_estanca_ip65: R('enchufe_schuko'), toma_industrial_32a: R('toma_trifasica'), contador_monofasico: R('contador_kwh'), rele_diferencial_toroidal: C('Δ', '#d1d5db', { tx: '#4ade80', cable: false }),
+  analizador_redes: C('kW', '#0f172a', { tx: '#4ade80', pantalla: '#052e16', cable: false }),
+  seta_emergencia: O('', { aro: '#facc15', c: '#dc2626', rosca: false }),
+  sonda_pt100: O('PT', { aro: '#16a34a', c: '#dcfce7', tx: '#14532d' }), sonda_pt1000: O('PT', { aro: '#0d9488', c: '#ccfbf1', tx: '#134e4a' }), sonda_cuadro: O('T°', { aro: '#f59e0b', c: '#fef3c7' }),
+  sonda_presion_4_20: O('P', { aro: '#475569', c: '#e2e8f0' }),
   ventilador_cuadro: R('ventilador'), termostato_cuadro: C('°C', '#fecaca', { tx: '#fef08a', cable: false }),
   rele_secuencia_fases: C('L1L2L3', '#fde68a', { tx: '#b45309', pantalla: '#78350f', cable: false }), rele_nivel: C('LVL', '#bfdbfe', { tx: '#93c5fd', pantalla: '#1e3a8a', cable: false }),
   spd_tipo1: R('spd_transitorias'), spd_tipo2: R('spd_transitorias'), bloque_diferencial: R('diferencial'), contactor_auxiliar: C('13-14', '#475569', { tx: '#e2e8f0', cable: false }),
