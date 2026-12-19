@@ -15,6 +15,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.192.0] - 2026-12-19
+
+### Añadido
+- **Desplazamiento, dietas y alojamiento automáticos** en presupuestos, facturas, recibos y avisos SAT. Se mide la distancia por carretera desde Perafort (Tarragona) hasta la dirección del cliente; los primeros 10 km de ida no se cobran y a partir de ahí se suma el importe por km contando ida y vuelta.
+- **Días mínimos y asesor de jornadas**: el programa pide cuántos días hay que ir como mínimo y, según las horas de trabajo y el viaje diario, recomienda cuántos días facturar de desplazamiento, cuántas dietas y cuántas noches de alojamiento. Todo se puede corregir a mano.
+- Botón "Desplazamiento y dietas" en Documentos y en el aviso SAT. En un documento nuevo se pregunta solo al elegir cliente. Las líneas automáticas se sustituyen al recalcular y se pueden quitar.
+- Nueva tarjeta "Desplazamientos y dietas" en la configuración de empresa: origen, franquicia, precio por km, dieta, alojamiento, técnicos y jornada.
+- Si no hay conexión, se estima en línea recta por 1,3 y se marca como estimada.
+
 ## [1.191.0] - 2026-12-19
 
 ### Añadido

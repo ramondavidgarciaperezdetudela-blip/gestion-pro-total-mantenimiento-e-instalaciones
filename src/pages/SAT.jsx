@@ -4,6 +4,8 @@ import { cargarTodo } from '@/lib/cargarTodo';
 import BuscadorCliente from '@/components/BuscadorCliente';
 import { base44 } from '@/api/base44Client';
 import PullToRefresh from '../components/PullToRefresh';
+import DialogoDesplazamiento from '@/components/DialogoDesplazamiento';
+import { configDesplazamiento, calcularDesplazamiento } from '@/lib/desplazamiento';
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Wrench, Trash2, Search, Edit, Eye, Phone, Mail, Calendar, BarChart3, Clock, CheckCircle2, AlertTriangle, Save, RefreshCw, FileText, Link2, ClipboardList, X, Snowflake } from 'lucide-react';
+import { Plus, Wrench, Trash2, Search, Edit, Eye, Phone, Mail, Calendar, BarChart3, Clock, CheckCircle2, AlertTriangle, Save, RefreshCw, FileText, Link2, ClipboardList, X, Snowflake, Car } from 'lucide-react';
 import SATTechReport from '../components/SATTechReport';
 import TechnicianSelect from '../components/TechnicianSelect';
 import SATSignaturePanel from '../components/SATSignaturePanel';
@@ -56,7 +58,7 @@ const EMPTY_FORM = {
   scheduled_date: '', scheduled_time: '', priority: 'normal',
   type: 'reparacion', equipment_type: 'otro', description: '', diagnosis: '', solution: '',
   status: 'pendiente', photos_before: [], photos_after: [],
-  materials_used: [], labor_hours: 0, labor_rate: 35, total: 0, technician: '', notes: '',
+  materials_used: [], labor_hours: 0, labor_rate: 35, desplazamiento_importe: 0, dietas_importe: 0, total: 0, technician: '', notes: '',
   equipment_brand: '', equipment_model: '', equipment_serial: '', equipment_location: ''
 };
 
@@ -138,7 +140,17 @@ export default function SAT() {
     }
   };
 
+  const [despAbierto, setDespAbierto] = useState(false);
+  const despCfg = useMemo(() => configDesplazamiento(company?.desplazamiento_config), [company]);
+  const aplicarDesplazamiento = (r) => setForm((prev) => {
+    const { desplazamiento: _antes, ...resto } = prev;
+    return { ...resto, desplazamiento_importe: r.importeDesplazamiento || 0, dietas_importe: (r.importeDietas || 0) + (r.importeAlojamiento || 0), ...(r.datos ? { desplazamiento: r.datos } : {}) };
+  });
+  // Direccion del sitio: la del cliente del aviso (o donde está el equipo).
+  const direccionAviso = (() => { const c = contacts.find((x) => x.id === form.contact_id); const d = c ? `${c.address || ''}, ${c.city || ''} ${c.postal_code || ''}`.trim() : ''; return form.equipment_location && /\d{5}|,/.test(form.equipment_location) ? form.equipment_location : d; })();
+
   const calcTotal = (f) =>
+    (Number(f.desplazamiento_importe) || 0) + (Number(f.dietas_importe) || 0) +
     (f.labor_hours || 0) * (f.labor_rate || 0) +
     (f.materials_used || []).reduce((s, m) => s + (m.quantity || 0) * (m.unit_price || 0), 0);
 
@@ -242,7 +254,7 @@ export default function SAT() {
           date: form.date,
           status: 'borrador',
           work_type: form.equipment_type || 'otro',
-          items: form.materials_used?.length > 0 ? form.materials_used.map(m => ({
+          items: [...(form.materials_used?.length > 0 ? form.materials_used.map(m => ({
             description: m.material,
             quantity: m.quantity,
             unit_price: m.unit_price,
@@ -252,7 +264,7 @@ export default function SAT() {
             quantity: 1,
             unit_price: (form.labor_hours || 0) * (form.labor_rate || 0),
             total: (form.labor_hours || 0) * (form.labor_rate || 0)
-          }],
+          }]), ...(form.desplazamiento ? calcularDesplazamiento(form.desplazamiento, despCfg).lineas.map(l => ({ ...l, total: l.quantity * l.unit_price })) : [])],
           subtotal: total,
           iva_rate: 21,
           iva_amount: total * 0.21,
@@ -828,6 +840,8 @@ export default function SAT() {
                 onChange={e => onLaborLocalChange('labor_rate', e.target.value)}
                 onBlur={() => onLaborBlur('labor_rate')} />
             </div>
+            <button type="button" onClick={() => setDespAbierto(true)} data-prueba="sat-desplazamiento" className="flex w-full items-center justify-center gap-1.5 rounded-md border border-teal-300 py-1.5 text-xs text-teal-700 hover:bg-teal-50"><Car className="h-3.5 w-3.5" />Desplazamiento y dietas{(form.desplazamiento_importe || form.dietas_importe) ? `: ${((form.desplazamiento_importe || 0) + (form.dietas_importe || 0)).toFixed(2)} €` : ''}</button>
+            <DialogoDesplazamiento open={despAbierto} onClose={() => setDespAbierto(false)} config={company?.desplazamiento_config} direccion={direccionAviso} horasTrabajo={form.labor_hours || 0} inicial={form.desplazamiento || null} onAplicar={aplicarDesplazamiento} />
             <p className="text-xs text-right text-gray-500">Total estimado: <strong className="text-orange-700">{calcTotal(form).toFixed(2)} €</strong></p>
 
             </TarjetaSAT>
@@ -919,7 +933,9 @@ export default function SAT() {
                   </div>
                 )}
                 <div className="border-t pt-2 text-sm flex justify-between items-end">
-                  <p>Mano de obra: {previewOrder.labor_hours}h × {previewOrder.labor_rate} €/h = <strong>{((previewOrder.labor_hours || 0) * (previewOrder.labor_rate || 0)).toFixed(2)} €</strong></p>
+                  <div><p>Mano de obra: {previewOrder.labor_hours}h × {previewOrder.labor_rate} €/h = <strong>{((previewOrder.labor_hours || 0) * (previewOrder.labor_rate || 0)).toFixed(2)} €</strong></p>
+                    {(previewOrder.desplazamiento_importe > 0) && <p>Desplazamiento: <strong>{Number(previewOrder.desplazamiento_importe).toFixed(2)} €</strong></p>}
+                    {(previewOrder.dietas_importe > 0) && <p>Dietas y alojamiento: <strong>{Number(previewOrder.dietas_importe).toFixed(2)} €</strong></p>}</div>
                   <p className="text-lg font-bold text-orange-700">TOTAL: {previewOrder.total?.toFixed(2)} €</p>
                 </div>
                 {previewOrder.photos_before?.length > 0 && (
