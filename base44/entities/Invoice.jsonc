@@ -44,6 +44,10 @@
     "contact_nif": {
       "type": "string"
     },
+    "desplazamiento": {
+      "type": "object",
+      "description": "Datos del cálculo de desplazamiento y dietas: destino, km, días, dietas, noches"
+    },
     "contact_address": {
       "type": "string"
     },

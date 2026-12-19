@@ -14,6 +14,18 @@
       "type": "string",
       "description": "Nº de serie del equipo"
     },
+    "desplazamiento": {
+      "type": "object",
+      "description": "Datos del cálculo de desplazamiento y dietas"
+    },
+    "desplazamiento_importe": {
+      "type": "number",
+      "description": "Importe del desplazamiento en euros"
+    },
+    "dietas_importe": {
+      "type": "number",
+      "description": "Importe de dietas y alojamiento en euros"
+    },
     "equipment_location": {
       "type": "string",
       "description": "Ubicación del equipo en el edificio"

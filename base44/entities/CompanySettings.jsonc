@@ -37,6 +37,10 @@
     "iban": {
       "type": "string"
     },
+    "desplazamiento_config": {
+      "type": "object",
+      "description": "Desplazamientos y dietas: origen (Perafort), km de franquicia, precio por km, dietas y alojamiento"
+    },
     "availability_config": {
       "type": "object",
       "description": "Horario de trabajo para calcular los huecos libres en la pantalla de Disponibilidad.",
