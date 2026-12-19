@@ -15,6 +15,43 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.192.0] - 2026-12-19
+
+### Añadido
+- **Desplazamiento, dietas y alojamiento automáticos** en presupuestos, facturas, recibos y avisos SAT. Se mide la distancia por carretera desde Perafort (Tarragona) hasta la dirección del cliente; los primeros 10 km de ida no se cobran y a partir de ahí se suma el importe por km contando ida y vuelta.
+- **Días mínimos y asesor de jornadas**: el programa pide cuántos días hay que ir como mínimo y, según las horas de trabajo y el viaje diario, recomienda cuántos días facturar de desplazamiento, cuántas dietas y cuántas noches de alojamiento. Todo se puede corregir a mano.
+- Botón "Desplazamiento y dietas" en Documentos y en el aviso SAT. En un documento nuevo se pregunta solo al elegir cliente. Las líneas automáticas se sustituyen al recalcular y se pueden quitar.
+- Nueva tarjeta "Desplazamientos y dietas" en la configuración de empresa: origen, franquicia, precio por km, dieta, alojamiento, técnicos y jornada.
+- Si no hay conexión, se estima en línea recta por 1,3 y se marca como estimada.
+
+## [1.191.0] - 2026-12-19
+
+### Añadido
+- **Tres estilos de pantalla** que conviven en el programa: **Ingeniería** (claro, para oficina, clientes y facturación), **Sala de control** (oscuro, para operación, avisos y técnicos en campo) y **Carril DIN** (colores RAL, para planos y cálculos).
+- **Automático** (por defecto): cada área del menú se ve con el estilo que mejor le va y cambia al moverse entre áreas, sin recargar. El cuadro general sigue en Carril DIN.
+- Desplegable **«Estilo de pantalla»** en la barra superior y tarjetas para elegirlo en **Ajustes > Empresa y logotipo**. Se guarda en cada aparato y viaja en la copia de configuración.
+- Prueba nueva `npm run test:estilos`: elección por área, guardado y contraste WCAG AA de cada estilo.
+
+### Cambiado
+- La barra superior y los menús usan variables de color propias, para que cada estilo los pinte. El Carril DIN queda exactamente igual que antes.
+- Tus iconos del programa no cambian en ningún estilo: solo toman el color de cada uno.
+
+---
+
+## [1.191.0] - 2026-12-19
+
+### Añadido
+- **Tres estilos de pantalla** que conviven en el programa: **Ingeniería** (claro, para oficina, clientes y facturación), **Sala de control** (oscuro, para operación, avisos y técnicos en campo) y **Carril DIN** (colores RAL, para planos y cálculos).
+- **Automático** (por defecto): cada área del menú se ve con el estilo que mejor le va y cambia al moverse entre áreas, sin recargar. El cuadro general sigue en Carril DIN.
+- Desplegable **«Estilo de pantalla»** en la barra superior y tarjetas para elegirlo en **Ajustes > Empresa y logotipo**. Se guarda en cada aparato y viaja en la copia de configuración.
+- Prueba nueva `npm run test:estilos`: elección por área, guardado y contraste WCAG AA de cada estilo.
+
+### Cambiado
+- La barra superior y los menús usan variables de color propias, para que cada estilo los pinte. El Carril DIN queda exactamente igual que antes.
+- Tus iconos del programa no cambian en ningún estilo: solo toman el color de cada uno.
+
+---
+
 ## [1.190.1] - 2026-12-19
 
 ### Corregido

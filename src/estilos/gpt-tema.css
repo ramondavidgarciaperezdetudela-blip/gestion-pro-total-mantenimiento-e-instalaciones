@@ -19,6 +19,15 @@
   --gpt-amarillo: #F9A800;       /* RAL 1003, solo urgencias y avisos */
   --gpt-texto-claro: #C9CDD0;    /* texto secundario sobre la barra oscura */
 
+  /* «Cromo»: barra superior y menús. Cada estilo visual los cambia (gpt-estilos.css). */
+  --gpt-cromo-fondo: var(--gpt-tinta);
+  --gpt-cromo-texto: var(--gpt-blanco);
+  --gpt-cromo-texto2: var(--gpt-texto-claro);
+  --gpt-cromo-borde: var(--gpt-acero);
+  --gpt-cromo-hover: #353B3F;
+  --gpt-cromo-activo-fondo: var(--gpt-blanco);
+  --gpt-cromo-activo-texto: var(--gpt-tinta);
+
   --gpt-fuente: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --gpt-ancho-estrecho: 75%;
   --gpt-ancho-normal: 100%;
@@ -69,11 +78,11 @@
 .gpt-barra {
   position: relative; z-index: 1;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 32px; background: var(--gpt-tinta); color: var(--gpt-blanco);
+  padding: 14px 32px; background: var(--gpt-cromo-fondo); color: var(--gpt-cromo-texto);
 }
 .gpt-barra__marca { font-stretch: var(--gpt-ancho-ancho); font-weight: 800; font-size: 17px; margin-right: 12px; }
-.gpt-barra a { color: var(--gpt-texto-claro); }
-.gpt-barra a[aria-current="page"] { color: var(--gpt-blanco); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+.gpt-barra a { color: var(--gpt-cromo-texto2); }
+.gpt-barra a[aria-current="page"] { color: var(--gpt-cromo-texto); text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
 
 /* Contenido */
 .gpt-contenido {
@@ -106,7 +115,7 @@
   background: var(--gpt-papel-blanco); color: var(--gpt-tinta); border: 1.5px solid var(--gpt-tinta);
 }
 .gpt-boton--primario { background: var(--gpt-azul); color: #FFFFFF; border-color: var(--gpt-azul); font-weight: 700; }
-.gpt-boton--oscuro { background: transparent; color: var(--gpt-blanco); border-color: var(--gpt-acero); }
+.gpt-boton--oscuro { background: transparent; color: var(--gpt-cromo-texto); border-color: var(--gpt-cromo-borde); }
 .gpt-boton--grande { min-height: var(--gpt-toque-guantes); font-size: 17px; }
 .gpt-boton[aria-pressed="true"] { background: var(--gpt-tinta); color: var(--gpt-blanco); font-weight: 700; }
 .gpt-boton:disabled { opacity: 0.5; cursor: not-allowed; }
@@ -184,27 +193,27 @@
 
 /* Menú lateral */
 .gpt-lateral {
-  background: var(--gpt-tinta); color: var(--gpt-blanco);
+  background: var(--gpt-cromo-fondo); color: var(--gpt-cromo-texto);
   display: flex; flex-direction: column; gap: 2px; padding: 20px 12px; box-sizing: border-box; min-width: 248px;
 }
 .gpt-lateral a {
   display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px;
-  color: var(--gpt-blanco); text-decoration: none; font-size: 15px;
+  color: var(--gpt-cromo-texto); text-decoration: none; font-size: 15px;
 }
-.gpt-lateral a:hover { background: #353B3F; }
-.gpt-lateral a[aria-current="page"] { background: var(--gpt-blanco); color: var(--gpt-tinta); font-weight: 700; }
+.gpt-lateral a:hover { background: var(--gpt-cromo-hover); }
+.gpt-lateral a[aria-current="page"] { background: var(--gpt-cromo-activo-fondo); color: var(--gpt-cromo-activo-texto); font-weight: 700; }
 
 /* Lista de apartados que se abre al pasar por un área del menú lateral */
 .gpt-lateral a { cursor: pointer; }
 .gpt-vuelo {
   z-index: 60; width: 312px; padding-left: 12px !important; overflow-y: auto; box-sizing: border-box; padding: 6px 0;
-  background: var(--gpt-tinta); color: var(--gpt-blanco);
+  background: var(--gpt-cromo-fondo); color: var(--gpt-cromo-texto);
   border: 1.5px solid var(--gpt-grafito); border-left: 0; box-shadow: 6px 6px 0 rgba(0,0,0,.25);
 }
-.gpt-vuelo__titulo { padding: 8px 16px 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gpt-texto-claro); }
-.gpt-vuelo a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; color: var(--gpt-blanco); text-decoration: none; font-size: 15px; }
-.gpt-vuelo a:hover, .gpt-vuelo a:focus-visible { background: #353B3F; }
-.gpt-vuelo a[aria-current="location"] { background: var(--gpt-blanco); color: var(--gpt-tinta); font-weight: 700; }
+.gpt-vuelo__titulo { padding: 8px 16px 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--gpt-cromo-texto2); }
+.gpt-vuelo a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; color: var(--gpt-cromo-texto); text-decoration: none; font-size: 15px; }
+.gpt-vuelo a:hover, .gpt-vuelo a:focus-visible { background: var(--gpt-cromo-hover); }
+.gpt-vuelo a[aria-current="location"] { background: var(--gpt-cromo-activo-fondo); color: var(--gpt-cromo-activo-texto); font-weight: 700; }
 
 /* Bloques del cuadro general */
 .gpt-bloques { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; align-items: start; }
@@ -229,12 +238,12 @@
   background: rgba(244, 244, 244, 0.92); border: var(--gpt-borde); border-top: 4px solid var(--gpt-tinta);
   color: var(--gpt-tinta); text-decoration: none; font-size: 15px; font-weight: 700;
 }
-.gpt-barra-inferior { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--gpt-tinta); }
+.gpt-barra-inferior { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--gpt-cromo-fondo); }
 .gpt-barra-inferior a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  min-height: 60px; color: var(--gpt-texto-claro); font-size: 12px; text-decoration: none;
+  min-height: 60px; color: var(--gpt-cromo-texto2); font-size: 12px; text-decoration: none;
 }
-.gpt-barra-inferior a[aria-current="page"] { color: #FFFFFF; font-weight: 700; box-shadow: inset 0 -3px 0 var(--gpt-blanco); }
+.gpt-barra-inferior a[aria-current="page"] { color: var(--gpt-cromo-texto); font-weight: 700; box-shadow: inset 0 -3px 0 var(--gpt-cromo-texto); }
 
 /* Documentos para imprimir (A4) */
 .gpt-documento { width: 794px; min-height: 1123px; box-sizing: border-box; padding: 40px 44px; background: #FFFFFF; color: var(--gpt-tinta); font-family: var(--gpt-fuente); }

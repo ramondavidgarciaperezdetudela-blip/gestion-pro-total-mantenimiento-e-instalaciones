@@ -10,3 +10,4 @@ export { CalculoCamara, SelectorEquipo } from './CalculoCamara.jsx';
 export * from './calculoCamara.js';
 export { Visor3D } from './Visor3D.jsx';
 export { AjustesTema } from './AjustesTema.jsx';
+export { SelectorEstilo, SelectorEstiloCompacto, useEstiloVisual, useEstiloElegido } from './SelectorEstilo.jsx';

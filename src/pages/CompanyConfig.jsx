@@ -10,6 +10,7 @@ import AlmacenDatosPanel from '@/components/AlmacenDatosPanel';
 import ElegirImpresora from '@/components/ElegirImpresora';
 import { umbralesRite, guardarUmbralesRite, sonLosDePartida } from '@/lib/umbralesRite';
 import { base44 } from '@/api/base44Client';
+import { configDesplazamiento } from '@/lib/desplazamiento';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import ValidCharsConfig from '@/components/ValidCharsConfig';
 import { loadLicense, parseLicense, getDeviceId, clearLicense } from '@/lib/licenseManager';
 import { uploadImage } from '@/lib/uploadImage';
-import { AjustesTema } from '@/componentes/tema';
+import { AjustesTema, SelectorEstilo, useEstiloElegido } from '@/componentes/tema';
 import { ajustesDeEmpresa, camposDeEntidad, guardarLocal, avisarCambio } from '@/lib/temaEmpresa';
 import { resetStorageConfig } from '@/lib/externalStorage';
 
@@ -196,6 +197,7 @@ function TechnicianManager({ technicians, onChange }) {
 }
 
 export default function CompanyConfig() {
+  const [estiloElegido, cambiarEstilo] = useEstiloElegido();
   const [form, setForm] = useState({
     company_name: '', nif: '', address: '', city: '', province: '', postal_code: '',
     phone: '', email: '', website: '', logo_url: '', iban: '',
@@ -208,6 +210,7 @@ export default function CompanyConfig() {
     },
     email_config: { smtp_host: '', smtp_port: 587, smtp_user: '', smtp_pass: '', from_name: '', use_ssl: true },
     storage_config: { provider: 'cloudinary', cloud_name: '', upload_preset: '', enabled: false },
+    desplazamiento_config: configDesplazamiento(null),
     availability_config: { dias_laborables: [1,2,3,4,5], hora_inicio: '09:00', hora_fin: '18:00', descanso_inicio: '14:00', descanso_fin: '15:00', duracion_cita: 60, dias_vista: 14 },
     technicians: [],
     payment_terms: 'Forma de pago: Máximo 3 pagos.\n1º Pago: 100% material + 50% mano de obra (al aceptar presupuesto)\n2º Pago: 25% mano de obra (al iniciar trabajos)\n3º Pago: 25% mano de obra restante (al finalizar)',
@@ -250,6 +253,7 @@ export default function CompanyConfig() {
           } : { margin_top: 15, margin_bottom: 15, margin_left: 15, margin_right: 15, paper_size: 'A4', font_family: 'Segoe UI', font_size: 'normal', header_text: '', footer_text: '', logo_width_mm: 35, logo_height_mm: 20, fit_to_page: true, avoid_table_breaks: true },
           email_config: d.email_config || { smtp_host: '', smtp_port: 587, smtp_user: '', smtp_pass: '', from_name: '', use_ssl: true },
           storage_config: d.storage_config || { provider: 'cloudinary', cloud_name: '', upload_preset: '', enabled: false },
+          desplazamiento_config: configDesplazamiento(d.desplazamiento_config),
           availability_config: d.availability_config || { dias_laborables: [1,2,3,4,5], hora_inicio: '09:00', hora_fin: '18:00', descanso_inicio: '14:00', descanso_fin: '15:00', duracion_cita: 60, dias_vista: 14 },
           technicians: d.technicians || [],
           payment_terms: d.payment_terms || form.payment_terms,
@@ -260,6 +264,8 @@ export default function CompanyConfig() {
       }
     });
   }, []);
+
+  const setDesp = (campo, valor) => setForm((prev) => ({ ...prev, desplazamiento_config: { ...configDesplazamiento(prev.desplazamiento_config), [campo]: valor } }));
 
   const handleSave = async () => {
     const datos = { ...form, ...camposDeEntidad({ ...temaVals, logoUrl: form.logo_url }) };
@@ -722,6 +728,7 @@ export default function CompanyConfig() {
         </TabsContent>
 
         <TabsContent value="logotema">
+          <SelectorEstilo elegido={estiloElegido} onCambiar={cambiarEstilo} />
           <AjustesTema valores={{ ...temaVals, logoUrl: form.logo_url || temaVals.logoUrl }} onCambiar={cambiarTema} onSubirLogo={subirLogoTema} />
         </TabsContent>
 
@@ -1138,6 +1145,38 @@ export default function CompanyConfig() {
               <Button onClick={handleSave} className={`w-full ${saved ? 'bg-green-600' : 'bg-blue-600'}`}>
                 <Save className="w-4 h-4 mr-2" /> {saved ? '¡Guardado!' : 'Guardar configuración'}
               </Button>
+            </CardContent>
+          </Card>
+          <Card data-prueba="config-desplazamiento">
+            <CardContent className="p-5 space-y-3">
+              <div>
+                <h3 className="text-sm font-semibold">Desplazamientos y dietas</h3>
+                <p className="text-xs text-gray-500">Se calculan solos en presupuestos, facturas y avisos SAT desde la base de la empresa. Los primeros km de franquicia no se cobran.</p>
+              </div>
+              {(() => { const c = configDesplazamiento(form.desplazamiento_config); const num = (k, label, paso = 1) => (
+                <div key={k}>
+                  <label className="text-xs font-medium">{label}</label>
+                  <Input type="number" step={paso} min="0" value={c[k]} onChange={(e) => setDesp(k, e.target.value === '' ? 0 : Number(e.target.value))} className="mt-1" />
+                </div>); const chk = (k, label) => (
+                <label key={k} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!c[k]} onChange={(e) => setDesp(k, e.target.checked)} />{label}</label>); return (<>
+                <div>
+                  <label className="text-xs font-medium">Origen (base de salida)</label>
+                  <Input value={c.origen} onChange={(e) => setDesp('origen', e.target.value)} className="mt-1" data-prueba="cfg-desp-origen" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {num('km_franquicia', 'Km de franquicia (ida)')}
+                  {num('precio_km', 'Precio por km (EUR)', 0.01)}
+                  {num('horas_jornada', 'Horas de jornada')}
+                  {num('tecnicos', 'Técnicos por defecto')}
+                  {num('dieta_precio', 'Dieta por persona y día (EUR)', 0.5)}
+                  {num('dieta_km_min', 'Dieta a partir de (km ida)')}
+                  {num('alojamiento_precio', 'Alojamiento por noche (EUR)', 0.5)}
+                  {num('alojamiento_km_min', 'Alojamiento a partir de (km ida)')}
+                </div>
+                {chk('restar_franquicia', 'Descontar la franquicia de los km cobrados')}
+                {chk('ida_vuelta', 'Contar ida y vuelta')}
+                {chk('auto_preguntar', 'Preguntar el desplazamiento al elegir cliente en un documento nuevo')}
+              </>); })()}
             </CardContent>
           </Card>
           <Card>
