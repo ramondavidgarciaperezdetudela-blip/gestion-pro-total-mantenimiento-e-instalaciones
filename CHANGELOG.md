@@ -15,6 +15,20 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.191.0] - 2026-12-19
+
+### Añadido
+- **Tres estilos de pantalla** que conviven en el programa: **Ingeniería** (claro, para oficina, clientes y facturación), **Sala de control** (oscuro, para operación, avisos y técnicos en campo) y **Carril DIN** (colores RAL, para planos y cálculos).
+- **Automático** (por defecto): cada área del menú se ve con el estilo que mejor le va y cambia al moverse entre áreas, sin recargar. El cuadro general sigue en Carril DIN.
+- Desplegable **«Estilo de pantalla»** en la barra superior y tarjetas para elegirlo en **Ajustes > Empresa y logotipo**. Se guarda en cada aparato y viaja en la copia de configuración.
+- Prueba nueva `npm run test:estilos`: elección por área, guardado y contraste WCAG AA de cada estilo.
+
+### Cambiado
+- La barra superior y los menús usan variables de color propias, para que cada estilo los pinte. El Carril DIN queda exactamente igual que antes.
+- Tus iconos del programa no cambian en ningún estilo: solo toman el color de cada uno.
+
+---
+
 ## [1.190.1] - 2026-12-19
 
 ### Corregido

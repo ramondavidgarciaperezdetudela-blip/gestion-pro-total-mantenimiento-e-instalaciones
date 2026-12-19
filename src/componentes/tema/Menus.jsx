@@ -92,8 +92,8 @@ export function MenuLateral({ areaActual, paginaActual, usuario, rol, Enlace = E
         );
       })()}
       {usuario && (
-        <div style={{ marginTop: 'auto', padding: '16px 12px 0', borderTop: '1px solid var(--gpt-grafito)', fontSize: 13, color: 'var(--gpt-texto-claro)' }}>
-          <div style={{ color: 'var(--gpt-blanco)', fontWeight: 600, fontSize: 14 }}>{usuario}</div>
+        <div style={{ marginTop: 'auto', padding: '16px 12px 0', borderTop: '1px solid var(--gpt-grafito)', fontSize: 13, color: 'var(--gpt-cromo-texto2)' }}>
+          <div style={{ color: 'var(--gpt-cromo-texto)', fontWeight: 600, fontSize: 14 }}>{usuario}</div>
           {rol}
         </div>
       )}

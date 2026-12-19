@@ -29,7 +29,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import ValidCharsConfig from '@/components/ValidCharsConfig';
 import { loadLicense, parseLicense, getDeviceId, clearLicense } from '@/lib/licenseManager';
 import { uploadImage } from '@/lib/uploadImage';
-import { AjustesTema } from '@/componentes/tema';
+import { AjustesTema, SelectorEstilo, useEstiloElegido } from '@/componentes/tema';
 import { ajustesDeEmpresa, camposDeEntidad, guardarLocal, avisarCambio } from '@/lib/temaEmpresa';
 import { resetStorageConfig } from '@/lib/externalStorage';
 
@@ -196,6 +196,7 @@ function TechnicianManager({ technicians, onChange }) {
 }
 
 export default function CompanyConfig() {
+  const [estiloElegido, cambiarEstilo] = useEstiloElegido();
   const [form, setForm] = useState({
     company_name: '', nif: '', address: '', city: '', province: '', postal_code: '',
     phone: '', email: '', website: '', logo_url: '', iban: '',
@@ -722,6 +723,7 @@ export default function CompanyConfig() {
         </TabsContent>
 
         <TabsContent value="logotema">
+          <SelectorEstilo elegido={estiloElegido} onCambiar={cambiarEstilo} />
           <AjustesTema valores={{ ...temaVals, logoUrl: form.logo_url || temaVals.logoUrl }} onCambiar={cambiarTema} onSubirLogo={subirLogoTema} />
         </TabsContent>
 
