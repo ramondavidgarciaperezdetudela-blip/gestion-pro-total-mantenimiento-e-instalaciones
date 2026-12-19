@@ -255,6 +255,79 @@ function modeloEquipo(el, clase, ancho, fondo, alto, catColor) {
 
 // ── Muros, huecos, suelos ────────────────────────────────────────────────────────────────────────
 
+const dp = (el, k, def) => { const v = (el.datos || {})[k]; return v === undefined || v === '' ? def : v; };
+const siD = (el, k, def) => String(dp(el, k, def)) === 'Sí';
+
+// Sonda: varilla con punta verde y un cuerpo pequeño, a la altura y sitio que le corresponden.
+function sonda(x, y, z, color = '#22c55e') {
+  const gs = new THREE.Group();
+  gs.add(caja(0.025, 0.1, 0.025, '#e5e7eb', 0, 0, 0, { metal: 0.3 }));
+  const bola = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 10), mat(color, { rugoso: 0.4, emisivo: color }));
+  bola.position.set(0, 0.07, 0);
+  gs.add(bola);
+  gs.position.set(x, y, z);
+  return gs;
+}
+
+// Puerta de cámara frigorífica: hoja de panel igual que las paredes, con su tipo, rampa, hacha de seguridad,
+// cuadro eléctrico, extractor de calor y sondas, con las medidas reales de la ficha.
+function puertaCamara3D(grupo, el, h, w, esp, z1, colorPanel) {
+  const g = 0.05, z0 = h.z0, ancho = h.t1 - h.t0, cx = (h.t0 + h.t1) / 2;
+  const tipo = String(dp(el, 'tipo_puerta', 'Pivotante sin rampa'));
+  const corredera = /corredera/i.test(tipo), rampa = /con rampa/i.test(tipo);
+  const izq = /izquierda/i.test(String(dp(el, 'apertura', 'Derecha')));
+  const sg = /dentro/i.test(String(dp(el, 'sentido', 'Hacia fuera'))) ? -1 : 1;
+  const eh = Math.min(esp, Math.max(0.04, (Number(dp(el, 'espesor_hoja_mm', 100)) || 100) / 1000));
+  const alturaHoja = z1 - z0 - g;
+  const matHoja = { rugoso: 0.35, metal: 0.1 };
+  if (corredera) {
+    const lw = ancho * 0.9;
+    const zc = sg * (esp / 2 + 0.03 + eh / 2);
+    const tc = izq ? h.t1 - g - lw / 2 + lw * 0.45 : h.t0 + g + lw / 2 - lw * 0.45;   // hoja a medio abrir
+    const hoja = caja(lw, alturaHoja, eh, colorPanel, tc, z0 + alturaHoja / 2, zc, matHoja); conAristas(hoja, '#3b82f6', 0.5);
+    grupo.add(hoja);
+    grupo.add(caja(ancho * 2.1, 0.05, 0.07, '#64748b', cx + (izq ? -ancho * 0.5 : ancho * 0.5), z1 + 0.07, zc, { metal: 0.5 }));
+    grupo.add(caja(0.03, 0.18, 0.03, '#111827', tc + (izq ? lw * 0.4 : -lw * 0.4), z0 + 1.0, zc + sg * (eh / 2 + 0.03)));
+  } else {
+    const pivote = new THREE.Group();
+    const ah = ancho - 2 * g;
+    pivote.position.set(izq ? h.t0 + g : h.t1 - g, z0, sg * esp / 2);
+    const hoja = caja(ah, alturaHoja, eh, colorPanel, izq ? ah / 2 : -ah / 2, alturaHoja / 2, sg * eh / 2, matHoja);
+    conAristas(hoja, '#3b82f6', 0.5);
+    pivote.add(hoja);
+    pivote.add(caja(0.03, 0.2, 0.05, '#111827', izq ? ah * 0.92 : -ah * 0.92, 1.0, sg * (eh + 0.03)));       // maneta exterior
+    if (siD(el, 'hacha_seguridad', 'Sí')) {                                                                  // hacha de seguridad (cara interior)
+      const palanca = caja(0.03, 0.16, 0.03, '#dc2626', izq ? ah * 0.9 : -ah * 0.9, 1.0, -sg * 0.04, { emisivo: '#7f1d1d' });
+      pivote.add(palanca);
+    }
+    pivote.rotation.y = sg * (izq ? 1 : -1) * (65 * Math.PI) / 180;
+    grupo.add(pivote);
+  }
+  if (siD(el, 'hacha_seguridad', 'Sí') && corredera) {
+    grupo.add(caja(0.03, 0.16, 0.03, '#dc2626', izq ? h.t1 - 0.12 : h.t0 + 0.12, z0 + 1.0, -sg * (esp / 2 + 0.03), { emisivo: '#7f1d1d' }));
+  }
+  if (rampa) {
+    const largoR = 1.0, subida = Math.min(0.18, z0 + 0.15);
+    const r = caja(ancho + 0.3, 0.05, largoR, '#d4a017', cx, subida / 2 + 0.02, sg * (esp / 2 + largoR / 2), { rugoso: 0.6 });
+    r.rotation.x = -sg * Math.atan2(subida, largoR) * -1;
+    conAristas(r, '#78350f', 0.6);
+    grupo.add(r);
+  }
+  if (siD(el, 'cuadro_electrico', 'No')) {
+    const lado = izq ? h.t1 + 0.3 : h.t0 - 0.3;
+    const cuadro = caja(0.3, 0.4, 0.14, '#9ca3af', lado, 1.5, sg * (esp / 2 + 0.07), { metal: 0.3 }); conAristas(cuadro, '#111827', 0.5);
+    grupo.add(cuadro);
+    grupo.add(caja(0.12, 0.08, 0.01, '#fde047', lado, 1.6, sg * (esp / 2 + 0.145), { emisivo: '#a16207' }));
+  }
+  if (siD(el, 'extractor_calor', 'No')) {
+    grupo.add(caja(Math.min(ancho * 0.6, 0.6), 0.1, 0.14, '#fb923c', cx, z1 + 0.18, sg * (esp / 2 + 0.07), { metal: 0.2 }));
+    grupo.add(caja(Math.min(ancho * 0.5, 0.5), 0.02, 0.1, '#7c2d12', cx, z1 + 0.18, sg * (esp / 2 + 0.145)));
+  }
+  const dentro = -sg;
+  if (siD(el, 'sonda_ambiente', 'Sí')) grupo.add(sonda(h.t0 - 0.35, 1.7, dentro * (esp / 2 + 0.06), '#22c55e'));
+  if (siD(el, 'sonda_producto', 'No')) grupo.add(sonda(cx, 0.9, dentro * (esp / 2 + 0.9), '#15803d'));
+}
+
 function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
   const grupo = new THREE.Group();
   const m = (px) => px / scale;
@@ -311,6 +384,7 @@ function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
       grupo.add(caja(ancho - 2 * g, z1 - z0 - 2 * g, 0.02, '#7dd3fc', cx, (z0 + z1) / 2, 0, { alfa: 0.35, rugoso: 0.05, metal: 0.2 }));
       return;
     }
+    if (el.type === 'puerta_camara' || el.type === 'camara_puerta') { puertaCamara3D(grupo, el, h, w, esp, z1, color); return; }
     const apertura = String((el.datos || {}).apertura || (el.datos || {}).variante || '');
     const colHoja = el.type === 'camara_puerta' || w.camara ? '#e2e8f0' : '#b45309';
     const alturaHoja = z1 - z0 - g;
@@ -355,6 +429,36 @@ function tramoTubo(a, b, radio, color, opts = {}) {
   return m;
 }
 
+/** Diámetro en mm de un texto como 5/8", 16 mm o 22. */
+export function diametroMm(txt) {
+  const t = String(txt ?? '').replace(',', '.').trim();
+  if (!t) return null;
+  const frac = t.match(/(?:(\d+)\s+)?(\d+)\/(\d+)/);
+  if (frac) return 25.4 * ((Number(frac[1]) || 0) + Number(frac[2]) / Number(frac[3]));
+  const n = parseFloat(t);
+  return Number.isFinite(n) && n > 0 ? (n <= 4 ? n * 25.4 : n) : null;
+}
+
+/** Camino 3D con las esquinas redondeadas (curvas de tubería). Devuelve puntos Vector3. */
+export function redondearRuta(pts, radio = 0.09, pasos = 6) {
+  if (pts.length < 3) return pts.map((p) => p.clone());
+  const out = [pts[0].clone()];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const a = pts[i - 1], b = pts[i], c = pts[i + 1];
+    const l1 = a.distanceTo(b), l2 = b.distanceTo(c);
+    const k = Math.min(radio, l1 / 2, l2 / 2);
+    if (k < 0.004) { out.push(b.clone()); continue; }
+    const p0 = b.clone().addScaledVector(a.clone().sub(b).normalize(), k);
+    const p2 = b.clone().addScaledVector(c.clone().sub(b).normalize(), k);
+    for (let j = 0; j <= pasos; j++) {
+      const t = j / pasos, u = 1 - t;
+      out.push(new THREE.Vector3(u * u * p0.x + 2 * u * t * b.x + t * t * p2.x, u * u * p0.y + 2 * u * t * b.y + t * t * p2.y, u * u * p0.z + 2 * u * t * b.z + t * t * p2.z));
+    }
+  }
+  out.push(pts[pts.length - 1].clone());
+  return out;
+}
+
 function construirConexion(c, porId, walls, scale, alturaSuelo) {
   const a = porId.get(c.from_id), b = porId.get(c.to_id);
   if (!a || !b) return null;
@@ -362,9 +466,11 @@ function construirConexion(c, porId, walls, scale, alturaSuelo) {
   const m = (px) => px / scale;
   const techo = Math.min(techoEn(a, walls, scale, alturaSuelo) ?? alturaSuelo, techoEn(b, walls, scale, alturaSuelo) ?? alturaSuelo);
   const zr = c.type === 'desague' ? 0.12 : Math.min(ALT_RUTA[c.type] || 2.2, techo - 0.15);
-  const ruta = [a, ...(c.path || []), b].map((q) => ({ x: m(q.x), z: m(q.y) }));
-  const lineas = c.type === 'refrigerante'
-    ? [{ d: 0.04, r: 0.022, color: '#111827' }, { d: -0.04, r: 0.011, color: '#b45309' }]       // aspiración aislada + línea de líquido (cobre)
+  const ref = c.type === 'refrigerante';
+  const dg = ref ? diametroMm(c.gas_diameter) : null, dl = ref ? diametroMm(c.liquid_diameter) : null;
+  const gasL = { d: 0.04, r: dg ? (dg + 26) / 2000 : 0.022, color: '#111827' }, liqL = { d: -0.04, r: dl ? dl / 2000 : 0.011, color: '#b45309' };
+  const lineas = ref
+    ? (c.linea === 'liquido' ? [{ ...liqL, d: 0 }] : c.linea === 'gas' ? [{ ...gasL, d: 0 }] : [gasL, liqL])       // aspiración aislada + línea de líquido (cobre)
     : c.type === 'conducto' ? [{ d: 0, r: 0.16, color: '#9ca3af' }]
       : c.type === 'desague' ? [{ d: 0, r: 0.02, color: '#0d9488' }]
         : c.type === 'agua_fria' ? [{ d: 0, r: 0.016, color: '#2563eb' }]
@@ -372,21 +478,50 @@ function construirConexion(c, porId, walls, scale, alturaSuelo) {
             : c.type === 'calefaccion' ? [{ d: 0.03, r: 0.016, color: '#ea580c' }, { d: -0.03, r: 0.016, color: '#3b82f6' }]
               : c.type === 'gas' ? [{ d: 0, r: 0.017, color: '#ca8a04' }]
                 : [{ d: 0, r: 0.012, color: '#f59e0b' }];
-  lineas.forEach(({ d, r, color }) => {
-    const pts = ruta.map((p, i) => {
-      const n = i < ruta.length - 1 ? { x: ruta[i + 1].x - p.x, z: ruta[i + 1].z - p.z } : { x: p.x - ruta[i - 1].x, z: p.z - ruta[i - 1].z };
-      const l = Math.hypot(n.x, n.z) || 1;
-      return new THREE.Vector3(p.x + (-n.z / l) * d, zr, p.z + (n.x / l) * d);
-    });
-    for (let i = 0; i + 1 < pts.length; i++) { const t = tramoTubo(pts[i], pts[i + 1], r, color); if (t) g.add(t); }
-    pts.forEach((p) => { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), mat(color)); s.position.copy(p); g.add(s); });
+
+  // Ruta 3D: sale del equipo (por encima o lateral), recorre los puntos marcados
+  // (con sus subidas y bajadas) y llega al equipo destino.
+  const lateral = c.salida === 'lateral' && c.type !== 'conducto';
+  const alto = (e) => cotaEquipo(e, walls, scale, alturaSuelo) + altoEquipo(e);
+  const mitad = (e) => cotaEquipo(e, walls, scale, alturaSuelo) + altoEquipo(e) / 2;
+  const hor = (p, q) => { const x = q.x - p.x, z = q.z - p.z; const l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l }; };
+  const xy = [a, ...(c.path || []), b].map((q) => ({ x: m(q.x), z: m(q.y), dz: Number(q.dz) || 0 }));
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  let nivel = zr;
+  const pts = [];
+  const s0 = xy[0], s1 = xy[1], e1 = xy[xy.length - 1], e0 = xy[xy.length - 2];
+  if (lateral) {
+    const d = hor(s0, s1);
+    pts.push(V(s0.x, mitad(a), s0.z), V(s0.x + d.x * 0.35, mitad(a), s0.z + d.z * 0.35), V(s0.x + d.x * 0.35, nivel, s0.z + d.z * 0.35));
+  } else {
+    pts.push(V(s0.x, alto(a), s0.z), V(s0.x, nivel, s0.z));
+  }
+  for (let i = 1; i < xy.length - 1; i++) {
+    const q = xy[i];
+    pts.push(V(q.x, nivel, q.z));
+    if (q.dz) { nivel = Math.max(0.05, Math.min(techo - 0.1, nivel + q.dz)); pts.push(V(q.x, nivel, q.z)); }
+  }
+  if (lateral) {
+    const d = hor(e1, e0);
+    pts.push(V(e1.x + d.x * 0.35, nivel, e1.z + d.z * 0.35), V(e1.x + d.x * 0.35, mitad(b), e1.z + d.z * 0.35), V(e1.x, mitad(b), e1.z));
+  } else {
+    pts.push(V(e1.x, nivel, e1.z), V(e1.x, alto(b), e1.z));
+  }
+  // quita puntos repetidos
+  const ruta = pts.filter((p, i) => i === 0 || p.distanceTo(pts[i - 1]) > 0.002);
+  const curva = redondearRuta(ruta, Math.max(0.06, lineas[0].r * 3.5));
+  // dirección horizontal de cada punto (para separar las dos tuberías)
+  let tx = 1, tz = 0;
+  const dir = curva.map((p, i) => {
+    const n = curva[i + 1] || p, o = curva[i - 1] || p;
+    const hx = (curva[i + 1] ? n.x - p.x : p.x - o.x), hz = (curva[i + 1] ? n.z - p.z : p.z - o.z);
+    const l = Math.hypot(hx, hz);
+    if (l > 0.001) { tx = hx / l; tz = hz / l; }
+    return { tx, tz };
   });
-  // Bajantes a los equipos.
-  [a, b].forEach((e) => {
-    const top = cotaEquipo(e, walls, scale, alturaSuelo) + altoEquipo(e);
-    const t = tramoTubo(new THREE.Vector3(m(e.x), top, m(e.y)), new THREE.Vector3(m(e.x), zr, m(e.y)), c.type === 'conducto' ? 0.12 : 0.014,
-      c.type === 'electrica' ? '#f59e0b' : c.type === 'conducto' ? '#9ca3af' : c.type === 'desague' ? '#0d9488' : '#475569');
-    if (t) g.add(t);
+  lineas.forEach(({ d, r, color }) => {
+    const puntos = curva.map((p, i) => V(p.x + -dir[i].tz * d, p.y, p.z + dir[i].tx * d));
+    for (let i = 0; i + 1 < puntos.length; i++) { const t = tramoTubo(puntos[i], puntos[i + 1], r, color); if (t) g.add(t); }
   });
   return g;
 }
@@ -463,6 +598,14 @@ export function construirEscena3D({ walls = [], elements = [], connections = [],
       if (sp) { sp.position.set(m(el.x), z0 + alto + 0.2, m(el.y)); raiz.add(sp); }
     }
   });
+
+  // Sonda de desescarche: va en el evaporador (si alguna puerta de cámara la lleva).
+  if (elements.some((e) => (e.type === 'puerta_camara') && siD(e, 'sonda_desescarche', 'No'))) {
+    elements.filter((e) => claseDe(e.type) === 'evaporador').forEach((ev) => {
+      const alto = altoEquipo(ev);
+      raiz.add(sonda(m(ev.x), cotaEquipo(ev, walls, scale, alturaSuelo) + alto * 0.55, m(ev.y) + (ev.h_m || 0.5) / 2 + 0.03, '#16a34a'));
+    });
+  }
 
   // Conexiones.
   const porId = new Map(elements.map((e) => [e.id, e]));

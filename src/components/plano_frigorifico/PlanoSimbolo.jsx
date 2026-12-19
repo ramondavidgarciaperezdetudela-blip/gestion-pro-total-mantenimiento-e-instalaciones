@@ -3,6 +3,9 @@ import { dibujarExtra } from './simbolosExtras';
 import { dibujarRealista } from './simbolosRealistas';
 import './simbolosRealistasFrio';
 import './simbolosAmpliados';
+import './simbolosCompletos';
+import { resumenProteccion } from '@/lib/planoProtecciones';
+import { etiquetaDesague } from '@/lib/planoDesagues';
 
 // Imagen realista (símbolo técnico) de una condensadora por aire, generada
 // como referencia de estilo. Se usa tal cual para que el elemento del plano
@@ -115,6 +118,18 @@ export default function PlanoSimbolo({ el, scale = 50, selected = false, fromHer
       <g filter={mini ? undefined : `url(#sh-${id})`} stroke={borde} strokeWidth={grosor}>
         {dibujo}
       </g>
+      {!mini && (() => {
+        // Características a la vista: protecciones (curva, calibre, sensibilidad) y tamaño del desagüe.
+        const txt = resumenProteccion(tipoCond, datos) || etiquetaDesague(tipoCond, datos);
+        if (!txt) return null;
+        const ancho = txt.length * 5.6 + 10;
+        return (
+          <g style={{ pointerEvents: 'none' }} data-prueba="caracteristicas-equipo">
+            <rect x={-ancho / 2} y={y0 - 15} width={ancho} height="13" rx="6.5" fill="#fef3c7" stroke="#b45309" strokeWidth="0.8" />
+            <text x={0} y={y0 - 5.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="#78350f" stroke="none">{txt}</text>
+          </g>
+        );
+      })()}
     </g>
   );
 }
@@ -141,7 +156,7 @@ function dibujarImagen(w, h, x0, y0, id, url) {
 }
 
 function dibujar(tipo, w, h, x0, y0, id, color, datos, mini, glyph) {
-  const real = dibujarRealista(tipo, w, h, id);
+  const real = dibujarRealista(tipo, w, h, id, datos);
   if (real) return <g transform={`translate(${x0 + w / 2} ${y0 + h / 2})`}>{real}</g>;
   const cx = 0, cy = 0;
   switch (tipo) {
@@ -178,7 +193,9 @@ function dibujar(tipo, w, h, x0, y0, id, color, datos, mini, glyph) {
     case 'caja_toma':                return plenum(w, h, x0, y0, id, mini);
     case 'extractor_eolico':         return extractorEolico(w, h, x0, y0, id, mini);
     default: {
-      const real = dibujarRealista(tipo, w, h, id);
+      // Primero los iconos realistas (aparamenta, hidráulica, solar…); si el
+      // tipo no tiene, los dibujos de siempre y, al final, la caja genérica.
+      const real = dibujarRealista(tipo, w, h, id, datos);
       if (real) return real;
       const extra = dibujarExtra(tipo, w, h, x0, y0, id, color, datos, mini);
       if (extra) return extra;

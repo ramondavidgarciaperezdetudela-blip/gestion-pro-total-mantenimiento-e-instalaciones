@@ -1,6 +1,6 @@
 import { puntosImantables, imanCercano, parsearMedida, extremoConLargo, distanciasAParedes, ladoMasCercano, colocarADistancia, LADOS, NOMBRE_LADO, textoMetros } from '@/lib/planoImanes';
 import PlanoRutaRealista from './PlanoRutaRealista';
-import { LINEAS, esLineaAgua } from '@/lib/planoLineas';
+import { LINEAS, esLineaAgua, LINEAS_FRIGO, lineaSugerida } from '@/lib/planoLineas';
 import { materialDe, espesorPared, MATERIALES_PARED, tieneCamaraAire, grosorCamaraAire } from '@/lib/planoParedes';
 import React, { useRef, useState, useEffect, useMemo } from 'react';
 import { crearConexion } from '@/lib/planoCalculo';
@@ -89,7 +89,7 @@ function capaConexion(c) {
 export default function PlanoCanvas({
   walls, elements, connections, selectedId, mode, activeElement, connectType, polyline, orto = true,
   scale = 50, gridMeters = 1, snapMode = 'libre', iman = true, onCursor, capasVisibles = {}, onChange,
-  onConexionCreada, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
+  onConexionCreada, onElementoColocado, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
   paredNueva = null, onParedNueva,
 }) {
   const svgRef = useRef(null);
@@ -111,6 +111,8 @@ export default function PlanoCanvas({
   const [drag, setDrag] = useState(null);
   const [connFrom, setConnFrom] = useState(null);
   const [connPath, setConnPath] = useState([]);
+  // Trazado a mano: qué hace el siguiente punto (curva a nivel, sube o baja) y por dónde sale del equipo.
+  const [trazo, setTrazo] = useState({ accion: 'curva', dz: 0.5, salida: 'superior', linea: 'ambas' });
   // Cota: primer clic guarda el origen, el segundo cierra la línea de medida.
   const [cotaStart, setCotaStart] = useState(null);
   // Mano alzada: puntos recogidos mientras se arrastra.
@@ -246,7 +248,11 @@ export default function PlanoCanvas({
       const camino = [{ x: a.x, y: a.y }, ...connPath, { x: hit.x, y: hit.y }];
       pts = (orto ? ortogonalizar(camino) : camino).slice(1, -1);
     }
-    const nueva = crearConexion(connectType || 'refrigerante', connFrom, hit.id, pts);
+    const tipoCon = connectType || 'refrigerante';
+    // Con accesorios frigoríficos (válvula de expansión, visor, recibidor, separador de aceite...) la tubería
+    // es solo la línea de líquido o solo la de gas, según donde se monte cada uno.
+    const linea = tipoCon === 'refrigerante' ? lineaSugerida(a?.type, hit.type, trazo.linea) : 'ambas';
+    const nueva = { ...crearConexion(tipoCon, connFrom, hit.id, pts), salida: trazo.salida, linea };
     onChange({ connections: [...connections, nueva], selectedId: nueva.id });
     setConnFrom(null);
     setConnPath([]);
@@ -400,7 +406,12 @@ export default function PlanoCanvas({
         return;
       }
       if (hit && hit.id !== connFrom) { cerrarConexion(hit); return; }
-      if (polyline && !hit) { setConnPath((pp) => [...pp, p]); return; }
+      if (polyline && !hit) {
+        const dz = trazo.accion === 'sube' ? Math.abs(trazo.dz) : trazo.accion === 'baja' ? -Math.abs(trazo.dz) : 0;
+        setConnPath((pp) => [...pp, dz ? { ...p, dz } : p]);
+        if (dz) setTrazo((t) => ({ ...t, accion: 'curva' }));
+        return;
+      }
       setConnFrom(null); setConnPath([]);
       return;
     }
@@ -471,6 +482,7 @@ export default function PlanoCanvas({
     if (!def) return;
     const el = nuevoElemento(def, p);
     onChange({ elements: [...elements, el], selectedId: el.id });
+    if (onElementoColocado) onElementoColocado(el, def);
   };
 
   // Equipo nuevo en el punto p (los huecos se pegan a la pared más cercana).
@@ -775,6 +787,37 @@ export default function PlanoCanvas({
           )}
         </div>
       )}
+      {mode === 'connect' && onParedNueva !== undefined && (
+        <div className="absolute right-2 bottom-2 z-10 flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card/95 p-2 text-xs shadow" data-prueba="trazo-tuberia" onPointerDown={(e) => e.stopPropagation()}>
+          <span className="font-semibold">Sale del equipo por</span>
+          <select value={trazo.salida} data-prueba="trazo-salida" onChange={(e) => setTrazo((t) => ({ ...t, salida: e.target.value }))} className="rounded-md border border-border bg-input px-2 py-1">
+            <option value="superior">Encima (con curva)</option>
+            <option value="lateral">Lateral</option>
+          </select>
+          {connectType === 'refrigerante' && (
+            <>
+              <span className="ml-1 font-semibold">Tubería</span>
+              <select value={trazo.linea} data-prueba="trazo-linea" onChange={(e) => setTrazo((t) => ({ ...t, linea: e.target.value }))} className="rounded-md border border-border bg-input px-2 py-1">
+                {Object.entries(LINEAS_FRIGO).map(([k, et]) => <option key={k} value={k}>{et}</option>)}
+              </select>
+            </>
+          )}
+          {polyline && (
+            <>
+              <span className="ml-1 font-semibold">Siguiente punto</span>
+              {[['curva', 'Curva a nivel'], ['sube', 'Sube'], ['baja', 'Baja']].map(([k, et]) => (
+                <button key={k} type="button" data-prueba={`trazo-${k}`} onClick={() => setTrazo((t) => ({ ...t, accion: k }))}
+                  className={`rounded-md border px-2 py-1 ${trazo.accion === k ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-input'}`}>{et}</button>
+              ))}
+              {trazo.accion !== 'curva' && (
+                <label className="flex items-center gap-1">
+                  <input type="number" step="0.1" min="0.1" max="6" value={trazo.dz} data-prueba="trazo-dz" onChange={(e) => setTrazo((t) => ({ ...t, dz: Number(e.target.value) || 0.5 }))} className="w-14 rounded-md border border-border bg-input px-1 py-1" /> m
+                </label>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <svg
         ref={svgRef}
         viewBox={`${vista.x} ${vista.y} ${vw} ${vh}`}
@@ -900,7 +943,7 @@ export default function PlanoCanvas({
           }
           return (
             <g key={c.id}>
-              <PlanoRutaRealista tipo={esDatos ? 'datos' : c.type} pts={pts} sel={sel} off={offsetPts} />
+              <PlanoRutaRealista tipo={esDatos ? 'datos' : c.type} pts={pts} sel={sel} off={offsetPts} linea={c.linea || 'ambas'} />
               {sel && (c.path || []).map((pp, i) => (
                 <rect key={i} x={pp.x - 5} y={pp.y - 5} width="10" height="10" rx="2" fill={esRef ? colorGas : color} stroke="#fff" strokeWidth="1.5" style={{ cursor: 'move' }} data-prueba="punto-ruta" />
               ))}
@@ -922,6 +965,25 @@ export default function PlanoCanvas({
               )}
               <text x={mid.x} y={mid.y + 3} textAnchor="middle" fontSize="12" fontWeight="600" fill={sel ? (esRef ? colorGas : color) : 'hsl(var(--muted-foreground))'} style={{ pointerEvents: 'none' }}>{tag}</text>
               {/* Diámetros de gas y líquido junto a cada extremo de la tubería */}
+              {(c.path || []).map((q, i) => (
+                <g key={`pt${i}`} style={{ pointerEvents: 'none' }}>
+                  <circle cx={q.x} cy={q.y} r={q.dz ? 7 : 3.5} fill={q.dz ? (q.dz > 0 ? '#16a34a' : '#dc2626') : '#fff'} stroke="#111827" strokeWidth="1.2" />
+                  {q.dz ? <text x={q.x} y={q.y + 3} textAnchor="middle" fontSize="9" fontWeight="800" fill="#fff">{q.dz > 0 ? '▲' : '▼'}</text> : null}
+                  {q.dz ? <text x={q.x + 10} y={q.y - 8} fontSize="10" fontWeight="700" fill="#111827">{q.dz > 0 ? '+' : '-'}{String(Math.abs(q.dz)).replace('.', ',')} m</text> : null}
+                </g>
+              ))}
+              {esRef && (() => {
+                const i = 1;
+                const ma = pts[i - 1] || pts[0], mb = pts[i] || pts[pts.length - 1];
+                const mx = (ma.x + mb.x) / 2, my = (ma.y + mb.y) / 2;
+                const txt = c.linea === 'liquido' ? `Líquido ${c.liquid_diameter || '?'}` : c.linea === 'gas' ? `Gas ${c.gas_diameter || '?'}` : `G ${c.gas_diameter || '?'} · L ${c.liquid_diameter || '?'}`;
+                return (
+                  <g style={{ pointerEvents: 'none' }} data-prueba="tamano-tuberia">
+                    <rect x={mx - 4 - txt.length * 3.1} y={my - 20} width={txt.length * 6.2 + 8} height="15" rx="3" fill="hsl(var(--card))" stroke={colorGas} strokeWidth="0.8" />
+                    <text x={mx} y={my - 9} textAnchor="middle" fontSize="10" fontWeight="700" fill="hsl(var(--foreground))">{txt}</text>
+                  </g>
+                );
+              })()}
               {esRef && (c.gas_diameter || c.liquid_diameter) && (
                 <g style={{ pointerEvents: 'none' }}>
                   <text x={a.x + 8} y={a.y - 10} fontSize="11" fontWeight="700" fill={colorGas}>G {c.gas_diameter || '—'}</text>
@@ -1018,6 +1080,12 @@ export default function PlanoCanvas({
                 <PlanoSimbolo el={el} scale={scale} selected={sel} fromHere={fromHere} />
               </g>
               <text x={0} y={h / 2 + 15} textAnchor="middle" fontSize="13" fontWeight="600" fill="hsl(var(--foreground))" style={{ pointerEvents: 'none' }}>{el.label}</text>
+              {el.datos?.refrigerante && /^(compresor|evaporador|condensad|grupo_frio|central_frigorifica|enfriadora|exterior_clima|vitrina|arcon|mural|abatidor)/.test(el.type) && (
+                <g style={{ pointerEvents: 'none' }} data-prueba="gas-equipo">
+                  <rect x={-(String(el.datos.refrigerante).length * 3.4 + 6)} y={h / 2 + 19} width={String(el.datos.refrigerante).length * 6.8 + 12} height="14" rx="7" fill="#0ea5e9" />
+                  <text x={0} y={h / 2 + 29.5} textAnchor="middle" fontSize="10" fontWeight="800" fill="#fff">{String(el.datos.refrigerante)}</text>
+                </g>
+              )}
             </g>
           );
         })}
@@ -1058,7 +1126,7 @@ export default function PlanoCanvas({
           const codos = contarCodos(preview);
           const etiqueta = (
             <g style={{ pointerEvents: 'none' }}>
-              {connPath.map((q, i) => <circle key={i} cx={q.x} cy={q.y} r="4" fill="#fff" stroke={CONN_COLOR[connectType] || '#00D4FF'} strokeWidth="2" />)}
+              {connPath.map((q, i) => <circle key={i} cx={q.x} cy={q.y} r={q.dz ? 6 : 4} fill={q.dz ? (q.dz > 0 ? '#16a34a' : '#dc2626') : '#fff'} stroke={CONN_COLOR[connectType] || '#00D4FF'} strokeWidth="2" />)}
               <rect x={mouse.x + 12} y={mouse.y - 30} width={polyline ? 120 : 70} height="20" rx="4" fill="hsl(var(--card))" stroke={CONN_COLOR[connectType] || '#00D4FF'} />
               <text x={mouse.x + 18} y={mouse.y - 16} fontSize="12" fontWeight="700" fill="hsl(var(--foreground))" data-prueba="trazo-longitud">
                 {String(Math.round(largoM * 100) / 100).replace('.', ',')} m{polyline ? ` · ${codos} codo${codos === 1 ? '' : 's'}` : ''}

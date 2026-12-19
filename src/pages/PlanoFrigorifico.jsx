@@ -30,6 +30,7 @@ import DialogoBocetoIA from '@/components/plano_frigorifico/DialogoBocetoIA';
 import DialogoCamara from '@/components/plano_frigorifico/DialogoCamara';
 import GestorCatalogoPlano from '@/components/plano_frigorifico/GestorCatalogoPlano';
 import GestorIconosPlano from '@/components/plano_frigorifico/GestorIconosPlano';
+import DialogoFichaTecnica from '@/components/plano_frigorifico/DialogoFichaTecnica';
 import LeyendaPlano from '@/components/plano_frigorifico/LeyendaPlano';
 import PlanoBarraSuperior from '@/components/plano_frigorifico/PlanoBarraSuperior';
 // El visor 3D se carga de forma perezosa y envuelta en su propio ErrorBoundary
@@ -42,7 +43,7 @@ import PlanoPanelCatalogo from '@/components/plano_frigorifico/PlanoPanelCatalog
 import Vista3DPlanoFrigorifico from '@/components/plano_frigorifico/Vista3DSegura';
 import ControlMoverFlotante from '@/components/plano_frigorifico/ControlMoverFlotante';
 import { autoConectar, resumenTuberias } from '@/lib/planoCalculo';
-import { CAT_COLOR, CATEGORIAS, CAPAS, elementoDe } from '@/lib/planoFrigorificoCatalogo';
+import { CAT_COLOR, CATEGORIAS, CAPAS, elementoDe, pideFichaAlColocar } from '@/lib/planoFrigorificoCatalogo';
 import { useCompacto } from '@/hooks/useCompacto';
 import { generarIconoPlano, guardarIconoPlano, iconoPropio } from '@/lib/iconoPlanoIA';
 import DialogoCalculoFrigorifico from '@/components/plano_frigorifico/DialogoCalculoFrigorifico';
@@ -404,6 +405,9 @@ export default function PlanoFrigorifico() {
     setPlan((p) => ({ ...p, connections: p.connections.map((c) => c.id === id ? { ...c, ...patch } : c) }));
   };
 
+  // Equipos con datos técnicos (gas, potencia, medidas...): se piden al colocarlos.
+  const [fichaDialogo, setFichaDialogo] = useState(null);
+  const onElementoColocado = (el, def) => { if (pideFichaAlColocar(def)) setFichaDialogo({ id: el.id }); };
   const onConexionCreada = (nueva) => setConexionDialogo({ id: nueva.id, tipo: nueva.type });
 
   // ── Salas (habitáculos cuadrados/rectangulares) ──────────────────────────
@@ -1440,7 +1444,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                     walls={plan.walls} elements={plan.elements} connections={plan.connections}
                     selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                     polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} onCursor={setCursorM} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                    paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen />
+                    paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} onElementoColocado={onElementoColocado} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen />
                 </div>
                 {vistaPlano === '3d' && (
                   <div className="overflow-y-auto rounded-lg border border-border bg-card p-2 lg:flex-1 lg:min-h-0" data-testid="vista-3d-integrada">
@@ -1480,7 +1484,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                 walls={plan.walls} elements={plan.elements} connections={plan.connections}
                 selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                 polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
-                paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen={false} />
+                paredNueva={paredNueva} onParedNueva={setParedNueva} capasVisibles={capasVisibles} onChange={handleChange} onConexionCreada={onConexionCreada} onElementoColocado={onElementoColocado} cadCat={catDeCapa(capaCad)} cadOrto={cadOrto} fullscreen={false} />
               {PanelLateral}
             </div>
             {FranjaEscala}
@@ -1632,6 +1636,15 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
 
       {/* Diálogo que pide el diámetro (tubería) o el cable (eléctrica) al
           trazar una línea nueva. */}
+      {fichaDialogo && (() => {
+        const el = plan.elements.find((e) => e.id === fichaDialogo.id);
+        if (!el) return null;
+        return (
+          <DialogoFichaTecnica elemento={el} def={elementoDe(el.type)}
+            onSave={(cambio) => { setPlan((p) => ({ ...p, elements: p.elements.map((e) => e.id === el.id ? { ...e, ...cambio } : e) })); setFichaDialogo(null); }}
+            onClose={() => setFichaDialogo(null)} />
+        );
+      })()}
       {conexionDialogo && (() => {
         const conn = plan.connections.find((c) => c.id === conexionDialogo.id);
         if (!conn) return null;
