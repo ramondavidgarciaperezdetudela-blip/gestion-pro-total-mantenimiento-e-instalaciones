@@ -307,9 +307,11 @@ function puertaCamara3D(grupo, el, h, w, esp, z1, colorPanel) {
     grupo.add(caja(0.03, 0.16, 0.03, '#dc2626', izq ? h.t1 - 0.12 : h.t0 + 0.12, z0 + 1.0, -sg * (esp / 2 + 0.03), { emisivo: '#7f1d1d' }));
   }
   if (rampa) {
-    const largoR = 1.0, subida = Math.min(0.18, z0 + 0.15);
-    const r = caja(ancho + 0.3, 0.05, largoR, '#d4a017', cx, subida / 2 + 0.02, sg * (esp / 2 + largoR / 2), { rugoso: 0.6 });
-    r.rotation.x = -sg * Math.atan2(subida, largoR) * -1;
+    // Por fuera de la cámara (+z) salvo que se pida por dentro; no depende del sentido en que abre la hoja.
+    const rs = /dentro/i.test(String(dp(el, 'rampa_lado', 'Fuera de la cámara'))) ? -1 : 1;
+    const largoR = Math.min(3, Math.max(0.3, (Number(dp(el, 'rampa_largo_cm', 100)) || 100) / 100)), subida = Math.min(0.18, z0 + 0.15);
+    const r = caja(ancho + 0.3, 0.05, largoR, '#d4a017', cx, subida / 2 + 0.02, rs * (esp / 2 + largoR / 2), { rugoso: 0.6 });
+    r.rotation.x = rs * Math.atan2(subida, largoR);
     conAristas(r, '#78350f', 0.6);
     grupo.add(r);
   }
