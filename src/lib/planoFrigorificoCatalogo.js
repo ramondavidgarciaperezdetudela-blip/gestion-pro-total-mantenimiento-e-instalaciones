@@ -92,8 +92,10 @@ export function apartadoDe(el) {
 
 /** Elementos de un apartado: catálogo + propios (extraPorCat: {cat: [..]}). */
 export function elementosDeApartado(apartadoId, extraPorCat = {}) {
-  const base = ELEMENTOS.filter((e) => apartadoDe(e) === apartadoId);
-  const extra = Object.values(extraPorCat || {}).flat().filter((e) => e && apartadoDe(e) === apartadoId);
+  // Las protecciones y el mando de cuadro (aparamenta) también se encuentran dentro de Electricidad.
+  const vale = (e) => { const a = apartadoDe(e); return a === apartadoId || (apartadoId === 'electricidad' && a === 'aparamenta'); };
+  const base = ELEMENTOS.filter(vale);
+  const extra = Object.values(extraPorCat || {}).flat().filter((e) => e && vale(e));
   return [...base, ...extra];
 }
 

@@ -29,8 +29,18 @@ export const TIPOS = {
   spd_dc:        { nombre: 'Protector sobretensiones DC', polos: ['2P'], defecto: { polos: '2P', tension: 1000 }, grupo: 'solar' },
   inversor:      { nombre: 'Inversor solar', polos: ['4P'], defecto: { polos: '4P', kw: 5 }, grupo: 'solar' },
   contador_bidi: { nombre: 'Contador bidireccional', polos: ['1P+N', '3P+N'], defecto: { polos: '1P+N' }, grupo: 'solar' },
+  // Mando y control de instalaciones de frío, clima y fuerza
+  seccionador:   { nombre: 'Interruptor-seccionador', polos: ['2P', '3P', '4P'], defecto: { polos: '3P', amp: 63 }, grupo: 'proteccion' },
+  fusible:       { nombre: 'Portafusibles', polos: ['1P', '1P+N', '3P', '3P+N'], defecto: { polos: '3P', amp: 25 }, grupo: 'proteccion' },
+  guardamotor:   { nombre: 'Guardamotor', polos: ['3P'], defecto: { polos: '3P', amp: 10 }, grupo: 'maniobra' },
+  rele_termico:  { nombre: 'Relé térmico', polos: ['3P'], defecto: { polos: '3P', amp: 10 }, grupo: 'maniobra' },
+  arrancador:    { nombre: 'Arrancador suave / variador', polos: ['3P'], defecto: { polos: '3P', amp: 25 }, grupo: 'maniobra' },
+  rele_aux:      { nombre: 'Relé auxiliar / temporizador', polos: ['1P+N'], defecto: { polos: '1P+N', amp: 10 }, grupo: 'control' },
+  fuente:        { nombre: 'Fuente de alimentación 24 V', polos: ['1P+N'], defecto: { polos: '1P+N', amp: 5 }, grupo: 'control' },
+  controlador:   { nombre: 'Controlador / termostato digital / PLC', polos: ['1P+N'], defecto: { polos: '1P+N' }, grupo: 'control' },
+  sonda:         { nombre: 'Sonda / sensor / presostato', polos: ['1P+N'], defecto: { polos: '1P+N' }, grupo: 'control' },
 };
-const UNIDADES_FIJAS = { rele_tension: 3, contador: 4, reloj: 2, borna: 7, inversor: 8, contador_bidi: 4 };
+const UNIDADES_FIJAS = { rele_tension: 3, contador: 4, reloj: 2, borna: 7, inversor: 8, contador_bidi: 4, controlador: 4, sonda: 2, fuente: 3, rele_aux: 2, arrancador: 4, guardamotor: 3, rele_termico: 3 };
 
 /** Terminales de un módulo según sus polos: nombre de cada columna (L1, L2, L3, N, + y -). */
 export function terminales(m) {
@@ -141,7 +151,7 @@ function svgModulo(m, x, y) {
     s += `<text x="${x + w / 2}" y="${y + 178}" text-anchor="middle" font-size="12" fill="#111">${m.tipo === 'spd_dc' ? 'SPD DC' : 'SPD ' + (m.clase || 'T2')}${m.tension ? ' ' + m.tension + 'V' : ''}</text>`;
   } else {
     // magnetotérmico / diferencial / general / contactor / portafusibles / seccionador
-    const rotulo = m.tipo === 'fusible_dc' ? `${m.amp || ''}A gPV` : m.tipo === 'diferencial' ? `${m.amp || ''}A ${m.sens || 30}mA` : (m.tipo === 'contactor' || m.tipo === 'general' || m.tipo === 'seccionador_dc') ? `${m.amp || ''}A` : `${m.curva || ''}${m.amp || ''}`;
+    const rotulo = m.tipo === 'fusible_dc' ? `${m.amp || ''}A gPV` : m.tipo === 'diferencial' ? `${m.amp || ''}A ${m.sens || 30}mA` : (['contactor', 'general', 'seccionador_dc', 'seccionador', 'fusible', 'guardamotor', 'rele_termico', 'arrancador', 'rele_aux', 'fuente'].includes(m.tipo)) ? `${m.amp || ''}A` : m.tipo === 'controlador' || m.tipo === 'sonda' ? (m.marca || '').slice(0, 6) : `${m.curva || ''}${m.amp || ''}`;
     s += `<text x="${x + 6}" y="${y + 92}" font-size="${w > 70 ? 17 : 14}" font-weight="700" fill="#111">${limpio(rotulo)}</text>`;
     s += `<text x="${x + 6}" y="${y + 108}" font-size="9" fill="#444">${limpio(dc ? `DC ${m.tension || 1000}V` : '230/400V~ 50Hz')}</text>`;
     if (esRcd) {
