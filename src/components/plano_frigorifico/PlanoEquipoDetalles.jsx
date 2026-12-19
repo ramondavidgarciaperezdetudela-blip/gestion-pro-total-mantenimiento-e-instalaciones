@@ -193,7 +193,16 @@ function DetalleConexion({ connection, elements, scale, onUpdate, onDelete }) {
         <button onClick={onDelete} className="p-1 rounded text-destructive hover:bg-destructive/10"><Trash2 className="w-3.5 h-3.5" /></button>
       </div>
       <div className="text-xs text-muted-foreground">{(a?.label) || '?'} → {(b?.label) || '?'}</div>
-      <div className="text-sm">Longitud: <span className="font-mono font-bold">{L.toFixed(2)} m</span></div>
+      <div className="text-sm">Longitud: <span className="font-mono font-bold">{L.toFixed(2)} m</span>
+        {(connection.path || []).some((q) => q.dz) && <span className="ml-1 text-[10px] text-muted-foreground">(con tramos que suben o bajan)</span>}
+      </div>
+      <Campo label="Sale del equipo por">
+        <select value={connection.salida || 'superior'} data-prueba="salida-linea" onChange={(e) => onUpdate({ salida: e.target.value })}
+          className="w-full rounded-md border border-border bg-input px-2 py-1 text-xs">
+          <option value="superior">Encima (con curva)</option>
+          <option value="lateral">Lateral</option>
+        </select>
+      </Campo>
 
       {esAgua ? (
         <>

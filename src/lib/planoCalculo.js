@@ -54,7 +54,9 @@ export function longitudConexion(conn, elements, scale = 50) {
   for (let i = 1; i < pts.length; i++) {
     total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
   }
-  return total / (scale || 50);
+  // Los tramos que suben o bajan (puntos con dz, en metros) también son tubería.
+  const vertical = (conn.path || []).reduce((t, q) => t + Math.abs(Number(q?.dz) || 0), 0);
+  return total / (scale || 50) + vertical;
 }
 
 function nearest(el, list) {
