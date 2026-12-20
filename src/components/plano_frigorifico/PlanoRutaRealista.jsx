@@ -29,18 +29,18 @@ export default function PlanoRutaRealista({ tipo, pts, sel, off, linea = 'ambas'
       <g>
         {linea !== 'liquido' && (
           <g>
-            {/* gas / aspiración: tubo de cobre con aislante negro */}
+            {/* baja (gas / aspiración): aislante negro con línea azul */}
             <path d={D(gas)} {...base} stroke="#111827" strokeWidth={6.5 * k} strokeLinecap="round" />
-            <path d={D(gas)} {...base} stroke="#ef4444" strokeWidth={2.2 * k} strokeLinecap="round" />
+            <path d={D(gas)} {...base} stroke="#2563eb" strokeWidth={2.6 * k} strokeLinecap="round" />
             <path d={D(gas)} {...base} stroke="#ffffff" strokeOpacity="0.35" strokeWidth={0.8} strokeDasharray="1 7" />
           </g>
         )}
         {linea !== 'gas' && (
           <g>
-            {/* líquido: cobre visto */}
-            <path d={D(liq)} {...base} stroke="#78350f" strokeWidth={3.6 * k} strokeLinecap="round" />
-            <path d={D(liq)} {...base} stroke="#f59e0b" strokeWidth={2 * k} strokeLinecap="round" />
-            <path d={D(liq)} {...base} stroke="#fde68a" strokeWidth={0.7} strokeLinecap="round" />
+            {/* alta (líquido): tubo con línea roja */}
+            <path d={D(liq)} {...base} stroke="#7f1d1d" strokeWidth={4.2 * k} strokeLinecap="round" />
+            <path d={D(liq)} {...base} stroke="#ef4444" strokeWidth={2.4 * k} strokeLinecap="round" />
+            <path d={D(liq)} {...base} stroke="#fecaca" strokeWidth={0.8} strokeLinecap="round" />
           </g>
         )}
       </g>

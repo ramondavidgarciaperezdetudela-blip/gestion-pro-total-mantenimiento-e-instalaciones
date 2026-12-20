@@ -16,7 +16,7 @@ export const DIAMETROS_AGUA = ['12', '15', '16', '20', '22', '25', '32', '40', '
 export const MATERIALES_AGUA = ['Cobre', 'Multicapa', 'PEX', 'Polipropileno', 'Acero', 'PE-X con aislante'];
 
 // Tubería frigorífica: la línea de líquido (alta) y la de gas/aspiración (baja) no se conectan a los mismos equipos.
-export const LINEAS_FRIGO = { ambas: 'Líquido y gas (las dos)', liquido: 'Línea de líquido (alta)', gas: 'Línea de gas / aspiración (baja)' };
+export const LINEAS_FRIGO = { ambas: 'Líquido y gas (las dos)', liquido: 'Línea de alta (líquido, roja)', gas: 'Línea de baja (aspiración, azul)' };
 const EN_LIQUIDO = /^(valvula_expansion|visor_liquido|valvula_solenoide|filtro_deshidratador|recibidor)/;
 const EN_GAS = /^(separador_aceite|acumulador_aspiracion|antivibrador)/;
 /** Línea a la que pertenece un accesorio frigorífico: 'liquido', 'gas' o null si va en cualquiera. */

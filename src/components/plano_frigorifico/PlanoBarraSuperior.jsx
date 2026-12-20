@@ -18,7 +18,7 @@ export default function PlanoBarraSuperior({
   mode, activeType, connectType, manual, onPick, onSala, onCamara, onCalculo,
   onUndo, onRedo, onCopy, onCut, onPaste, canUndo, canRedo, canCopy, canPaste,
   saving, onSave, onPDF, on3D, onCAD, onExit,
-  extraPorCat, onAddElement, onEditarIconos, iaIcons = {}, children = null,
+  extraPorCat, onAddElement, onEditarIconos, iaIcons = {}, children = null, lineaFrigo = 'ambas',
 }) {
   const [masAbierto, setMasAbierto] = useState(false);
   const [q, setQ] = useState('');
@@ -129,7 +129,7 @@ export default function PlanoBarraSuperior({
         </div>
       </div>
       {/* Fila 2: herramientas de dibujo, edición y conexiones (solo iconos; el activo muestra su nombre) */}
-      <PlanoBarraHerramientas compacta
+      <PlanoBarraHerramientas compacta lineaFrigo={lineaFrigo}
         mode={mode} connectType={connectType} manual={manual} onPick={onPick} onSala={onSala} onCamara={onCamara} onCalculo={onCalculo}
         onUndo={onUndo} onRedo={onRedo} onCopy={onCopy} onCut={onCut} onPaste={onPaste}
         canUndo={canUndo} canRedo={canRedo} canCopy={canCopy} canPaste={canPaste} />

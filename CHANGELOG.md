@@ -15,6 +15,21 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.195.0] - 2026-12-20
+
+### Añadido
+- **Simulador: esquema mucho más grande y legible.** Los tres esquemas (cámara frigorífica, climatización y ventilación) se han redibujado con más espacio, letra mayor y los carteles de presiones, temperaturas y valores colocados sin pisarse. Botón "Esquema grande" para ocultar los controles y dejar el dibujo a todo el ancho.
+- **Elementos interactivos:** al pulsar cualquier elemento del esquema (compresor, condensador, ventiladores, válvulas, presostatos, filtro, resistencias, sondas, puerta, seta...) se abre una ventana con su estado, para qué sirve y las opciones (encender, apagar, marcha lenta, averías) explicando antes qué pasará. Cada opción puesta se marca y hay un botón para volver a su estado normal.
+- **Más averías y elementos que fallan:** resistencias de desescarche quemadas, sonda de fin de desescarche averiada, sonda de la cámara o del local descalibrada, contactor pegado o que no cierra, placa electrónica averiada, válvula de 4 vías atascada, con sus avisos y su efecto en presiones, consumos y temperaturas. Ya son más de 70 averías para cámaras, clima y ventilación.
+
+### Corregido
+- **Forzar desescarche** ahora funciona: empieza al momento, dura un mínimo de 7 minutos simulados, se ve una barra de progreso en la cámara y se funde el hielo (con resistencias quemadas no se funde). También se puede cortar a mano.
+- Las averías rápidas y el diagnóstico pasan debajo del esquema para que el dibujo quede arriba.
+
+### Cambiado
+- **Plano: líneas de alta y de baja.** Dos botones nuevos en la barra para dibujar la línea de baja (aspiración, azul) y la de alta (líquido, roja), cada una con su color en el plano y en la leyenda. La tubería con las dos sigue disponible.
+- **Iconos de la barra de herramientas ilustrados**, al estilo de los de los elementos (pared de ladrillo, cámara, calculadora, cota, lápiz, goma, tijeras, tuberías, conducto, desagüe, cable, grifos, radiador, gas...) para distinguir cada herramienta de un vistazo. Las versiones "a mano" llevan un lápiz.
+
 ## [1.194.0] - 2026-12-20
 
 ### Cambiado

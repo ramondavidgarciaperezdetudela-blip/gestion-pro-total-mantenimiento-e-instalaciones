@@ -121,6 +121,8 @@ export default function PlanoFrigorifico() {
   // En el móvil las herramientas ocupaban toda la pantalla y el plano quedaba
   // fuera de vista: ahora van plegadas y el lienzo ocupa la pantalla.
   const [barraAbierta, setBarraAbierta] = useState(true);
+  // Qué tubería frigorífica se dibuja: las dos juntas, la de baja (aspiración, azul) o la de alta (líquido, roja).
+  const [lineaFrigo, setLineaFrigo] = useState('ambas');
   const [herramientasAbiertas, setHerramientasAbiertas] = useState(false);
   // Móvil y tableta: herramientas en un panel desplegable y lienzo a pantalla completa.
   const compacto = useCompacto();
@@ -566,7 +568,7 @@ export default function PlanoFrigorifico() {
     handleChange({ walls: cambiarLargoPared(plan.walls, wallId, largoM, plan.scale || 50) });
   };
 
-  const onPick = ({ mode: m, element, connectType: ct, manual }) => {
+  const onPick = ({ mode: m, element, connectType: ct, manual, linea }) => {
     // El icono de la cámara frigorífica pide sus datos igual que el botón «Cámara».
     if (m === 'place' && element?.id === 'camara_frigorifica') {
       setMode('select'); setActiveType(null); setActiveElement(null);
@@ -579,6 +581,7 @@ export default function PlanoFrigorifico() {
       setActiveElement({ ...element, color: CAT_COLOR[element.cat] });
     } else if (m === 'connect') {
       setConnectType(ct || 'refrigerante');
+      if (linea) setLineaFrigo(linea); else if ((ct || 'refrigerante') !== 'refrigerante') setLineaFrigo('ambas');
       // «A mano»: se traza punto a punto por donde se quiera; sin él, recta entre equipos.
       if (manual !== undefined) setPolyline(!!manual);
       setActiveType(null);
@@ -1423,7 +1426,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                 top: 'calc(env(safe-area-inset-top, 0px) + 3.25rem)', maxHeight: 'calc(100dvh - 4.5rem)',
                 overscrollBehavior: 'contain', touchAction: 'pan-y', WebkitOverflowScrolling: 'touch',
               } : undefined}>
-            <PlanoBarraSuperior
+            <PlanoBarraSuperior lineaFrigo={lineaFrigo}
               mode={mode} activeType={activeType} connectType={connectType} manual={polyline}
               onPick={(accion) => { onPick(accion); if (compacto) setHerramientasAbiertas(false); }}
               onSala={() => setDialogoSala({ nuevo: true })}
@@ -1458,7 +1461,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                   ))}
                 </div>
                 <div data-prueba="plano-lienzo" className={`${compacto ? 'h-[calc(100dvh-8.5rem)] min-h-[320px]' : 'h-[calc(100dvh-8rem)] lg:h-auto lg:flex-1 lg:min-h-0'} ${vistaPlano === '2d' ? '' : 'hidden'}`}>
-                  <PlanoCanvas
+                  <PlanoCanvas lineaPedida={lineaFrigo}
                     walls={plan.walls} elements={plan.elements} connections={plan.connections}
                     selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                     polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} onCursor={setCursorM} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}
@@ -1493,7 +1496,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               </div>
               {barraAbierta && (
                 <div className="">
-                  <PlanoBarraSuperior
+                  <PlanoBarraSuperior lineaFrigo={lineaFrigo}
                     mode={mode} activeType={activeType} connectType={connectType} manual={polyline}
                     onPick={onPick}
                     onSala={() => setDialogoSala({ nuevo: true })}
@@ -1512,7 +1515,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               )}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-3">
-              <PlanoCanvas
+              <PlanoCanvas lineaPedida={lineaFrigo}
                 walls={plan.walls} elements={plan.elements} connections={plan.connections}
                 selectedId={selectedId} mode={mode} activeElement={activeElement} connectType={connectType}
                 polyline={polyline} orto={orto} scale={plan.scale} gridMeters={gridMeters} snapMode={snapMode} iman={iman} zoom={zoom} onZoom={setZoom} vistaKey={vistaKey}

@@ -38,18 +38,25 @@ export const Simbolos = {
   bomba: () => <g><circle r="14" {...S} /><path d="M -6 6 L 0 -8 L 6 6 Z" fill={COL.tinta} /></g>,
 };
 
-/** Un elemento del esquema: símbolo o imagen real, con nombre, valor y estado. */
-export function Nodo({ x, y, modo, simbolo, imagen, nombre, valor, estado = 'ok', parado, tamImg = 72, props = {}, dy = 44, ancho = 120, color }) {
+const HALO = { paintOrder: 'stroke', stroke: '#ffffff', strokeWidth: 4, strokeLinejoin: 'round' };
+
+/** Un elemento del esquema: símbolo o imagen real, con nombre, valor y estado. Si lleva `id` y `onSelect`, se puede pulsar para ver sus opciones. */
+export function Nodo({ x, y, modo, simbolo, imagen, nombre, valor, estado = 'ok', parado, tamImg = 72, props = {}, dy = 44, ancho = 120, color, id, onSelect, seleccionado, escala = 1.35 }) {
   const Sim = Simbolos[simbolo];
   const aro = estado === 'mal' ? COL.mal : estado === 'aviso' ? COL.aviso : null;
+  const interactivo = !!(id && onSelect);
+  const tam = tamImg * 1.25;
   return (
-    <g transform={`translate(${x} ${y})`} data-prueba={`nodo-${simbolo || imagen}`} opacity={parado ? 0.55 : 1}>
+    <g transform={`translate(${x} ${y})`} data-prueba={interactivo ? `elem-${id}` : `nodo-${simbolo || imagen}`} opacity={parado ? 0.6 : 1}
+      onClick={interactivo ? (e) => { e.stopPropagation(); onSelect(id); } : undefined}
+      style={interactivo ? { cursor: 'pointer' } : undefined} role={interactivo ? 'button' : undefined} aria-label={interactivo ? `${nombre}: ver opciones` : undefined}>
+      {interactivo && <rect x={-ancho / 2 - 4} y={-dy - 6} width={ancho + 8} height={dy * 2 + 34} rx="12" fill={seleccionado ? '#0ea5e922' : 'transparent'} stroke={seleccionado ? '#0284c7' : 'transparent'} strokeWidth="3" className="simhover" />}
       {aro && <rect x={-ancho / 2} y={-dy + 8} width={ancho} height={dy * 2 - 4} rx="10" fill={`${aro}14`} stroke={aro} strokeWidth="2" strokeDasharray="5 3">
         {estado === 'mal' && <animate attributeName="stroke-opacity" values="1;0.2;1" dur="0.9s" repeatCount="indefinite" />}</rect>}
-      {modo === 'imagen' && imagen ? <ImagenReal tipo={imagen} tam={tamImg} color={color} /> : Sim ? <Sim {...props} /> : null}
-      {nombre && <text y={dy + 2} fontSize="11" textAnchor="middle" fill="#334155" fontWeight="600">{nombre}</text>}
-      {valor != null && <text y={dy + 15} fontSize="12" textAnchor="middle" fill={estado === 'mal' ? COL.mal : estado === 'aviso' ? COL.aviso : COL.tinta} fontWeight="700">{valor}</text>}
-      {parado && <g transform={`translate(0 ${-dy + 4})`}><rect x="-30" y="-9" width="60" height="16" rx="8" fill={COL.mal} /><text y="3" fontSize="10" fontWeight="800" textAnchor="middle" fill="#fff">PARADO</text></g>}
+      <g transform={`scale(${escala})`}>{modo === 'imagen' && imagen ? <ImagenReal tipo={imagen} tam={tamImg} color={color} /> : Sim ? <Sim {...props} /> : null}</g>
+      {nombre && <text y={dy * escala + 2} fontSize="14" textAnchor="middle" fill="#334155" fontWeight="700" {...HALO}>{nombre}</text>}
+      {valor != null && <text y={dy * escala + 19} fontSize="14" textAnchor="middle" fill={estado === 'mal' ? COL.mal : estado === 'aviso' ? COL.aviso : COL.tinta} fontWeight="800" {...HALO}>{valor}</text>}
+      {parado && <g transform={`translate(0 ${-dy * escala + 6})`}><rect x="-34" y="-10" width="68" height="18" rx="9" fill={COL.mal} /><text y="3" fontSize="11" fontWeight="800" textAnchor="middle" fill="#fff">PARADO</text></g>}
     </g>
   );
 }
@@ -64,14 +71,14 @@ export function Tub({ pts, color, flujo, grosor = 4, inversa }) {
   );
 }
 
-export const EstiloFlujo = () => <style>{`@keyframes simflujo { to { stroke-dashoffset: -22; } } @keyframes simblink { 50% { opacity: .25 } }`}</style>;
+export const EstiloFlujo = () => <style>{`@keyframes simflujo { to { stroke-dashoffset: -22; } } @keyframes simblink { 50% { opacity: .25 } } .simhover:hover { fill: #0ea5e91a; stroke: #0284c7; stroke-dasharray: 6 4; }`}</style>;
 
-export function Etiqueta({ x, y, lineas, color = '#0f172a', ancho = 130 }) {
-  const h = lineas.length * 14 + 8;
+export function Etiqueta({ x, y, lineas, color = '#0f172a', ancho = 150 }) {
+  const h = lineas.length * 18 + 10;
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <rect width={ancho} height={h} rx="6" fill="#ffffffee" stroke="#cbd5e1" />
-      {lineas.map((l, i) => <text key={i} x="7" y={16 + i * 14} fontSize="11" fill={Array.isArray(l) ? l[1] : color} fontWeight={i === 0 ? 700 : 500}>{Array.isArray(l) ? l[0] : l}</text>)}
+    <g transform={`translate(${x} ${y})`} data-prueba="etiqueta-linea">
+      <rect width={ancho} height={h} rx="7" fill="#fffffff2" stroke="#94a3b8" />
+      {lineas.map((l, i) => <text key={i} x="9" y={20 + i * 18} fontSize="14" fill={Array.isArray(l) ? l[1] : color} fontWeight={i === 0 ? 800 : 600}>{Array.isArray(l) ? l[0] : l}</text>)}
     </g>
   );
 }
@@ -79,6 +86,6 @@ export function Etiqueta({ x, y, lineas, color = '#0f172a', ancho = 130 }) {
 export const Lampara = ({ x, y, on, color = '#16a34a', texto, parpadea }) => (
   <g transform={`translate(${x} ${y})`}>
     <circle r="8" fill={on ? color : '#cbd5e1'} stroke="#0f172a" strokeWidth="1.5" style={on && parpadea ? { animation: 'simblink 0.7s infinite' } : undefined} />
-    <text y="22" fontSize="10" textAnchor="middle" fill="#334155" fontWeight="600">{texto}</text>
+    <text y="24" fontSize="12" textAnchor="middle" fill="#334155" fontWeight="700">{texto}</text>
   </g>
 );
