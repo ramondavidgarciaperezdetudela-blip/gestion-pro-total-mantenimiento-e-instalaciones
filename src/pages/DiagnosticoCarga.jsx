@@ -671,6 +671,25 @@ export default function DiagnosticoCarga() {
     ].filter(Boolean).join(' · ');
   };
 
+  // Dirección del simulador con las medidas escritas aquí (solo las que tienen número).
+  const urlSimulador = () => {
+    const n = (v) => { const x = parseFloat(String(v).replace(',', '.')); return Number.isFinite(x) ? x : null; };
+    const q = new URLSearchParams();
+    const pon = (k, v) => { if (v != null) q.set(k, String(Math.round(v * 100) / 100)); };
+    if (tab === 'clima') {
+      q.set('sistema', 'clima');
+      pon('pBaja', n(clPBaja)); pon('pAlta', n(clPAlta));
+      if (n(clTAsp) != null && n(clTEvap) != null) pon('SH', n(clTAsp) - n(clTEvap));
+      pon('Td', n(clTDesc)); pon('tExt', n(clAireExtEntra)); pon('tInt', n(clAireIntEntra)); pon('tImpulsion', n(clAireIntSale));
+    } else {
+      q.set('sistema', 'frio');
+      pon('pBaja', n(pBaja)); pon('pAlta', n(pAlta)); pon('tAmb', n(tAmb));
+      if (n(tAsp) != null && n(tEvap) != null) pon('SH', n(tAsp) - n(tEvap));
+      if (n(tCond) != null && n(tLiq) != null) pon('SC', n(tCond) - n(tLiq));
+    }
+    return `${createPageUrl('Simulador')}?${q.toString()}`;
+  };
+
   const datosDiagnosticoJSON = () => (tab === 'clima' ? JSON.stringify({
     tipo: 'split_clima',
     gas: clGas, modo: clModo, expansion: clExpansion,
@@ -802,6 +821,13 @@ export default function DiagnosticoCarga() {
             <button key={k} onClick={() => setTab(k)} className={`py-2.5 px-1 font-medium border-b border-slate-100 ${tab === k ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{l}</button>
           ))}
         </div>
+
+        {/* Pasa lo que se ha escrito al simulador: allí se ve cómo se comporta el equipo con esos datos y qué fallos son probables. */}
+        {(tab === 'presiones' || tab === 'clima') && (
+          <Link to={urlSimulador()} data-prueba="ir-simulador" className="flex items-center justify-center gap-2 rounded-xl border border-blue-300 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700">
+            Simular estos datos y ver fallos probables
+          </Link>
+        )}
 
         {/* Elegir cliente. Va arriba y siempre visible: es lo primero que se
             hace cuando el diagnóstico es para la ficha de alguien. */}

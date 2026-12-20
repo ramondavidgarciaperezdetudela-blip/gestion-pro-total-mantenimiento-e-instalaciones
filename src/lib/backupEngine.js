@@ -1,7 +1,7 @@
 import { base44 } from '@/api/base44Client';
 import { mapaIds, reenlazarFilas } from '@/lib/vinculos';
 import {
-  enLotes, sinMetadatos, planRestauracion, planSobrantes,
+  enLotes, sinMetadatos, planRestauracion, planSobrantes, firmaRegistro,
   planDuplicados, revisarPlanDuplicados, quitarDuplicados,
 } from '@/lib/copiasLotes';
 import {
@@ -47,6 +47,16 @@ const PAGE_BATCH = 1;         // páginas en paralelo dentro de una misma entida
 const ENTITY_CONCURRENCY = 2; // entidades en paralelo al hacer copia/restauración
 
 const LOTES_A_LA_VEZ = 2;
+// Al restaurar por flujo, lo que hay ahora se lee en páginas pequeñas (cada página puede traer fotos dentro).
+const TAM_PAGINA_HUELLA = 1000;
+/** Huella corta de un texto (dos sumas de 32 bits + longitud): basta para saber si un registro ha cambiado. */
+function huella(txt) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < txt.length; i++) { const c = txt.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${txt.length}:${(h2 >>> 0).toString(36)}${(h1 >>> 0).toString(36)}`;
+}
 const BORRADOS_A_LA_VEZ = 4;
 
 /**
@@ -506,6 +516,133 @@ export async function runRestoreJob(
     done++;
     report(` (${done}/${entities.length})`);
   }, ENTITY_CONCURRENCY);
+
+  // ── Restauración POR FLUJO ────────────────────────────────────────────────
+  // La copia se lee del fichero registro a registro y cada lote va directo al sitio: nunca está entera en memoria,
+  // ni la copia ni lo que hay ahora (de lo actual solo se guarda una huella por registro).
+  const restaurarPorFlujo = async (ent) => {
+    const label = entityLabels[ent] || ent;
+    const E = entidades[ent];
+    const clave = keyers[ent] || null;
+    const totalCopia = opciones.flujo.contar(ent);
+    const report = (extra = '') => {
+      onProgress?.(`Restaurando ${label}...${extra}`, Math.round(5 + (done / entities.length) * 90));
+      publish({ message: `Restaurando... (${done}/${entities.length})`, pct: Math.round(5 + (done / entities.length) * 90) });
+    };
+    setSeccion(ent, { label, leidos: 0, total: totalCopia, fase: mode === 'clean' ? 'borrando' : 'preparando' });
+    report();
+    if (!E || typeof E.bulkCreate !== 'function') {
+      avisos.push(`«${label}» no se ha restaurado: el servidor no tiene esa sección.`);
+      failed++; setSeccion(ent, { fase: 'fallo' }); done++; report(); return;
+    }
+    if (mode === 'clean') {
+      if (totalCopia === 0) {
+        avisos.push(`«${label}» no se ha tocado: la copia no trae ningún registro de esa sección, y vaciarla para no poner nada es la forma más rápida de perder datos.`);
+        setSeccion(ent, { fase: 'omitida' }); done++; report(); return;
+      }
+      const rescate = await borrarTodo(ent, trackFail, freno, opciones.alRescatar);
+      if (rescate === 'sin_rescate') {
+        avisos.push(`«${label}» no se ha tocado: no se ha podido guardar antes la copia de rescate, así que no se ha borrado nada.`);
+        setSeccion(ent, { fase: 'omitida' }); done++; report(); return;
+      }
+    }
+    // Huella de lo que hay ahora (solo identificador, clave y firma corta por registro).
+    const actual = { porClave: new Map(), firmas: new Set(), todos: [] };
+    if (mode !== 'clean') {
+      try {
+        await leerPorPaginas(ent, {
+          freno, tam: TAM_PAGINA_HUELLA,
+          onPagina: async (pagina) => {
+            for (const r of pagina) {
+              const k = clave ? clave(r) : null;
+              const f = huella(firmaRegistro(sinMetadatos(r)));
+              if (clave) {
+                if (k) { const l = actual.porClave.get(k); if (l) l.push({ id: r.id, f }); else actual.porClave.set(k, [{ id: r.id, f }]); }
+                actual.todos.push({ id: r.id, k });
+              } else actual.firmas.add(f);
+            }
+          },
+        });
+      } catch (err) {
+        avisos.push(`«${label}» no se ha restaurado: no se han podido leer los registros actuales (${err?.incompleta ? 'exceso de peticiones del servidor' : (err?.message || 'error de lectura')}). No se ha tocado nada de esa sección para no arriesgarla. Repite la restauración dentro de un par de minutos.`);
+        failed++; setSeccion(ent, { fase: 'fallo' }); done++; report(' (omitida por error de lectura)'); return;
+      }
+    }
+    setSeccion(ent, { fase: 'guardando', leidos: 0 });
+    let hechos = 0;
+    const contar = (n) => { hechos += n; setSeccion(ent, { leidos: hechos }); };
+    const clavesCopia = new Set(); const idsCopia = new Set(); const elegidos = new Set(); const pares = [];
+    let aTocar = 0;
+    await opciones.flujo.leer(ent, async (filasCrudas) => {
+      let filas = filasCrudas.filter((r) => r && typeof r === 'object');
+      if (!filas.length) return;
+      if (ent !== 'Contact') {
+        const r = reenlazarFilas(filas, idMap, clientes);
+        filas = r.filas; vinculadas += r.porId + r.porNombre; sinVincular += r.sinVincular;
+      }
+      opciones.flujo.alFilas?.(ent, filas);
+      const aCrear = []; const aActualizar = [];
+      for (const fila of filas) {
+        const datos = sinMetadatos(fila);
+        const k = clave ? clave(fila) : null;
+        if (fila.id) idsCopia.add(fila.id);
+        if (k) { clavesCopia.add(k); if (fila.id) pares.push([fila.id, k]); }
+        if (mode === 'clean') { aCrear.push(datos); continue; }
+        const f = huella(firmaRegistro(datos));
+        if (clave) {
+          const cand = k ? actual.porClave.get(k) : null;
+          const cur = cand ? (cand.find((c) => c.id === fila.id) || cand[0]) : null;
+          if (!cur) { aCrear.push(datos); continue; }
+          elegidos.add(cur.id);
+          if (cur.f === f) { sinCambios++; hechos++; continue; }
+          aActualizar.push({ id: cur.id, ...datos });
+        } else if (actual.firmas.has(f)) { sinCambios++; hechos++; } else { actual.firmas.add(f); aCrear.push(datos); }
+      }
+      aTocar += aCrear.length + aActualizar.length;
+      await runPool(enLotes(aCrear), (lote) => pedir(freno, () => E.bulkCreate(lote)).then(() => contar(lote.length)).catch(trackFail), LOTES_A_LA_VEZ);
+      await runPool(enLotes(aActualizar), (lote) => pedir(freno, () => E.bulkUpdate(lote)).then(() => contar(lote.length)).catch(trackFail), LOTES_A_LA_VEZ);
+      setSeccion(ent, { leidos: hechos });
+    });
+    total += aTocar;
+    // Que quede EXACTAMENTE lo de la copia (lo que sobra se quita), con las mismas cautelas de siempre.
+    if (mode !== 'clean' && opciones.espejo !== false && !SIN_ESPEJO.has(ent) && clave && actual.todos.length && clavesCopia.size) {
+      if (!elegidos.size) {
+        avisos.push(`«${label}» no se ha limpiado: ningún registro de la copia coincide con los actuales, así que no se borra nada por si acaso es otra copia.`);
+      } else {
+        const sobran = actual.todos.filter((r) => r.k && r.id && (!clavesCopia.has(r.k) || !elegidos.has(r.id)));
+        if (sobran.length) {
+          setSeccion(ent, { fase: 'borrando' });
+          report(` (quitando ${sobran.length} que no están en la copia)`);
+          let quitados = 0;
+          await runPool(sobran, (rec) => pedir(freno, () => E.delete(rec.id)).then(() => { quitados++; }).catch(trackFail), BORRADOS_A_LA_VEZ);
+          if (quitados) avisos.push(`«${label}»: se han quitado ${quitados.toLocaleString()} registros que no estaban en la copia o estaban repetidos.`);
+        }
+      }
+    }
+    // Identificadores nuevos (solo de las secciones a las que apuntan las demás).
+    if (usadas.has(ent)) {
+      try {
+        const nuevos = new Map(); let ahora = 0; let contactos = [];
+        const mirar = (r) => { ahora++; const k = clave ? clave(r) : null; if (k && r.id) { const prev = nuevos.get(k); if (!prev || (!idsCopia.has(prev) && idsCopia.has(r.id))) nuevos.set(k, r.id); } };
+        if (ent === 'Contact') { contactos = await fetchAllRecordsFast(ent, { freno }); contactos.forEach(mirar); }
+        else await leerPorPaginas(ent, { freno, tam: TAM_PAGINA_HUELLA, onPagina: async (pagina) => { for (const r of pagina) mirar(r); } });
+        for (const [viejo, k] of pares) { const nuevo = nuevos.get(k); if (nuevo) idMap.set(viejo, nuevo); }
+        visibles[ent] = { copia: totalCopia, visibles: ahora };
+        if (ent === 'Contact') clientes = contactos;
+      } catch (err) {
+        avisos.push(`No se han podido comprobar los registros de «${label}» (${err?.message || 'error de lectura'}).`);
+      }
+    } else {
+      try { visibles[ent] = { copia: totalCopia, visibles: await contarRegistros(ent, freno) }; } catch { /* informativo */ }
+    }
+    setSeccion(ent, { fase: 'hecho', leidos: totalCopia });
+    done++; report(` (${done}/${entities.length})`);
+  };
+
+  if (opciones.flujo) {
+    for (const tanda of enTandas) for (const ent of tanda) await restaurarPorFlujo(ent);
+    enTandas.length = 0;
+  }
 
   // Copias grandes (tablets): las secciones no están todas en memoria; se lee una, se restaura, se suelta y se sigue con la siguiente.
   const perezoso = typeof opciones.cargarSeccion === 'function';

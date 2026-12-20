@@ -841,7 +841,7 @@ export default function SAT() {
                 onBlur={() => onLaborBlur('labor_rate')} />
             </div>
             <button type="button" onClick={() => setDespAbierto(true)} data-prueba="sat-desplazamiento" className="flex w-full items-center justify-center gap-1.5 rounded-md border border-teal-300 py-1.5 text-xs text-teal-700 hover:bg-teal-50"><Car className="h-3.5 w-3.5" />Desplazamiento y dietas{(form.desplazamiento_importe || form.dietas_importe) ? `: ${((form.desplazamiento_importe || 0) + (form.dietas_importe || 0)).toFixed(2)} €` : ''}</button>
-            <DialogoDesplazamiento open={despAbierto} onClose={() => setDespAbierto(false)} config={company?.desplazamiento_config} direccion={direccionAviso} horasTrabajo={form.labor_hours || 0} inicial={form.desplazamiento || null} onAplicar={aplicarDesplazamiento} />
+            <DialogoDesplazamiento open={despAbierto} onClose={() => setDespAbierto(false)} config={company?.desplazamiento_config} direccion={direccionAviso} horasTrabajo={form.labor_hours || 0} inicial={form.desplazamiento || null} onAplicar={aplicarDesplazamiento} onConfigGuardada={(c) => setCompany((x) => ({ ...(x || {}), desplazamiento_config: c }))} />
             <p className="text-xs text-right text-gray-500">Total estimado: <strong className="text-orange-700">{calcTotal(form).toFixed(2)} €</strong></p>
 
             </TarjetaSAT>

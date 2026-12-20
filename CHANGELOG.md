@@ -15,6 +15,19 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.193.0] - 2026-12-20
+
+### Corregido
+- **Copias de seguridad grandes: ya no se cierra el programa al restaurar.** La copia se lee del fichero por partes, registro a registro, y se va restaurando sobre la marcha sin cargarla entera en memoria. Con una copia de 66 MB y 20.400 registros la memoria no pasó de 266 MB. Al crear la copia ya se escribía sección a sección. Se lee cualquier copia de versiones anteriores y las secciones nuevas se incluyen sin tocar nada.
+- **Planos sin cliente vinculado.** En la versión de escritorio el enlace desde la ficha del cliente perdía el cliente y el plano; ahora lo respeta. Al guardar un plano se enlaza solo con el cliente por su nombre o avisa de que no tiene cliente.
+
+### Añadido
+- **Apartado "Planos" en la ficha de cada cliente** con el plano, su vista 3D, el último cálculo y equipos recomendados y los documentos del plano. Los planos sin cliente se pueden unir con un botón.
+- **Menú de planos** en la pantalla del plano frigorífico para abrir cualquier plano, su 3D o su cálculo.
+- **Kilometraje, dietas y alojamiento:** se puede calcular desde la dirección del cliente vinculado o desde otra dirección distinta (obra o instalación). Los precios del kilómetro extra, las dietas y el alojamiento se ajustan desde el propio cuadro con un botón de ajuste y se guardan en los datos de la empresa.
+- **Simulador:** las averías se activan y se desactivan (al volver a pulsar vuelve el valor anterior) y hay un botón para quitarlas todas. Más de 25 averías nuevas en cámaras, clima y ventilación.
+- **Diagnóstico en el simulador:** se escriben las medidas reales (presiones, recalentamiento, subenfriamiento, descarga, intensidad, temperaturas) y el simulador se pone como el equipo y avisa de los fallos probables y qué revisar. Desde Diagnóstico de carga hay un botón para pasar los datos al simulador.
+
 ## [1.192.0] - 2026-12-19
 
 ### Añadido

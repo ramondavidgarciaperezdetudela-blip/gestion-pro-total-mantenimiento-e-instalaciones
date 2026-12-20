@@ -29,6 +29,9 @@ export function useSimulador(cfg) {
   const desescarche = useCallback(() => { if (estRef.current.desc) estRef.current.desc.manual = true; }, []);
   const avanza = useCallback((segundos) => { let r = segundos; let mm = null; while (r > 0) { const dt = Math.min(5, r); mm = cfg.paso(estRef.current, entRef.current, dt); r -= dt; } if (mm) setM(mm); setVer((v) => v + 1); }, [cfg]);
 
+  // Pone valores directamente en el estado del simulador (p. ej. la temperatura de la cámara que se ha medido).
+  const ponEstado = useCallback((parche) => { Object.assign(estRef.current, parche); recalcula(); }, [recalcula]);
+
   const est = estRef.current;
-  return { ent, est, m, corre, setCorre, vel, setVel, cambia, reinicia, rearma, silencia, desescarche, avanza, alarmas: activas(est, cfg.defs) };
+  return { ent, est, m, corre, setCorre, vel, setVel, ponEstado, cambia, reinicia, rearma, silencia, desescarche, avanza, alarmas: activas(est, cfg.defs) };
 }

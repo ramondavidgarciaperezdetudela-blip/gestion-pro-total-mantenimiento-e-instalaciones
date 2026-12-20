@@ -46,6 +46,10 @@ import { autoConectar, resumenTuberias } from '@/lib/planoCalculo';
 import { CAT_COLOR, CATEGORIAS, CAPAS, elementoDe, pideFichaAlColocar } from '@/lib/planoFrigorificoCatalogo';
 import { useCompacto } from '@/hooks/useCompacto';
 import { generarIconoPlano, guardarIconoPlano, iconoPropio } from '@/lib/iconoPlanoIA';
+import { clientePorNombre } from '@/lib/vinculos';
+import { parametrosDeUrl } from '@/lib/parametrosUrl';
+import { necesidadesDelPlano } from '@/lib/planoRecomendar';
+import DialogoMisPlanos from '@/components/plano_frigorifico/DialogoMisPlanos';
 import DialogoLeyendaPlano from '@/components/plano_frigorifico/DialogoLeyendaPlano';
 import DialogoRecomendarEquipos from '@/components/plano_frigorifico/DialogoRecomendarEquipos';
 import { presupuestoAproximado } from '@/lib/instalacionCalculos';
@@ -249,7 +253,7 @@ export default function PlanoFrigorifico() {
   // Permite abrir este módulo desde la ficha del cliente con ?contact=<id>
   // para arrancar un plano ya vinculado a ese cliente.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = parametrosDeUrl();
     const cid = params.get('contact');
     if (cid) {
       setPlan((p) => {
@@ -263,7 +267,7 @@ export default function PlanoFrigorifico() {
   // Cargar un plano concreto por id desde la URL (?plano=<id>), para editar
   // directamente desde la ficha del cliente.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    const params = parametrosDeUrl();
     const pid = params.get('plano');
     if (!pid) return;
     (async () => {
@@ -273,6 +277,8 @@ export default function PlanoFrigorifico() {
           setPlan({ ...PLANO_VACIO, ...p, connections: p.connections || [] });
           setSelectedId(null); setMode('select'); resetHistorial();
           firmaVista3D.current = null;
+          if (params.get('vista') === '3d') setVistaPlano('3d');
+          if (params.get('calculo') === '1') setTimeout(() => setDialogoCalculo(true), 600);
         }
       } catch { /* plano no encontrado */ }
     })();
@@ -506,6 +512,10 @@ export default function PlanoFrigorifico() {
   // con su referencia, marca, proveedor y precio.
   const aplicarRecomendacion = ({ elements, connections, resumen, nuevos }) => {
     handleChange({ elements, connections });
+    // El cálculo queda guardado con el plano (y se ve en la ficha del cliente).
+    let necesidades = [];
+    try { necesidades = (necesidadesDelPlano({ ...plan, elements, connections }) || []).slice(0, 40).map((n) => ({ titulo: n.titulo || '', detalle: n.detalle || '', kw: n.kw ?? null })); } catch { /* sin detalle */ }
+    setPlan((pl) => ({ ...pl, calculos: { fecha: new Date().toISOString(), resumen, nuevos: nuevos || 0, necesidades } }));
     toast.success(nuevos ? `Equipos aplicados (${nuevos} nuevos en el plano)` : 'Equipos aplicados al plano y al presupuesto', { description: resumen.join(' · ') });
   };
 
@@ -679,6 +689,13 @@ export default function PlanoFrigorifico() {
     firmaVista3D.current = null;
   };
 
+  // Desde el menú de planos: abre el plano y, si se pide, va directo a su vista 3D o a su cálculo.
+  const abrirDesdeMenu = (id, destino) => {
+    cargarPlano(id);
+    setVistaPlano(destino === '3d' ? '3d' : '2d');
+    if (destino === 'calculo') setTimeout(() => setDialogoCalculo(true), 300);
+  };
+
   const cargarPlano = (id) => {
     if (!id) { nuevoPlano(); return; }
     const p = planos.find((x) => x.id === id);
@@ -715,13 +732,19 @@ export default function PlanoFrigorifico() {
       // igualmente con la imagen que ya tuviera.
       let vista3d_url = plan.vista3d_url || '';
       try { vista3d_url = await subirVista3D(plan); } catch { /* sin conexión: se reintenta al guardar */ }
+      // Un plano sin cliente no sale en ninguna ficha: si trae un nombre se busca al cliente; si no, se avisa.
+      let cId = plan.contact_id, cNombre = plan.contact_name;
+      if (!cId && cNombre) { const c = clientePorNombre(cNombre, contacts); if (c) { cId = c.id; cNombre = c.full_name || c.name || c.company || cNombre; } }
+      if (!cId) toast.warning('Plano sin cliente vinculado', { description: 'No saldrá en la ficha de ningún cliente. Elígelo arriba, en «Cliente», y vuelve a guardar.' });
+      else if (cId !== plan.contact_id) setPlan((p) => ({ ...p, contact_id: cId, contact_name: cNombre }));
       const payload = {
-        name: plan.name, contact_id: plan.contact_id, contact_name: plan.contact_name,
+        name: plan.name, contact_id: cId || '', contact_name: cNombre || '',
         description: plan.description, scale: plan.scale, walls: plan.walls,
         elements: plan.elements, connections: plan.connections, observations: plan.observations, status: plan.status,
         vista3d_url,
         ...(plan.proveedor_tarifa ? { proveedor_tarifa: plan.proveedor_tarifa } : {}),
         ...(plan.ocultar_nombres ? { ocultar_nombres: true } : {}),
+        ...(plan.calculos ? { calculos: plan.calculos } : {}),
         ...(plan.cad_file_url ? { cad_file_url: plan.cad_file_url, cad_file_name: plan.cad_file_name, cad_units: plan.cad_units } : {}),
       };
       if (plan.id) {
@@ -785,6 +808,7 @@ export default function PlanoFrigorifico() {
   const [exportarDialog, setExportarDialog] = useState(false);
   const [materialesDialog, setMaterialesDialog] = useState(false);
   const [dialogoLeyenda, setDialogoLeyenda] = useState(false);
+  const [menuPlanos, setMenuPlanos] = useState(false);
   // Guarda o imprime el plano POR APARTADOS (cada uno en su hoja, vertical u horizontal).
   // Cambiar la escala (px por metro) NO cambia lo que mide el dibujo: las coordenadas se reescalan para que
   // una pared de 4 m siga midiendo 4 m, y la vista se recentra para que quepa.
@@ -1331,7 +1355,9 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
       {/* Barra superior: plano, cliente, escala */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div className="flex flex-col gap-1">
-          <label className="text-[10px] text-muted-foreground">Plano</label>
+          <label className="flex items-center justify-between text-[10px] text-muted-foreground">Plano
+            <button type="button" onClick={() => setMenuPlanos(true)} data-prueba="abrir-menu-planos" className="rounded border border-sky-300 bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 hover:bg-sky-100">Menú de planos</button>
+          </label>
           <select
             value={plan.id || ''}
             onChange={(e) => cargarPlano(e.target.value)}
@@ -1615,6 +1641,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
       {/* Diálogo para dibujar o editar una cámara frigorífica. Pide medidas,
           tipo (positiva/negativa), suelo sanitario y espesor del panel, y la
           dibuja como un recinto panelado distinto a una pared. */}
+      <DialogoMisPlanos open={menuPlanos} onClose={() => setMenuPlanos(false)} planos={planos} planoActualId={plan.id} onAbrir={abrirDesdeMenu} onNuevo={nuevoPlano} />
       <DialogoLeyendaPlano open={dialogoLeyenda} onClose={() => setDialogoLeyenda(false)} plan={plan} />
       <DialogoMaterialesPlano open={materialesDialog} onClose={() => setMaterialesDialog(false)} plan={plan} empresa={empresa} />
       <DialogoExportarPlano open={exportarDialog} onClose={() => setExportarDialog(false)} onConfirm={onExportar} />
