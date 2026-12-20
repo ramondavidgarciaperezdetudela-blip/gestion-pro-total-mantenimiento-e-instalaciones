@@ -76,7 +76,7 @@ export default function PlanoBarraHerramientas({
         onClick={() => onPick({ mode: 'connect', connectType: 'electrica', manual: false })} ico="electrica" label="Eléctrica" color="#F5821F" />
       <BotonHerr activo={mode === 'connect' && connectType === 'electrica' && manual} dato="cable-mano"
         onClick={() => onPick({ mode: 'connect', connectType: 'electrica', manual: true })} ico="electrica" manual label="Cable a mano" color="#F5821F" />
-      {[['agua_fria', 'Agua fría', '#2563eb'], ['acs', 'ACS', '#dc2626'], ['calefaccion', 'Calefacción', '#ea580c'], ['gas', 'Gas', '#ca8a04']].map(([t, et, c]) => (
+      {[['agua_fria', 'Agua fría', '#2563eb'], ['acs', 'ACS', '#dc2626'], ['calefaccion', 'Calefacción', '#ea580c'], ['gas', 'Gas', '#ca8a04'], ['solar_ida', 'Solar ida', '#dc2626'], ['solar_retorno', 'Solar retorno', '#2563eb'], ['retorno_acs', 'Retorno ACS', '#f97316']].map(([t, et, c]) => (
         <BotonHerr key={t} activo={mode === 'connect' && connectType === t} dato={`linea-${t}`}
           onClick={() => onPick({ mode: 'connect', connectType: t, manual: mode === 'connect' && connectType === t ? !manual : false })} ico={t} manual={mode === 'connect' && connectType === t && manual} label={mode === 'connect' && connectType === t && manual ? `${et} a mano` : et} color={c} />
       ))}

@@ -245,7 +245,7 @@ export function presupuestoAproximado(plan, precioDe = () => null) {
     });
   }
 
-  for (const t of ['agua_fria', 'acs', 'calefaccion', 'gas', 'desague', 'conducto']) {
+  for (const t of ['agua_fria', 'acs', 'calefaccion', 'gas', 'solar_ida', 'solar_retorno', 'retorno_acs', 'desague', 'conducto']) {
     const m = metros(t);
     if (m > 0) {
       const L = LINEAS[t];

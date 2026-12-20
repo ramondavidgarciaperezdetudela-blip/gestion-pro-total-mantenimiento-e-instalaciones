@@ -25,6 +25,7 @@ import { CAMPOS_CONTROL_TEMPERATURA } from './planoControlTemperatura.js';
 import { ELEMENTOS_EXTRA } from './planoSimbolosExtra.js';
 import { ELEMENTOS_AMPLIADOS } from './planoCatalogoAmpliado.js';
 import { ELEMENTOS_COMPLETOS } from './planoCatalogoCompleto.js';
+import { APARTADOS_ENERGIA, ELEMENTOS_ENERGIA, IDS_RELACIONADOS, MUDANZAS } from './planoCatalogoEnergia.js';
 import { aplicarCamposProtecciones, IDS_PROTECCION } from './planoProtecciones.js';
 import { aplicarCamposDesagues, DESAGUE_POR_EQUIPO } from './planoDesagues.js';
 
@@ -59,6 +60,7 @@ export const APARTADOS = [
   { id: 'calefaccion', label: 'Calefacción', color: '#EF4444', cat: 'hidraulica' },
   { id: 'acs', label: 'ACS (agua caliente)', color: '#EC4899', cat: 'hidraulica' },
   { id: 'seguridad', label: 'Seguridad', color: '#DC2626', cat: 'seguridad' },
+  ...APARTADOS_ENERGIA,
   { id: 'sanitaria', label: 'Sanitarios y desagües', color: '#0D9488', cat: 'hidraulica' },
   { id: 'estructura', label: 'Estructura', color: '#A855F7', cat: 'estructura' },
   { id: 'ia', label: 'Iconos IA', color: '#6366f1', cat: 'ia' },
@@ -93,7 +95,8 @@ export function apartadoDe(el) {
 /** Elementos de un apartado: catálogo + propios (extraPorCat: {cat: [..]}). */
 export function elementosDeApartado(apartadoId, extraPorCat = {}) {
   // Las protecciones y el mando de cuadro (aparamenta) también se encuentran dentro de Electricidad.
-  const vale = (e) => { const a = apartadoDe(e); return a === apartadoId || (apartadoId === 'electricidad' && a === 'aparamenta'); };
+  const rel = IDS_RELACIONADOS[apartadoId];
+  const vale = (e) => { const a = apartadoDe(e); return a === apartadoId || (apartadoId === 'electricidad' && a === 'aparamenta') || (rel && rel.includes(e.id)); };
   const base = ELEMENTOS.filter(vale);
   const extra = Object.values(extraPorCat || {}).flat().filter((e) => e && vale(e));
   return [...base, ...extra];
@@ -378,6 +381,8 @@ export const ELEMENTOS = [
 ELEMENTOS.push(...ELEMENTOS_EXTRA);
 ELEMENTOS.push(...ELEMENTOS_AMPLIADOS);
 ELEMENTOS_AMPLIADOS.forEach((e) => { APARTADO_DE_ID[e.id] = e.apartado; });
+ELEMENTOS_ENERGIA.filter((e) => !ELEMENTOS.some((x) => x.id === e.id)).forEach((e) => { ELEMENTOS.push(e); APARTADO_DE_ID[e.id] = e.apartado; });
+Object.entries(MUDANZAS).forEach(([ap, ids]) => ids.forEach((i) => { APARTADO_DE_ID[i] = ap; }));
 // Catálogo completo: instrumentos, luces, sensores, sanitarios, obra... (sin duplicar lo que ya exista).
 ELEMENTOS_COMPLETOS.filter((e) => !ELEMENTOS.some((x) => x.id === e.id)).forEach((e) => { ELEMENTOS.push(e); APARTADO_DE_ID[e.id] = e.apartado; });
 aplicarCamposProtecciones(ELEMENTOS);

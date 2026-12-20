@@ -8,7 +8,7 @@ import { datosDeElemento, datosDeConexion } from '@/lib/planoPaquete';
 import { longitudConexion } from '@/lib/planoCalculo';
 import { LINEAS } from '@/lib/planoLineas';
 
-const NOMBRE_LINEA = { refrigerante: 'Tubería frigorífica', electrica: 'Línea eléctrica', conducto: 'Conducto', desague: 'Desagüe', agua_fria: 'Agua fría', acs: 'ACS', calefaccion: 'Calefacción', gas: 'Gas' };
+const NOMBRE_LINEA = { refrigerante: 'Tubería frigorífica', electrica: 'Línea eléctrica', conducto: 'Conducto', desague: 'Desagüe', agua_fria: 'Agua fría', acs: 'ACS', calefaccion: 'Calefacción', gas: 'Gas', solar_ida: 'Circuito solar - ida', solar_retorno: 'Circuito solar - retorno', retorno_acs: 'Retorno de ACS' };
 const fmt = (n, d = 2) => Number(n || 0).toLocaleString('es-ES', { minimumFractionDigits: 0, maximumFractionDigits: d });
 const nombreDe = (e) => e?.label || elementoDe(e?.type || e?.id)?.label || e?.type || '?';
 

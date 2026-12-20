@@ -7,7 +7,7 @@ import { Etiqueta, dim, Tubo } from './simbolosRealistasFrio';
 const R = (k) => (p) => (MAPA[k] || MAPA_PLUS[k])(p);
 
 // Caja de plástico o metal con rótulo (sensores, relés, monitores...). o: color, rótulo, bornes, antena.
-function cajita({ W, H }, o = {}) {
+export function cajita({ W, H }, o = {}) {
   const [a, b, x, y] = dim({ W, H }, 100, 100);
   return (
     <g>
@@ -23,7 +23,7 @@ function cajita({ W, H }, o = {}) {
 }
 
 // Dispositivo redondo (transductor, presostato, piloto, sensor): aro, centro y rótulo.
-function redondo({ W, H }, o = {}) {
+export function redondo({ W, H }, o = {}) {
   const [a, b] = dim({ W, H }); const r = Math.min(a, b) / 2;
   return (
     <g>
@@ -111,7 +111,7 @@ function sirena({ W, H }, o = {}) {
 }
 
 // Aparatos sanitarios y de desagüe (en planta).
-function sanit({ W, H }, o = {}) {
+export function sanit({ W, H }, o = {}) {
   const [a, b, x, y] = dim({ W, H });
   switch (o.tipo) {
     case 'urinario': return <g>{Rc(x + a * 0.1, y + b * 0.05, a * 0.8, b * 0.9, a * 0.35, '#f8fafc', '#475569', 1.2)}{Rc(x + a * 0.3, y + b * 0.25, a * 0.4, b * 0.5, a * 0.2, '#e2e8f0', '#94a3b8', 0.8)}{Ci(0, y + b * 0.55, 2, '#334155', NEGRO, 0.4)}</g>;

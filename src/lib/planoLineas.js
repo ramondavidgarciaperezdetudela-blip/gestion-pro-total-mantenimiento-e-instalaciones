@@ -1,3 +1,4 @@
+import { LINEAS_ENERGIA } from './planoCatalogoEnergia.js';
 // Tipos de línea (conexión) del plano: color, nombre, aspecto real y precio orientativo por metro.
 export const LINEAS = {
   refrigerante: { label: 'Tubería frigorífica', color: '#00A0E9', precioM: 28 },
@@ -8,6 +9,7 @@ export const LINEAS = {
   acs: { label: 'Agua caliente sanitaria (ACS)', color: '#dc2626', precioM: 16, tuberia: true, nucleo: '#ef4444', funda: '#1f2937', alto: 0.1 },
   calefaccion: { label: 'Calefacción (ida y retorno)', color: '#ea580c', precioM: 18, tuberia: true, nucleo: '#f97316', funda: '#374151', alto: 0.1 },
   gas: { label: 'Gas', color: '#ca8a04', precioM: 15, tuberia: true, nucleo: '#eab308', funda: '#78350f', alto: 0.1 },
+  ...LINEAS_ENERGIA,
 };
 export const TIPOS_TUBERIA_AGUA = Object.keys(LINEAS).filter((k) => LINEAS[k].tuberia);
 export const esLineaAgua = (t) => !!LINEAS[t]?.tuberia;
