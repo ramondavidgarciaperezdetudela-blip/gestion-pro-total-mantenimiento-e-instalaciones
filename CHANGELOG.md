@@ -15,6 +15,20 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.198.0]
+
+### Añadido
+- **Plano: seis menús nuevos con todos sus equipos.** Aerotermia, Solar térmica, UTA (climatizadora), VRV / VRF, Gas y Agua sanitaria (fontanería). Cada menú trae sus equipos propios (131 nuevos, con dibujo en el mismo estilo ilustrado) y además los equipos de otros menús que se usan en esa instalación, para no tener que ir saltando de uno a otro.
+- **Aerotermia:** unidades monobloc y split, módulo hidráulico interior, compacta con depósito de ACS, interacumulador, resistencia de apoyo, válvula de 3 vías, circulador modulante, botella de equilibrio, filtro magnético, flujostato, controlador y sondas.
+- **Solar térmica:** captador plano, de tubos de vacío y termosifón, estructura, estación solar, centralita diferencial, vasos de expansión y de protección, purgador, válvula de seguridad, disipador de calor, intercambiador externo, mezcladora antiquemaduras y llenado de glicol.
+- **UTA:** módulos de ventilador de impulsión y retorno, mezcla, filtros, baterías de agua fría, agua caliente, eléctrica y de expansión directa, recuperadores rotativo y de placas, humidificador, silenciador, compuertas con servomotor, sondas, presostatos, termostato antihielo, variador y cuadro de control.
+- **VRV / VRF:** exteriores de 2 y 3 tubos y modulares, cassette de 4 y 2 vías, conductos, mural, suelo, módulo hidrónico, selector de ramal, derivaciones refnet, mandos, control centralizado, pasarela BMS y detección de fugas.
+- **Gas y fontanería:** contador, regulador, llaves, electroválvula, detectores de gas y CO, cocina, horno, calderas, depósito de GLP, bombona, evacuación de humos, grupos de presión, hidroacumulador, termos, calentador instantáneo, sanitarios y antiariete.
+- **Barra de herramientas del plano:** tres líneas nuevas con su icono: circuito solar de ida, circuito solar de retorno y retorno de ACS. Salen en la leyenda, la numeración, el DXF, el PDF, el 3D y el presupuesto de tuberías.
+- Prueba automática del catálogo nuevo (apartados, dibujos y líneas).
+
+---
+
 ## [1.197.0]
 
 ### Simulador: calefacción, gas, fontanería y solar

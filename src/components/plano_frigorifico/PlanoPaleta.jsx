@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import {
   Thermometer, Wind, Zap, ShieldAlert, Box, ChevronDown, Search, Boxes, Plus, Wand2, Sparkles, Loader2,
 } from 'lucide-react';
-import { APARTADOS as CATEGORIAS, ELEMENTOS, apartadoDe, DESCRIPCIONES_ELECTRICO, escalaMini } from '@/lib/planoFrigorificoCatalogo';
+import { APARTADOS as CATEGORIAS, ELEMENTOS, apartadoDe, elementosDeApartado, DESCRIPCIONES_ELECTRICO, escalaMini } from '@/lib/planoFrigorificoCatalogo';
 import PlanoSimbolo from './PlanoSimbolo';
 import PlanoBarraHerramientas from './PlanoBarraHerramientas';
 import MenuElegirVersion from './MenuElegirVersion';
@@ -47,6 +47,7 @@ export default function PlanoPaleta({
   const porCat = useMemo(() => {
     const out = {};
     ELEMENTOS.forEach((e) => { (out[apartadoDe(e)] = out[apartadoDe(e)] || []).push(conIA(e)); });
+    ['aerotermia', 'solar_termica', 'uta', 'vrf', 'gas', 'fontaneria'].forEach((a) => { out[a] = elementosDeApartado(a).map(conIA); });
     (extraElementos || []).forEach((it) => { const a = apartadoDe(it); (out[a] = out[a] || []).push(it); });
     // El apartado «Iconos IA» enseña TODO el catálogo, no solo lo ya generado:
     // de un golpe se ve qué equipos tienen ya su icono y cuáles se pueden crear.

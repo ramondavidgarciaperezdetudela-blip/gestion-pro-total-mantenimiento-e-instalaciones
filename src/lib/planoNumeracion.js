@@ -5,7 +5,7 @@
 const SIN_NUMERO = new Set(['texto', 'cota', 'trazo']);
 
 export const LETRA_CONEXION = {
-  refrigerante: 'T', electrica: 'E', conducto: 'C', desague: 'D', agua_fria: 'A', acs: 'S', calefaccion: 'K', gas: 'G',
+  refrigerante: 'T', electrica: 'E', conducto: 'C', desague: 'D', agua_fria: 'A', acs: 'S', calefaccion: 'K', gas: 'G', solar_ida: 'Q', solar_retorno: 'R', retorno_acs: 'V',
 };
 
 /** Número de cada elemento dibujado (1, 2, 3…) por orden de colocación; los textos y cotas no llevan. */

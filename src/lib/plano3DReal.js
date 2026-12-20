@@ -418,7 +418,7 @@ function construirMuro(w, elements, walls, scale, alturaSuelo, opc) {
 
 // ── Tuberías, conductos, cables ──────────────────────────────────────────────────────────────────
 
-const ALT_RUTA = { refrigerante: 2.25, electrica: 2.0, conducto: 2.4, desague: 0.12, agua_fria: 2.1, acs: 2.15, calefaccion: 2.2, gas: 2.05 };
+const ALT_RUTA = { refrigerante: 2.25, electrica: 2.0, conducto: 2.4, desague: 0.12, agua_fria: 2.1, acs: 2.15, calefaccion: 2.2, gas: 2.05, solar_ida: 2.3, solar_retorno: 2.25, retorno_acs: 2.18 };
 
 function tramoTubo(a, b, radio, color, opts = {}) {
   const dir = new THREE.Vector3().subVectors(b, a);
@@ -479,6 +479,9 @@ function construirConexion(c, porId, walls, scale, alturaSuelo) {
           : c.type === 'acs' ? [{ d: 0, r: 0.02, color: '#1f2937' }, { d: 0, r: 0.013, color: '#dc2626' }]
             : c.type === 'calefaccion' ? [{ d: 0.03, r: 0.016, color: '#ea580c' }, { d: -0.03, r: 0.016, color: '#3b82f6' }]
               : c.type === 'gas' ? [{ d: 0, r: 0.017, color: '#ca8a04' }]
+              : c.type === 'solar_ida' ? [{ d: 0, r: 0.02, color: '#b45309' }, { d: 0, r: 0.013, color: '#dc2626' }]
+              : c.type === 'solar_retorno' ? [{ d: 0, r: 0.02, color: '#b45309' }, { d: 0, r: 0.013, color: '#2563eb' }]
+              : c.type === 'retorno_acs' ? [{ d: 0, r: 0.016, color: '#1f2937' }, { d: 0, r: 0.011, color: '#f97316' }]
                 : [{ d: 0, r: 0.012, color: '#f59e0b' }];
 
   // Ruta 3D: sale del equipo (por encima o lateral), recorre los puntos marcados

@@ -12,7 +12,10 @@ let total = 0;
 for (const a of APARTADOS) total += elementosDeApartado(a.id).length;
 // Las protecciones y el mando de cuadro (aparamenta) salen además dentro de Electricidad.
 const aparamenta = elementosDeApartado('aparamenta').length;
-assert.equal(total, ELEMENTOS.length + aparamenta, 'todo equipo está en su apartado (y la aparamenta también en Electricidad)');
+// Los menús de aerotermia, solar térmica, UTA, VRF, gas y fontanería enseñan también equipos de otros menús (se cuentan aparte).
+let repetidos = 0;
+for (const a of ['aerotermia', 'solar_termica', 'uta', 'vrf', 'gas', 'fontaneria']) repetidos += elementosDeApartado(a).filter((e) => apartadoDe(e) !== a).length;
+assert.equal(total, ELEMENTOS.length + aparamenta + repetidos, 'todo equipo está en su apartado (y la aparamenta también en Electricidad)');
 assert.ok(elementosDeApartado('electricidad').some((e) => e.id === 'magnetotermico') && elementosDeApartado('electricidad').some((e) => e.id === 'contactor'), 'magnetotérmicos y contactores en Electricidad');
 for (const e of ELEMENTOS) assert.ok(ids.has(apartadoDe(e)), `${e.id} sin apartado`);
 assert.ok(elementosDeApartado('aparamenta').some((e) => e.id === 'magnetotermico'));
