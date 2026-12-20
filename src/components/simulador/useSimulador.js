@@ -33,6 +33,7 @@ export function useSimulador(cfg) {
       if (e.desc && !e.desc.activo) { e.desc.manual = true; cfg.paso(e, entRef.current, 1); e.log.unshift({ t: e.t, texto: 'Desescarche forzado a mano', nivel: 'info', tipo: 'info' }); }
     } else if (nombre === 'paraDesescarche') { if (e.desc?.activo) { e.desc.activo = false; e.desc.desdeUlt = 0; e.log.unshift({ t: e.t, texto: 'Desescarche cortado a mano', nivel: 'info', tipo: 'info' }); } }
     else if (nombre === 'hielo') e.hielo = arg;
+    else if (nombre === 'recargar') { e.perdido = 0; e.log.unshift({ t: e.t, texto: 'Refrigerante recargado hasta la carga original', nivel: 'info', tipo: 'info' }); }
     else if (nombre === 'rearmar') cfg.rearmar(e, entRef.current);
     else if (nombre === 'silenciar') e.sirenaSilenciada = !e.sirenaSilenciada;
     recalcula();

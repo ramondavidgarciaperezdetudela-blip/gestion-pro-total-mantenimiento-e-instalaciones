@@ -4,6 +4,7 @@ export const OBJETIVOS = {
   compresor: 'Compresor', vent_cond: 'Ventilador del condensador', vent_evap: 'Ventiladores del evaporador',
   solenoide: 'Válvula solenoide de líquido', resistencias: 'Resistencias de desescarche', ventilador: 'Ventilador de aire',
   compuerta: 'Compuerta motorizada', climatizadora: 'Unidad de climatización',
+  bomba_evap: 'Bomba de agua fría', bomba_cond: 'Bomba de condensación', torre: 'Ventilador de la torre', valvula_agua: 'Válvula de agua de la batería',
 };
 
 /**

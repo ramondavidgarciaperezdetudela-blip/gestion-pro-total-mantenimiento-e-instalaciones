@@ -15,6 +15,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.196.0]
+
+### Simulador: elegir tipo y muchos más fallos
+- Al abrir Simulación se pide primero el tipo de simulador: refrigeración (cámara), climatización (split), grupo de frío, conductos, enfriadora por aire, enfriadora por agua con torre de refrigeración, UTA y VRV/VRF. Cada uno con sus datos editables, su esquema y sus elementos pulsables.
+- Nuevos fallos en frío y clima: apertura de la válvula de expansión (de cerrada a inundada), fugas de gas refrigerante por zona (evaporador, condensador, soldadura, Schrader, visor) con carga que se pierde, y recarga.
+- Red eléctrica: monofásica o trifásica, falta de fase R/S/T, secuencia invertida, falta de neutro, sin tensión, tensión baja o alta, diferencial, cable de mando cortado, cable del ventilador y comunicación entre condensadora y evaporadora.
+- Enfriadora: flujostato, antihielo, filtro Y, bombas, torre (nivel, ventilador, incrustación). UTA: filtros, compuertas, batería, válvula de 3 vías, humo. VRV/VRF: EEV por unidad interior, bus F1-F2, direcciones y placa exterior.
+- Documentos, órdenes de servicio, fichas de máquinas, diario de equipos e informe de aseguradora: nuevos tipos de equipo (grupo de frío, central frigorífica, enfriadora por aire y por agua, torre de refrigeración, UTA, VRF/VRV, conductos, condensador evaporativo, enfriador seco, túnel de congelación).
+- Se retira del repositorio un archivo de pruebas que se había colado en la 1.195.0.
+
 ## [1.195.0] - 2026-12-20
 
 ### Añadido

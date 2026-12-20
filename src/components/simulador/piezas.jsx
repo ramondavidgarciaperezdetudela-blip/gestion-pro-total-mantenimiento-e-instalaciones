@@ -35,6 +35,12 @@ export const Simbolos = {
   compuerta: ({ apertura = 100 }) => <g><rect x="-18" y="-26" width="36" height="52" {...S} /><path d={`M -14 0 L ${14} ${-(apertura / 100) * 22}`} stroke={COL.tinta} strokeWidth="3" /></g>,
   split: () => <g><rect x="-48" y="-18" width="96" height="36" rx="8" {...S} /><path d="M -34 10 L 34 10" stroke={COL.tinta} strokeWidth="3" /></g>,
   humo: () => <g><circle r="13" {...S} /><circle r="3" fill={COL.tinta} /></g>,
+  torre: ({ marcha }) => <g><path d="M -34 28 L -26 -26 L 26 -26 L 34 28 Z" {...S} /><circle cy="-34" r="14" {...S} />{[0, 120, 240].map((a) => <path key={a} transform={`translate(0 -34) rotate(${a})`} d="M 0 0 C 3 -6 8 -11 3 -13 C -1 -10 -3 -5 0 0" fill="#94a3b8" stroke={COL.tinta} strokeWidth="1" />)}{[-16, 0, 16].map((x) => <path key={x} d={`M ${x} -18 L ${x * 1.2} 22`} stroke="#38bdf8" strokeWidth="2" strokeDasharray={marcha ? '4 3' : '0'} />)}</g>,
+  bateria: () => <g><rect x="-30" y="-26" width="60" height="52" {...S} />{[-18, -6, 6, 18].map((x) => <path key={x} d={`M ${x} -26 L ${x} 26`} stroke="#38bdf8" strokeWidth="3" />)}</g>,
+  valvula3v: ({ apertura = 100 }) => <g><path d="M -22 -12 L 0 0 L -22 12 Z M 22 -12 L 0 0 L 22 12 Z M -12 22 L 0 0 L 12 22 Z" {...S} /><text y="-18" fontSize="11" fontWeight="700" textAnchor="middle" fill={COL.tinta}>{apertura}%</text></g>,
+  edificio: () => <g><rect x="-34" y="-30" width="68" height="60" {...S} />{[-18, 0, 18].map((x) => [-16, 4, 22].map((y) => <rect key={`${x}${y}`} x={x - 5} y={y - 6} width="10" height="9" fill="#bae6fd" stroke={COL.tinta} strokeWidth="1" />))}</g>,
+  flujostato: () => <g><rect x="-16" y="-16" width="32" height="32" rx="4" {...S} /><path d="M -8 6 L 8 -6" stroke={COL.tinta} strokeWidth="2" /><text y="14" fontSize="9" fontWeight="700" textAnchor="middle" fill={COL.tinta}>FLUJO</text></g>,
+  cuadro: () => <g><rect x="-26" y="-30" width="52" height="60" rx="4" {...S} /><path d="M -14 -16 L 14 -16 M -14 -4 L 14 -4 M -14 8 L 14 8" stroke={COL.tinta} strokeWidth="2" /><circle cx="-8" cy="20" r="3" fill="#16a34a" /><circle cx="6" cy="20" r="3" fill="#dc2626" /></g>,
   bomba: () => <g><circle r="14" {...S} /><path d="M -6 6 L 0 -8 L 6 6 Z" fill={COL.tinta} /></g>,
 };
 
