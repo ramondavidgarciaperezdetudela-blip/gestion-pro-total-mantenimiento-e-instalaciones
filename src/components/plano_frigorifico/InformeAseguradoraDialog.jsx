@@ -18,7 +18,11 @@ const TIPOS = [
   { id: 'vrf', label: 'VRF / VRV' },
   { id: 'conductos', label: 'Conductos' },
   { id: 'electrico', label: 'Eléctrico' },
-  { id: 'solar', label: 'Solar' },
+  { id: 'solar', label: 'Solar fotovoltaica' },
+  { id: 'solar_termica', label: 'Solar térmica' },
+  { id: 'aerotermia', label: 'Aerotermia' },
+  { id: 'caldera', label: 'Caldera / calefacción' },
+  { id: 'gas', label: 'Instalación de gas' },
   { id: 'fontaneria', label: 'Fontanería' },
   { id: 'otro', label: 'Otro' },
 ];
