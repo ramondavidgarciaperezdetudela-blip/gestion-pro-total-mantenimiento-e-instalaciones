@@ -1,0 +1,15 @@
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const [,, sis='frio', modo='simbolo', out='/tmp/sim-esq.png'] = process.argv;
+const b = await chromium.launch();
+const p = await (await b.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
+const U='http://localhost:5220/';
+await p.goto(U,{timeout:180000}); await p.getByText('Solo en este dispositivo').click().catch(()=>{}); await p.getByText('Empezar').click().catch(()=>{});
+await p.waitForTimeout(2500);
+await p.goto(U+`Simulador?sistema=${sis}`,{timeout:180000}); await p.waitForTimeout(5000);
+await p.locator('div.fixed.inset-0.z-50 button').first().click({timeout:3000}).catch(()=>{});
+if (modo==='imagen') await p.locator('[data-prueba=vista-imagen]').click();
+await p.waitForTimeout(1500);
+await p.locator(`[data-prueba=esquema-${sis}]`).screenshot({path:out});
+await b.close();

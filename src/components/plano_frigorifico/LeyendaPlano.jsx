@@ -18,7 +18,9 @@ export default function LeyendaPlano() {
     { id: 'estructura', label: 'Estructura' },
   ];
   const conexiones = [
-    { id: 'refrigerante', label: 'Tubería refrigerante', estilo: '8 5' },
+    { id: 'refrigerante', label: 'Tubería refrigerante (alta y baja)', estilo: '8 5' },
+    { id: 'baja', label: 'Línea de baja (aspiración)', estilo: 'sólido', color: '#2563eb' },
+    { id: 'alta', label: 'Línea de alta (líquido)', estilo: 'sólido', color: '#ef4444' },
     { id: 'electrica', label: 'Eléctrica', estilo: '2 4' },
     { id: 'conducto', label: 'Conducto', estilo: 'sólido' },
     { id: 'desague', label: 'Desagüe', estilo: '12 4 2 4' },
@@ -42,7 +44,7 @@ export default function LeyendaPlano() {
         {conexiones.map((c) => (
           <div key={c.id} className="flex items-center gap-1.5 text-[10px]">
             <svg width="20" height="6" className="flex-shrink-0">
-              <line x1="0" y1="3" x2="20" y2="3" stroke={CONN_COLORS[c.id]} strokeWidth="2.5"
+              <line x1="0" y1="3" x2="20" y2="3" stroke={c.color || CONN_COLORS[c.id]} strokeWidth="2.5"
                 strokeDasharray={c.estilo === 'sólido' ? undefined : c.estilo} />
             </svg>
             <span className="text-muted-foreground">{c.label}</span>

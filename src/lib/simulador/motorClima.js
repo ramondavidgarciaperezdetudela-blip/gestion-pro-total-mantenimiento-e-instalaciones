@@ -10,6 +10,7 @@ export const ENTRADAS_CLIMA = {
   caudalNom: 650, ventInt: 'ok', ventExt: 'ok', velocidadInt: 100, filtroSucio: 0, suciedadExt: 0,
   carga: 100, obstruccion: 0, shAjuste: 7, bombaCondensados: 'ok', comunicacion: 'ok', fugaPPM: 0, fugaUmbral: 500,
   apCorte: 40, bpCorte: 2.0, tDescargaMax: 115, matriz: {},
+  sondaOffset: 0, contactor: 'ok', placa: 'ok', valvula4v: 'ok',
 };
 const FAN = { ok: 1, lento: 0.55, parado: 0.1 };
 const ES = (v) => v === 'parado';
@@ -43,6 +44,12 @@ export const ALARMAS_CLIMA = [
     causa: 'La sonda de descarga marca por encima del máximo.', revisar: 'Falta de gas, condensación alta, recalentamiento alto.' },
   { id: 'condensados', nombre: 'Bomba de condensados averiada: nivel alto', nivel: 'disparo', retardo: 60, parada: ['compresor'],
     cond: ({ ent }) => ent.bombaCondensados === 'fallo', causa: 'El flotador de seguridad corta la unidad para evitar goteras.', revisar: 'Bomba, manguera obstruida, pendiente.' },
+  { id: 'placa', nombre: 'Placa electrónica averiada: la unidad no responde', nivel: 'disparo', retardo: 5, parada: ['compresor', 'vent_cond', 'vent_evap'],
+    cond: ({ ent }) => ent.placa === 'fallo', causa: 'La placa no gobierna compresor ni ventiladores.', revisar: 'Alimentación de la placa, fusible, relés, condensadores electrolíticos.' },
+  { id: 'sin_arranque', nombre: 'Orden de marcha pero el compresor no arranca (contactor)', nivel: 'aviso', retardo: 240,
+    cond: ({ ent, est }) => est.pedido && ent.contactor === 'abierto', causa: 'El termostato pide marcha pero el contactor no cierra.', revisar: 'Bobina, contactos y circuito de mando.' },
+  { id: 'v4v', nombre: 'Válvula de 4 vías atascada', nivel: 'aviso', retardo: 60,
+    cond: ({ ent, est, m }) => ent.valvula4v === 'atascada' && est.marcha && m.Qutil < 0.4 * ent.qNom, causa: 'No invierte el ciclo: en calor sigue dando frío o al revés, poca potencia útil.', revisar: 'Bobina de la válvula, temperatura de los dos tubos de la válvula, presiones igualadas.' },
   { id: 'vent_int', nombre: 'Ventilador interior parado', nivel: 'aviso', retardo: 5,
     cond: ({ ent }) => ES(ent.ventInt), causa: 'Sin caudal de aire por la evaporadora.', revisar: 'Motor, condensador, turbina, placa.' },
   { id: 'vent_ext', nombre: 'Ventilador exterior parado', nivel: 'aviso', retardo: 5,
@@ -78,10 +85,11 @@ export function pasoClima(est, ent, dt, { solo = false } = {}) {
   }
   // Termostato
   let quiere = est.pedido;
-  const e = calor ? ent.consigna - est.tInt : est.tInt - ent.consigna; // >0: hace falta
+  const tLeida = est.tInt + (ent.sondaOffset || 0);
+  const e = calor ? ent.consigna - tLeida : tLeida - ent.consigna; // >0: hace falta
   if (e > ent.difTermostato / 2) quiere = true; else if (e < -ent.difTermostato / 2) quiere = false;
   est.pedido = quiere;
-  const marcha = est.pedido && !paradas.has('compresor') && (est.marcha || est.sinMarcha >= 180);
+  const marcha = ent.contactor === 'abierto' ? false : ((ent.contactor === 'pegado' && !paradas.has('compresor')) || (est.pedido && !paradas.has('compresor') && (est.marcha || est.sinMarcha >= 180)));
   const estadoMotor = ent.compEstado === 'ok' ? 'ok' : ent.compEstado === 'falta_fase' ? 'monofasico' : ent.compEstado;
   const marchaFisica = marcha ? estadoMotor : 'parado';
   const ventInt = paradas.has('vent_evap') ? 'parado' : ent.ventInt;
@@ -95,7 +103,8 @@ export function pasoClima(est, ent, dt, { solo = false } = {}) {
     rend: ent.rendimiento / 100, carga: ent.carga, obstruccion: ent.obstruccion / 100, shAjuste: ent.shAjuste,
     fe: inv ? 1 : calor ? fExt : fInt, fc: inv ? 1 : calor ? fInt : fExt, hielo: calor && !inv ? est.hielo : 0, suciedad: ent.suciedadExt / 100, incond: 0, marcha: marchaFisica,
   });
-  const Qutil = calor ? c.Q + c.W : c.Q;
+  const fv = ent.valvula4v === 'atascada' ? 0.25 : 1;
+  const Qutil = (calor ? c.Q + c.W : c.Q) * fv;
   if (!solo) {
     est.marcha = marcha; est.sinMarcha = marcha ? 0 : est.sinMarcha + dt;
     const flujo = est.desc.activo ? -Math.min(c.Q, 1.5) : Qutil;

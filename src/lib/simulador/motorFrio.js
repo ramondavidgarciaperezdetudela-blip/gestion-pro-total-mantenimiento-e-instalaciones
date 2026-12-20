@@ -11,6 +11,8 @@ export const ENTRADAS_FRIO = {
   carga: 100, shAjuste: 7, obstruccionTXV: 0, filtroSec: 0, solenoide: true,
   apCorte: 26, bpCorte: 0.2, bpDif: 0.8, aceiteMin: 0.65, tDescargaMax: 130, alarmaAlta: 6, alarmaBaja: 5, alarmaPuertaMin: 3,
   fugaPPM: 0, fugaUmbral: 500, seta: false, matriz: {},
+  // Elementos que pueden fallar y que antes no se podían tocar
+  resistencias: 'ok', sondaDesc: 'ok', sondaOffset: 0, contactor: 'ok',
 };
 
 const FAN = { ok: 1, lento: 0.55, parado: 0.1 };
@@ -65,13 +67,21 @@ export const ALARMAS_FRIO = [
     cond: ({ ent }) => ent.filtroSec >= 40, causa: 'Caída de temperatura en el filtro y líquido que se evapora antes de la válvula.', revisar: 'Medir ΔT entre entrada y salida del filtro y sustituirlo.' },
   { id: 'incond', nombre: 'Posibles incondensables (aire en el circuito)', nivel: 'aviso', retardo: 10,
     cond: ({ ent }) => ent.incond >= 1.5, causa: 'Presión de alta superior a la de saturación a la temperatura de condensación.', revisar: 'Recuperar gas, hacer vacío y recargar.' },
+  { id: 'resist_quemadas', nombre: 'Resistencias de desescarche sin calentar', nivel: 'aviso', retardo: 90,
+    cond: ({ ent, est }) => est.desc.activo && ent.resistencias === 'quemadas', causa: 'Durante el desescarche el hielo no se funde: las resistencias no consumen.', revisar: 'Medir resistencia (ohmios) y consumo de cada una, contactor de desescarche, fusibles.' },
+  { id: 'desc_largo', nombre: 'Desescarche demasiado largo (terminó por tiempo)', nivel: 'aviso', retardo: 0,
+    cond: ({ est }) => est.desc.largo, causa: 'El desescarche no ha terminado por temperatura: sonda de fin averiada o resistencias insuficientes.', revisar: 'Sonda de fin de desescarche, resistencias, reloj de desescarche.' },
+  { id: 'sin_arranque', nombre: 'Orden de marcha pero el compresor no arranca (contactor)', nivel: 'aviso', retardo: 240,
+    cond: ({ ent, est }) => est.pedido && ent.contactor === 'abierto', causa: 'El termostato pide frío pero el contactor no cierra.', revisar: 'Bobina del contactor, contactos, circuito de mando y seguridades en serie.' },
+  { id: 'contactor_pegado', nombre: 'Compresor que no para (contactor pegado)', nivel: 'aviso', retardo: 600,
+    cond: ({ ent, est }) => ent.contactor === 'pegado' && est.marcha && est.tCam < ent.tConsigna - 2, causa: 'La cámara baja por debajo de la consigna y el compresor sigue en marcha.', revisar: 'Contactos soldados del contactor; cortar la alimentación y sustituirlo.' },
   { id: 'desescarche', nombre: 'Desescarche en curso', nivel: 'info', retardo: 0, parada: [],
     cond: ({ est }) => est.desc.activo, causa: 'Fase de desescarche programada.', revisar: '' },
 ];
 
 export function nuevoEstadoFrio(ent = ENTRADAS_FRIO) {
   return { t: 0, tCam: ent.tIni, hielo: 0, marcha: false, pedido: false, sinMarcha: 999, puertaSeg: 0, alarmas: {}, log: [], hist: [], ultHist: -999,
-    desc: { activo: false, desdeUlt: 0, manual: false, durada: 0 }, sirenaSilenciada: false };
+    desc: { activo: false, desdeUlt: 0, manual: false, durada: 0, largo: false }, sirenaSilenciada: false };
 }
 
 /** Variables físicas con lo que hay ahora (sin avanzar el tiempo). */
@@ -95,22 +105,27 @@ export function pasoFrio(est, ent, dt, { solo = false } = {}) {
     est.desc.desdeUlt += dt;
     if (!est.desc.activo && (est.desc.manual || est.desc.desdeUlt >= ent.descarcheCadaH * 3600) && !paradas.has('compresor_bloq')) { est.desc.activo = true; est.desc.manual = false; est.desc.durada = 0; est.log.unshift({ t: est.t, texto: 'Comienza el desescarche', nivel: 'info', tipo: 'info' }); }
     if (est.desc.activo) {
-      est.desc.durada += dt; est.hielo = Math.max(0, est.hielo - dt / 1200);
-      if (est.hielo <= 0 && est.desc.durada > 120) { est.desc.activo = false; est.desc.desdeUlt = 0; est.log.unshift({ t: est.t, texto: 'Fin del desescarche', nivel: 'info', tipo: 'info' }); }
+      const resistOk = ent.resistencias === 'ok' && !paradas.has('resistencias');
+      est.desc.durada += dt; est.hielo = Math.max(0, est.hielo - dt * (resistOk ? 1 / 1200 : 1 / 24000));
+      const finPorTemp = est.hielo <= 0 && ent.sondaDesc === 'ok' && est.desc.durada > 420;
+      const finPorTiempo = est.desc.durada >= 2400 || (est.hielo <= 0 && est.desc.durada > 420 && ent.sondaDesc !== 'ok' && est.desc.durada >= 1500);
+      if (finPorTemp || finPorTiempo) { est.desc.largo = !finPorTemp; est.desc.activo = false; est.desc.desdeUlt = 0; est.log.unshift({ t: est.t, texto: finPorTemp ? 'Fin del desescarche' : 'Fin del desescarche por tiempo máximo', nivel: finPorTemp ? 'info' : 'aviso', tipo: 'info' }); }
     }
   }
   // Termostato con histéresis y retardo anticorto
   const puedeArrancar = !paradas.has('compresor') && !est.desc.activo;
   let quiere = est.pedido;
-  if (est.tCam > ent.tConsigna + ent.difTermostato) quiere = true; else if (est.tCam < ent.tConsigna) quiere = false;
+  const tLeida = est.tCam + (ent.sondaOffset || 0);
+  if (tLeida > ent.tConsigna + ent.difTermostato) quiere = true; else if (tLeida < ent.tConsigna) quiere = false;
   est.pedido = quiere && !est.desc.activo;
-  const marcha = est.pedido && puedeArrancar && (est.marcha || est.sinMarcha >= 180);
+  const quedaPegado = ent.contactor === 'pegado' && !paradas.has('compresor') && !est.desc.activo;
+  const marcha = ent.contactor === 'abierto' ? false : (quedaPegado || (est.pedido && puedeArrancar && (est.marcha || est.sinMarcha >= 180)));
   const estadoMotor = ent.compEstado === 'ok' ? 'ok' : ent.compEstado === 'falta_fase' ? 'monofasico' : ent.compEstado;
   const marchaFisica = marcha ? estadoMotor : 'parado';
   const { c, evapFan, condFan } = fisica(est, ent, paradas, marchaFisica);
   if (!solo) {
     est.marcha = marcha; est.sinMarcha = marcha ? 0 : est.sinMarcha + dt;
-    const resist = est.desc.activo && !paradas.has('resistencias');
+    const resist = est.desc.activo && !paradas.has('resistencias') && ent.resistencias === 'ok';
     const carga = ent.cargaTermica + (ent.puerta ? 2.5 : 0) + (evapFan !== 'parado' ? 0.25 : 0) + (resist ? 0.8 : 0);
     est.tCam = limita(est.tCam + dt * (carga - c.Q) / ent.capTermica, -45, ent.tAmb + 8);
     if (marcha && c.Te < -1 && evapFan !== 'parado') est.hielo = Math.min(1, est.hielo + dt * 2.5e-5 * (1 + (ent.puerta ? 2 : 0)));
@@ -122,7 +137,7 @@ export function pasoFrio(est, ent, dt, { solo = false } = {}) {
   const difAceite = marcha ? 3.2 * limita((ent.aceite - 15) / 70, 0, 1) : 0;
   const m = {
     ...c, I, I0, difAceite, tCam: est.tCam, hielo: est.hielo, evapFan, condFan, marcha: est.marcha, pedido: est.pedido,
-    desescarche: est.desc.activo, SHok: c.SH, dtCond: c.Tc - ent.tAmb, dtFiltro: ent.filtroSec * 0.08, cargaTermicaTotal: ent.cargaTermica,
+    desescarche: est.desc.activo, descDurada: est.desc.durada, SHok: c.SH, dtCond: c.Tc - ent.tAmb, dtFiltro: ent.filtroSec * 0.08, cargaTermicaTotal: ent.cargaTermica,
     paradas, sirena: sirena && !est.sirenaSilenciada, ventEmergencia,
   };
   if (!solo) actualizarAlarmas(est, defs, { m, ent, est }, dt);

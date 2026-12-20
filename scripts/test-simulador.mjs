@@ -52,5 +52,35 @@ ok(act(r.est).includes('filtro'), 'vent: filtro colmatado');
 r = corre(pasoVent, nuevoEstadoVent, { ...ENTRADAS_VENT, personas: 60 }, 7200);
 ok(act(r.est).includes('rite'), 'vent: ocupación excesiva incumple RITE');
 
+// --- Desescarche manual, resistencias, contactor y sonda ---
+{
+  const ent = { ...ENTRADAS_FRIO }; const est = nuevoEstadoFrio(ent);
+  for (let t = 0; t < 3600; t += 5) pasoFrio(est, ent, 5);
+  est.desc.manual = true; est.hielo = 0.5; let m = pasoFrio(est, ent, 5);
+  ok(m.desescarche && est.desc.activo, 'frio: el desescarche forzado empieza');
+  for (let t = 0; t < 300; t += 5) m = pasoFrio(est, ent, 5);
+  ok(est.desc.activo, 'frio: el desescarche dura al menos 7 minutos');
+  for (let t = 0; t < 1200; t += 5) m = pasoFrio(est, ent, 5);
+  ok(!est.desc.activo && est.hielo < 0.05, 'frio: con resistencias el desescarche funde el hielo y termina');
+}
+{
+  const ent = { ...ENTRADAS_FRIO, resistencias: 'quemadas' }; const est = nuevoEstadoFrio(ent);
+  for (let t = 0; t < 3600; t += 5) pasoFrio(est, ent, 5);
+  est.desc.manual = true; est.hielo = 0.8;
+  for (let t = 0; t < 1500; t += 5) pasoFrio(est, ent, 5);
+  ok(est.hielo > 0.5, 'frio: con resistencias quemadas el hielo no se funde ' + est.hielo.toFixed(2));
+  ok(act(est).includes('resist_quemadas'), 'frio: avisa de resistencias sin calentar ' + act(est));
+}
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, contactor: 'abierto' }, 3 * 3600);
+ok(!r.m.marcha && r.m.tCam > -10 && act(r.est).includes('sin_arranque'), 'frio: contactor abierto, no arranca y avisa');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, contactor: 'pegado', tConsigna: -10 }, 6 * 3600);
+ok(r.m.marcha && r.m.tCam < -12, 'frio: contactor pegado, no para y la cámara baja de más ' + r.m.tCam.toFixed(1));
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, sondaOffset: -4 }, 8 * 3600);
+ok(r.m.tCam > -18, 'frio: sonda que marca de menos deja la cámara más caliente ' + r.m.tCam.toFixed(1));
+r = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA, placa: 'fallo' }, 1800);
+ok(!r.m.marcha && act(r.est).includes('placa'), 'clima: placa averiada para la unidad');
+r = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA, valvula4v: 'atascada' }, 3600);
+ok(r.m.Qutil < 1.5, 'clima: válvula de 4 vías atascada da poca potencia ' + r.m.Qutil.toFixed(2));
+
 if (fallos) { console.error(fallos + ' fallo(s)'); process.exit(1); }
 console.log('Simulador OK');
