@@ -1,5 +1,6 @@
 // Simulador de climatización (split, cassette, conductos): frío y bomba de calor, con sus seguridades.
 import { resolverCiclo, limita } from './ciclo.js';
+import { ENTRADAS_ELEC, efectoRed, efectoTXV, avanzaFuga, cargaEfectiva, ppmFuga, alarmasElectricas } from './electrico.js';
 import { actualizarAlarmas, calcularParadas, rearmar as rearmarAlarmas } from './alarmas.js';
 
 export const GASES_CLIMA_SIM = ['R-410A', 'R-32', 'R-454B', 'R-22', 'R-407C', 'R-134a', 'R-290'];
@@ -11,18 +12,19 @@ export const ENTRADAS_CLIMA = {
   carga: 100, obstruccion: 0, shAjuste: 7, bombaCondensados: 'ok', comunicacion: 'ok', fugaPPM: 0, fugaUmbral: 500,
   apCorte: 40, bpCorte: 2.0, tDescargaMax: 115, matriz: {},
   sondaOffset: 0, contactor: 'ok', placa: 'ok', valvula4v: 'ok',
+  ...ENTRADAS_ELEC, alimentacion: 'monofasica', redFallo: 'ok',
 };
 const FAN = { ok: 1, lento: 0.55, parado: 0.1 };
 const ES = (v) => v === 'parado';
 
 export const ALARMAS_CLIMA = [
   { id: 'fuga_gas', nombre: 'Detector de fugas: refrigerante en el local', nivel: 'disparo', retardo: 0, enclava: true, parada: ['compresor', 'vent_cond'], sirena: true, ventEmergencia: true,
-    cond: ({ ent }) => ent.fugaPPM >= ent.fugaUmbral, rearmar: ({ ent }) => ent.fugaPPM < ent.fugaUmbral * 0.5,
+    cond: ({ m, ent }) => m.fugaPPM >= ent.fugaUmbral, rearmar: ({ m, ent }) => m.fugaPPM < ent.fugaUmbral * 0.5,
     causa: 'Concentración de gas por encima del umbral (con gases inflamables R-32 o R-290 es crítico).', revisar: 'Ventilar, cortar focos de ignición, buscar la fuga.' },
   { id: 'comunicacion', nombre: 'Error de comunicación interior-exterior', nivel: 'disparo', retardo: 10, parada: ['compresor', 'vent_cond', 'vent_evap'],
-    cond: ({ ent }) => ent.comunicacion === 'error', causa: 'La unidad exterior no recibe la señal de la interior.', revisar: 'Cable de comunicación, polaridad, placa electrónica.' },
+    cond: ({ ent }) => ent.comunicacion !== 'ok', causa: 'La unidad exterior no recibe la señal de la interior (cable cortado, fase y neutro cruzados o placa).', revisar: 'Cable de comunicación, polaridad L-N-señal, regleta, placa electrónica.' },
   { id: 'falta_fase', nombre: 'Falta de fase o secuencia', nivel: 'disparo', retardo: 2, enclava: true, parada: ['compresor'],
-    cond: ({ ent, est }) => ent.compEstado === 'falta_fase' && est.pedido, rearmar: ({ ent }) => ent.compEstado !== 'falta_fase',
+    cond: ({ m, ent, est }) => (ent.compEstado === 'falta_fase' || (ent.releFases && m.red.faltaFase)) && est.pedido, rearmar: ({ m, ent }) => ent.compEstado !== 'falta_fase' && !m.red.faltaFase,
     causa: 'Falta una fase en la alimentación del compresor trifásico.', revisar: 'Tensión por fase, contactor y fusibles.' },
   { id: 'presostato_alta', nombre: 'Alta presión: seguridad disparada', nivel: 'disparo', retardo: 0, enclava: true, parada: ['compresor'],
     cond: ({ m, ent }) => m.pAlta >= ent.apCorte, rearmar: ({ m, ent }) => m.pAlta < ent.apCorte - 6,
@@ -34,7 +36,7 @@ export const ALARMAS_CLIMA = [
     cond: ({ m, est, ent }, act) => ent.modo === 'frio' && ((est.marcha && m.Te < -1) || (act && m.Te < 6)),
     causa: 'La batería interior baja de 0 °C y se forma hielo.', revisar: 'Filtro sucio, ventilador lento, falta de gas, temperatura exterior baja.' },
   { id: 'termico_compresor', nombre: 'Térmico del compresor disparado', nivel: 'disparo', retardo: 3, enclava: true, parada: ['compresor'],
-    cond: ({ m, ent }) => m.I > ent.ith, rearmar: ({ ent, m }) => ent.compEstado !== 'gripado' && ent.compEstado !== 'falta_fase' && m.I0 <= ent.ith,
+    cond: ({ m, ent }) => m.I > ent.ith, rearmar: ({ ent, m }) => ent.compEstado !== 'gripado' && ent.compEstado !== 'falta_fase' && !m.red.faltaFase && m.I0 <= ent.ith,
     causa: 'Intensidad por encima del ajuste.', revisar: 'Compresor gripado, alta presión, tensión baja, falta de fase.' },
   { id: 'fallo_motor', nombre: 'Fallo del motor del compresor', nivel: 'disparo', retardo: 5, enclava: true, parada: ['compresor'],
     cond: ({ ent, est }) => ent.compEstado === 'motor_quemado' && est.pedido, rearmar: ({ ent }) => ent.compEstado !== 'motor_quemado',
@@ -68,10 +70,11 @@ export const ALARMAS_CLIMA = [
     cond: ({ est, ent }) => (ent.modo === 'frio' ? est.tInt > ent.consigna + 2.5 : est.tInt < ent.consigna - 2.5), causa: 'La potencia no cubre la carga o la máquina está parada.', revisar: 'Potencia, carga térmica, filtros, gas, seguridades.' },
   { id: 'desescarche', nombre: 'Desescarche de la exterior en curso', nivel: 'info', retardo: 0, parada: [],
     cond: ({ est }) => est.desc.activo, causa: 'Inversión de ciclo para fundir el hielo.', revisar: '' },
+  ...alarmasElectricas(['compresor', 'vent_cond', 'vent_evap'], { mando: false }),
 ];
 
 export function nuevoEstadoClima(ent = ENTRADAS_CLIMA) {
-  return { t: 0, tInt: ent.tInt, hielo: 0, marcha: false, pedido: false, sinMarcha: 999, alarmas: {}, log: [], hist: [], ultHist: -999,
+  return { t: 0, perdido: 0, tInt: ent.tInt, hielo: 0, marcha: false, pedido: false, sinMarcha: 999, alarmas: {}, log: [], hist: [], ultHist: -999,
     desc: { activo: false, durada: 0 }, sirenaSilenciada: false };
 }
 
@@ -89,8 +92,9 @@ export function pasoClima(est, ent, dt, { solo = false } = {}) {
   const e = calor ? ent.consigna - tLeida : tLeida - ent.consigna; // >0: hace falta
   if (e > ent.difTermostato / 2) quiere = true; else if (e < -ent.difTermostato / 2) quiere = false;
   est.pedido = quiere;
-  const marcha = ent.contactor === 'abierto' ? false : ((ent.contactor === 'pegado' && !paradas.has('compresor')) || (est.pedido && !paradas.has('compresor') && (est.marcha || est.sinMarcha >= 180)));
-  const estadoMotor = ent.compEstado === 'ok' ? 'ok' : ent.compEstado === 'falta_fase' ? 'monofasico' : ent.compEstado;
+  const red = efectoRed(ent); const txv = efectoTXV(ent);
+  const marcha = ent.contactor === 'abierto' || red.noArranca || red.sinTension ? false : ((ent.contactor === 'pegado' && !paradas.has('compresor')) || (est.pedido && !paradas.has('compresor') && (est.marcha || est.sinMarcha >= 180)));
+  const estadoMotor = ent.compEstado === 'ok' ? red.motor : ent.compEstado === 'falta_fase' ? 'monofasico' : ent.compEstado;
   const marchaFisica = marcha ? estadoMotor : 'parado';
   const ventInt = paradas.has('vent_evap') ? 'parado' : ent.ventInt;
   const ventExt = paradas.has('vent_cond') ? 'parado' : ent.ventExt;
@@ -100,13 +104,13 @@ export function pasoClima(est, ent, dt, { solo = false } = {}) {
   const c = resolverCiclo({
     gas: ent.gas, tFuente: inv ? est.tInt : calor ? ent.tExt : est.tInt, tSumidero: inv ? ent.tExt : calor ? est.tInt : ent.tExt,
     UAe: 0.2 * (ent.qNom / 3.5), UAc: 0.28 * (ent.qNom / 3.5), qRef: ent.qNom * (calor ? 1.0 : 1), wRef: ent.wNom, ratioRef: 3.3, teRef: calor ? 0 : 7, tcRef: 45,
-    rend: ent.rendimiento / 100, carga: ent.carga, obstruccion: ent.obstruccion / 100, shAjuste: ent.shAjuste,
+    rend: ent.rendimiento / 100 * red.rendF, carga: cargaEfectiva(est, ent), inundacion: txv.inundacion, obstruccion: limita(ent.obstruccion / 100 + txv.cierre, 0, 1), shAjuste: ent.shAjuste,
     fe: inv ? 1 : calor ? fExt : fInt, fc: inv ? 1 : calor ? fInt : fExt, hielo: calor && !inv ? est.hielo : 0, suciedad: ent.suciedadExt / 100, incond: 0, marcha: marchaFisica,
   });
   const fv = ent.valvula4v === 'atascada' ? 0.25 : 1;
   const Qutil = (calor ? c.Q + c.W : c.Q) * fv;
   if (!solo) {
-    est.marcha = marcha; est.sinMarcha = marcha ? 0 : est.sinMarcha + dt;
+    est.marcha = marcha; est.sinMarcha = marcha ? 0 : est.sinMarcha + dt; avanzaFuga(est, ent, dt);
     const flujo = est.desc.activo ? -Math.min(c.Q, 1.5) : Qutil;
     const carga = calor ? ent.cargaLocal * limita((est.tInt - ent.tExt) / Math.max(5, 20 - ent.tExt), 0, 2.5)
       : ent.cargaLocal * limita((ent.tExt - est.tInt + 8) / Math.max(4, ent.tExt - 24 + 8), 0, 2.5);
@@ -114,12 +118,12 @@ export function pasoClima(est, ent, dt, { solo = false } = {}) {
     if (calor && marcha && c.Te < 0.5 && ent.tExt < 7 && !est.desc.activo) est.hielo = Math.min(1, est.hielo + dt * 1.4e-4 * (1 + (7 - ent.tExt) / 7));
     est.t += dt;
   }
-  const I0 = c.W > 0 ? ent.inom * c.W / ent.wNom : 0;
+  const I0 = c.W > 0 ? ent.inom * c.W / ent.wNom * red.fI : 0;
   const I = marchaFisica === 'gripado' ? ent.inom * 5 : marchaFisica === 'motor_quemado' ? 0 : marchaFisica === 'monofasico' ? I0 * 2.6 : I0;
   const caudalRel = fInt;
   const dtAire = caudalRel > 0.02 ? Qutil / (0.2171 * (ent.caudalNom / 650) * caudalRel * 1.006) : 0;
   const m = {
-    ...c, I, I0, tInt: est.tInt, hielo: est.hielo, marcha: est.marcha, pedido: est.pedido, desescarche: est.desc.activo, ventInt, ventExt,
+    ...c, red, fugaPPM: ppmFuga(est, ent), cargaEf: cargaEfectiva(est, ent), I, I0, tInt: est.tInt, hielo: est.hielo, marcha: est.marcha, pedido: est.pedido, desescarche: est.desc.activo, ventInt, ventExt,
     Qutil: inv ? 0 : Qutil, eer: c.W > 0 ? Qutil / c.W : 0, dtAire, tImpulsion: calor ? est.tInt + dtAire : est.tInt - dtAire, caudal: Math.round(ent.caudalNom * caudalRel),
     dtCond: calor ? c.Tc - est.tInt : c.Tc - ent.tExt, condensados: calor ? 0 : Math.round(c.Q * 0.25 * (ent.hrInt / 50) * 100) / 100,
   };

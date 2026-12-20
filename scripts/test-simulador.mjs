@@ -1,6 +1,10 @@
 // Pruebas del simulador de sistemas (motores puros): sin alarmas en normal, disparos, paradas y rearme.
 import { pasoFrio, nuevoEstadoFrio, ENTRADAS_FRIO, rearmarFrio, validarFrio } from '@/lib/simulador/motorFrio.js';
 import { pasoClima, nuevoEstadoClima, ENTRADAS_CLIMA } from '@/lib/simulador/motorClima.js';
+import { SISTEMAS } from '@/lib/simulador/configuracion.js';
+import { pasoUTA, nuevoEstadoUTA, ENTRADAS_UTA } from '@/lib/simulador/motorUTA.js';
+import { pasoVRF, nuevoEstadoVRF, ENTRADAS_VRF } from '@/lib/simulador/motorVRF.js';
+import { pasoChiller, nuevoEstadoChiller, ENTRADAS_CHILLER, validarChiller } from '@/lib/simulador/motorChiller.js';
 import { pasoVent, nuevoEstadoVent, ENTRADAS_VENT } from '@/lib/simulador/motorVentilacion.js';
 
 let fallos = 0;
@@ -81,6 +85,149 @@ r = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA, placa: 'fallo' }, 18
 ok(!r.m.marcha && act(r.est).includes('placa'), 'clima: placa averiada para la unidad');
 r = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA, valvula4v: 'atascada' }, 3600);
 ok(r.m.Qutil < 1.5, 'clima: válvula de 4 vías atascada da poca potencia ' + r.m.Qutil.toFixed(2));
+
+// ---- 1.196.0: apertura de la válvula, fugas, red eléctrica y cables entre unidades
+const base = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO }, 4 * 3600).m;
+// Mismo estado de partida y se cambia el dato un rato: así la cámara no cambia de temperatura y se compara igual con igual.
+const cambio = (paso, nuevo, ent0, parche, seg = 600) => { const { est } = corre(paso, nuevo, { ...ent0 }, 4 * 3600); const ent = { ...ent0, ...parche }; let m; for (let t = 0; t < seg; t += 5) m = paso(est, ent, 5); return { est, m }; };
+r = cambio(pasoFrio, nuevoEstadoFrio, ENTRADAS_FRIO, { aperturaTXV: 30 });
+ok(r.m.SH > base.SH + 5 && r.m.pBaja < base.pBaja - 0.05, `frio: válvula cerrada sube el recalentamiento (${base.SH.toFixed(1)} -> ${r.m.SH.toFixed(1)}) y baja la presión de baja`);
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, aperturaTXV: 150 }, 4 * 3600);
+ok(r.m.SH < base.SH - 3, `frio: válvula muy abierta baja el recalentamiento (${r.m.SH.toFixed(1)})`);
+{
+  const ent = { ...ENTRADAS_FRIO, fugaCircuito: 10, fugaLugar: 'evaporador' }; const est = nuevoEstadoFrio(ent);
+  let m; for (let t = 0; t < 3 * 3600; t += 5) m = pasoFrio(est, ent, 5);
+  ok(est.perdido > 25 && est.perdido < 35 && m.cargaEf < 75, 'frio: una fuga de 10 %/h pierde carga con el tiempo ' + est.perdido.toFixed(1));
+  ok(m.fugaPPM > 500 && act(est).includes('fuga_gas'), 'frio: fuga en el evaporador sube el detector de la sala ' + Math.round(m.fugaPPM));
+  ok(act(est).includes('fuga_circuito'), 'frio: avisa de pérdida de refrigerante');
+}
+{
+  const ent = { ...ENTRADAS_FRIO, fugaCircuito: 10, fugaLugar: 'condensador' }; const est = nuevoEstadoFrio(ent);
+  let m; for (let t = 0; t < 2 * 3600; t += 5) m = pasoFrio(est, ent, 5);
+  ok(m.fugaPPM < 100, 'frio: fuga en el condensador (exterior) no sube el detector de la sala');
+  ok(m.SH > base.SH + 3 && m.SC < base.SC, 'frio: la fuga sube el recalentamiento y baja el subenfriamiento ' + m.SH.toFixed(1));
+}
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, redFallo: 'falta_S' }, 900);
+ok(r.m.red.faltaFase && (act(r.est).includes('falta_fase') || act(r.est).includes('termico_compresor')), 'frio: falta de fase salta el relé o el térmico ' + act(r.est));
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, redFallo: 'secuencia' }, 900);
+ok(act(r.est).includes('secuencia_fases') && !r.m.marcha, 'frio: secuencia invertida la detecta el relé de fases');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, redFallo: 'secuencia', releFases: false }, 3600);
+ok(r.m.marcha && r.m.Q < base.Q * 0.75 && r.m.I < base.I, 'frio: sin relé la secuencia invertida funciona sin comprimir ' + r.m.Q.toFixed(2));
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, redFallo: 'sin_tension' }, 900);
+ok(!r.m.marcha && act(r.est).includes('sin_alimentacion'), 'frio: sin tensión todo parado');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, alimentacion: 'monofasica', redFallo: 'falta_R' }, 900);
+ok(!r.m.marcha && act(r.est).includes('sin_alimentacion'), 'frio: equipo monofásico sin fase queda sin tensión');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, tensionPct: 70 }, 3600);
+ok(!r.m.marcha && act(r.est).includes('tension_fuera'), 'frio: con 70 % de tensión no arranca');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, tensionPct: 82 }, 3600);
+ok(r.m.marcha && r.m.I > base.I, 'frio: tensión baja sube la intensidad');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, diferencial: 'salta' }, 900);
+ok(!r.m.marcha && act(r.est).includes('diferencial'), 'frio: diferencial disparado para todo');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, cableMando: 'cortado' }, 3 * 3600);
+ok(!r.m.marcha && r.m.tCam > -10 && act(r.est).includes('mando_cortado'), 'frio: cable de mando cortado, no arranca y avisa');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, cableMando: 'cortocircuito' }, 900);
+ok(act(r.est).includes('fusible_mando') && !r.m.marcha, 'frio: cortocircuito en el mando funde el fusible');
+r = corre(pasoFrio, nuevoEstadoFrio, { ...ENTRADAS_FRIO, cableVentEvap: 'cortado' }, 3600);
+ok(r.m.evapFan === 'parado' && act(r.est).includes('vent_evap'), 'frio: ventiladores del evaporador sin alimentación');
+r = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA, comunicacion: 'cortado' }, 1800);
+ok(!r.m.marcha && act(r.est).includes('comunicacion'), 'clima: cable de comunicación cortado para la unidad');
+r = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA, redFallo: 'sin_tension' }, 1800);
+ok(!r.m.marcha && act(r.est).includes('sin_alimentacion'), 'clima: sin tensión en la exterior');
+{
+  const b = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA }, 3600).m;
+  r = corre(pasoClima, nuevoEstadoClima, { ...ENTRADAS_CLIMA, aperturaTXV: 30 }, 3600);
+  ok(r.m.SH > b.SH + 5, 'clima: válvula cerrada sube el recalentamiento');
+  const ent = { ...ENTRADAS_CLIMA, fugaCircuito: 12, fugaLugar: 'condensador' }; const est = nuevoEstadoClima(ent);
+  let m; for (let t = 0; t < 2.5 * 3600; t += 5) m = pasoClima(est, ent, 5);
+  ok(m.cargaEf < 75 && m.SH > b.SH + 10, 'clima: la fuga reduce la carga y sube el recalentamiento ' + m.cargaEf.toFixed(0));
+}
+
+// ---- Enfriadora de agua (aire y agua con torre)
+{
+  const CH = (o) => ({ ...ENTRADAS_CHILLER, ...o });
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({}), 6 * 3600);
+  ok(act(r.est).length === 0 && finito(r.m), 'chiller aire normal: sin alarmas ' + act(r.est));
+  const cb = corre(pasoChiller, nuevoEstadoChiller, CH({ cargaKW: 98 }), 3600).m;
+  ok(cb.tSal > 3 && cb.tSal < 11 && cb.pAlta > cb.pBaja + 5, 'chiller aire: agua de salida cerca de consigna ' + cb.tSal.toFixed(1));
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ bombaEvap: 'parado' }), 1800);
+  ok(act(r.est).includes('flujostato') && !r.m.marcha, 'chiller: bomba parada salta el flujostato y para el compresor ' + act(r.est));
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ condFan: 'parado', tAmb: 40 }), 3600);
+  ok(act(r.est).includes('presostato_alta') || act(r.est).includes('descarga_alta'), 'chiller aire: ventiladores parados disparan alta o descarga ' + act(r.est));
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ filtroAgua: 80, cargaKW: 98 }), 1800);
+  ok(act(r.est).includes('caudal_bajo') || act(r.est).includes('flujostato'), 'chiller: filtro Y sucio baja el caudal ' + act(r.est));
+  const ag = corre(pasoChiller, nuevoEstadoChiller, CH({ tipoCond: 'agua', cargaKW: 98 }), 3600).m;
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ tipoCond: 'agua', fanTorre: 'parado', cargaKW: 98 }), 3600);
+  ok(r.m.Tc > ag.Tc + 3, `chiller agua: torre sin ventilador sube la condensación (${ag.Tc.toFixed(0)} -> ${r.m.Tc.toFixed(0)})`);
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ tipoCond: 'agua', bombaCond: 'parado' }), 1800);
+  ok(act(r.est).includes('flujostato_cond') && !r.m.marcha, 'chiller agua: bomba de condensación parada para el compresor');
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ tipoCond: 'agua', incrustacion: 70, cargaKW: 98 }), 3600);
+  ok(r.m.Tc > ag.Tc + 3 && act(r.est).includes('incrustacion'), 'chiller agua: condensador incrustado ' + act(r.est));
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ tipoCond: 'agua', nivelTorre: 10 }), 1800);
+  ok(act(r.est).includes('nivel_torre'), 'chiller agua: nivel de la torre bajo');
+  r = corre(pasoChiller, nuevoEstadoChiller, CH({ redFallo: 'falta_S' }), 900);
+  ok(r.m.red.faltaFase && (act(r.est).includes('falta_fase') || act(r.est).includes('termico_compresor')), 'chiller: falta de fase');
+  ok(validarChiller(CH({ tConsigna: 3, glicol: 0 })).some((x) => x.nivel === 'mal'), 'chiller: agua a 3 °C sin glicol da aviso grave');
+}
+
+// ---- UTA
+{
+  const U = (o) => ({ ...ENTRADAS_UTA, ...o });
+  const ub = corre(pasoUTA, nuevoEstadoUTA, U({}), 4 * 3600);
+  ok(act(ub.est).length === 0 && Math.abs(ub.m.tLocal - 24) < 1.5, 'UTA normal: el local llega a la consigna ' + ub.m.tLocal.toFixed(1));
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ ventEstado: 'correa_rota' }), 1800);
+  ok(act(r.est).includes('correa') && r.m.caudal < 800 && r.m.I < ub.m.I, 'UTA: correa rota, caudal casi nulo y menos intensidad');
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ ventEstado: 'bloqueado' }), 600);
+  ok(act(r.est).includes('termico_vent'), 'UTA: turbina bloqueada salta el térmico');
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ filtroSucio: 100, filtroFino: 100 }), 3600);
+  ok(act(r.est).includes('filtro') && r.m.caudal < ub.m.caudal * 0.8, 'UTA: filtros colmatados bajan el caudal ' + r.m.caudal);
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ valvulaEstado: 'atascada_cerrada' }), 3 * 3600);
+  ok(r.m.tLocal > 27 && act(r.est).includes('no_llega'), 'UTA: válvula atascada cerrada, el local no se enfría ' + r.m.tLocal.toFixed(1));
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ valvulaEstado: 'atascada_abierta' }), 3 * 3600);
+  ok(r.m.tImp < ub.m.tImp - 3, 'UTA: válvula atascada abierta impulsa muy frío ' + r.m.tImp.toFixed(1));
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ bombaAgua: 'parado' }), 3 * 3600);
+  ok(act(r.est).includes('bomba_agua') && r.m.tLocal > 27, 'UTA: sin agua fría no enfría');
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ humo: true }), 300);
+  ok(act(r.est).includes('humo') && r.m.caudal === 0, 'UTA: humo para el ventilador');
+  r = corre(pasoUTA, nuevoEstadoUTA, U({ redFallo: 'sin_tension' }), 600);
+  ok(r.m.caudal === 0 && act(r.est).includes('sin_alimentacion'), 'UTA: sin tensión');
+}
+
+// ---- VRV/VRF
+{
+  const V = (o) => ({ ...ENTRADAS_VRF, ...o });
+  const vb = corre(pasoVRF, nuevoEstadoVRF, V({}), 4 * 3600);
+  ok(vb.m.unidades.every((x) => Math.abs(x.t - 24) < 1.5) && act(vb.est).filter((a) => vb.est.alarmas[a].activa && !a.endsWith('no_llega')).length === 0, 'VRF normal: las cuatro interiores llegan a consigna ' + vb.m.unidades.map((x) => x.t.toFixed(1)));
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ bus: 'cortado' }), 1800);
+  ok(!r.m.marcha && act(r.est).includes('bus') && act(r.est).includes('u1_com'), 'VRF: bus cortado, todo sin respuesta ' + act(r.est).slice(0, 4));
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ u1Estado: 'eev_cerrada' }), 3 * 3600);
+  ok(r.m.unidades[0].t > 27 && r.m.unidades[1].t < 26, 'VRF: EEV cerrada deja una interior sin frío y las demás bien ' + r.m.unidades[0].t.toFixed(1));
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ u2Estado: 'eev_abierta' }), 3 * 3600);
+  ok(r.m.SH < 4, 'VRF: EEV abierta baja el recalentamiento ' + r.m.SH.toFixed(1));
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ u3Estado: 'sin_comunicacion' }), 3 * 3600);
+  ok(act(r.est).includes('u3_com') && r.m.unidades[2].t > 27, 'VRF: interior sin comunicación no recibe frío');
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ u2Dir: 1 }), 1800);
+  ok(act(r.est).includes('dir_duplicada'), 'VRF: direcciones repetidas ' + act(r.est).slice(0, 3));
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ placaExt: 'fallo' }), 900);
+  ok(!r.m.marcha && act(r.est).includes('placa_ext'), 'VRF: placa del inverter averiada');
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ redFallo: 'falta_S' }), 900);
+  ok(r.m.red.faltaFase && (act(r.est).includes('falta_fase') || act(r.est).includes('termico_compresor')), 'VRF: falta de fase');
+  r = corre(pasoVRF, nuevoEstadoVRF, V({ carga: 50 }), 3600);
+  ok(r.m.SH > 12, 'VRF: falta de gas sube el recalentamiento ' + r.m.SH.toFixed(1));
+}
+
+// ---- Todos los simuladores del selector arrancan sanos, sin NaN y con lecturas y averías coherentes
+for (const [id, cfg] of Object.entries(SISTEMAS)) {
+  const rr = corre(cfg.paso, cfg.nuevo, { ...cfg.entradas }, 6 * 3600);
+  const graves = act(rr.est).filter((a) => rr.est.alarmas[a].activa && cfg.defs.find((d) => d.id === a)?.nivel === 'disparo');
+  ok(graves.length === 0 && finito(rr.m), `${id}: arranca sano, sin disparos ni NaN ${graves}`);
+  ok(cfg.lecturas(rr.m, cfg.entradas).every(([, v]) => !String(v).includes('NaN')), `${id}: las lecturas no tienen NaN`);
+  const claves = new Set(Object.keys(cfg.entradas));
+  const mal = [];
+  for (const [t, patch] of cfg.averias) for (const k of Object.keys(patch)) if (!claves.has(k)) mal.push(`${t}:${k}`);
+  for (const g of cfg.grupos) for (const c of g.campos) if (!claves.has(c.k)) mal.push(`control ${c.k}`);
+  ok(mal.length === 0, `${id}: averías y controles usan datos que existen ${mal}`);
+  for (const [t, patch] of cfg.averias) { const e2 = { ...cfg.entradas, ...patch }; const x = corre(cfg.paso, cfg.nuevo, e2, 1800); if (!finito(x.m)) { ok(false, `${id}: avería "${t}" produce NaN`); } }
+}
 
 if (fallos) { console.error(fallos + ' fallo(s)'); process.exit(1); }
 console.log('Simulador OK');

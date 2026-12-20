@@ -98,8 +98,8 @@ function evaluar(cfg, ent, medidas, valores) {
     if (md.estado) est[md.estado] = valores[md.k];
   }
   // Se obliga a que el equipo esté funcionando para que haya presiones que comparar.
-  if (cfg.id === 'frio') e.tConsigna = est.tCam - 30;
-  if (cfg.id === 'clima') e.consigna = e.modo === 'calor' ? est.tInt + 30 : est.tInt - 30;
+  if ((cfg.familia || cfg.id) === 'frio') e.tConsigna = est.tCam - 30;
+  if ((cfg.familia || cfg.id) === 'clima') e.consigna = e.modo === 'calor' ? est.tInt + 30 : est.tInt - 30;
   est.pedido = true; est.marcha = true; est.sinMarcha = 999;
   return { m: cfg.paso(est, e, 0, { solo: true }), e };
 }
@@ -124,11 +124,11 @@ function error(cfg, ent, medidas, valores, parche) {
  * @returns {{ok:boolean, motivo?:string, parche?:object, estado?:object, causas?:Array, error?:number, bien?:boolean}}
  */
 export function diagnosticar(cfg, ent, valores) {
-  const medidas = MEDIDAS[cfg.id] || [];
+  const medidas = MEDIDAS[cfg.familia || cfg.id] || [];
   const dadas = medidas.filter((md) => valores[md.k] != null && Number.isFinite(valores[md.k]));
   const conTol = dadas.filter((md) => md.tol);
   if (conTol.length < 2) return { ok: false, motivo: 'Escribe al menos dos medidas (por ejemplo, presión de baja y de alta) para poder deducir la avería.' };
-  const aj = AJUSTES[cfg.id];
+  const aj = AJUSTES[cfg.familia || cfg.id];
   const base = {};
   for (const k of aj.num) base[k] = cfg.entradas[k];
   for (const [k] of aj.disc) base[k] = cfg.entradas[k];

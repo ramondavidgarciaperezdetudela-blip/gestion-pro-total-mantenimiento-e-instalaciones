@@ -19,6 +19,13 @@ export const TIPOS_MAQUINA = [
   { value: 'solar_termico', label: 'Solar térmico' },
   { value: 'electrico_cuadro', label: 'Cuadro eléctrico' },
   { value: 'grupo_frio', label: 'Grupo de frío industrial' },
+  { value: 'central_frigorifica', label: 'Central frigorífica' },
+  { value: 'chiller_aire', label: 'Enfriadora por aire (chiller)' },
+  { value: 'chiller_agua', label: 'Enfriadora por agua (chiller)' },
+  { value: 'torre_refrigeracion', label: 'Torre de refrigeración' },
+  { value: 'uta', label: 'Climatizadora (UTA)' },
+  { value: 'vrf', label: 'VRF / VRV' },
+  { value: 'conductos', label: 'Conductos' },
   { value: 'otro', label: 'Otro' },
 ];
 export const ESTADOS_MAQUINA = [

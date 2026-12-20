@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ClipboardList, Plus, Search, Trash2, Edit, Check, Loader2, Save, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-const EQUIPMENT = ['aire_acondicionado', 'bomba_calor', 'camara_frigorifica', 'electrico', 'solar', 'otro'];
+const EQUIPMENT = ['aire_acondicionado', 'bomba_calor', 'camara_frigorifica', 'grupo_frio', 'central_frigorifica', 'chiller_aire', 'chiller_agua', 'torre_refrigeracion', 'uta', 'vrf', 'conductos', 'electrico', 'solar', 'otro'];
 const WORK_TYPES = ['reparacion', 'mantenimiento', 'instalacion', 'revision', 'urgencia'];
 
 // ── Editor de plantilla ───────────────────────────────────────────────────────

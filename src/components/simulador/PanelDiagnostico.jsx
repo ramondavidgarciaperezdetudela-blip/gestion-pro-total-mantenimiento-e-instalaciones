@@ -8,7 +8,7 @@ import { MEDIDAS, diagnosticar, formatoMedida } from '@/lib/simulador/diagnostic
  * simulador ahora se ve en cada casilla (como valor actual) y se puede copiar con un botón.
  */
 export default function PanelDiagnostico({ cfg, s, iniciales }) {
-  const medidas = MEDIDAS[cfg.id] || [];
+  const medidas = MEDIDAS[cfg.familia || cfg.id] || [];
   const [texto, setTexto] = useState({});
   const [res, setRes] = useState(null);
   const anterior = useRef(null);
