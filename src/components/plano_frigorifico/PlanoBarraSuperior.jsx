@@ -18,8 +18,9 @@ export default function PlanoBarraSuperior({
   mode, activeType, connectType, manual, onPick, onSala, onCamara, onCalculo,
   onUndo, onRedo, onCopy, onCut, onPaste, canUndo, canRedo, canCopy, canPaste,
   saving, onSave, onPDF, on3D, onCAD, onExit,
-  extraPorCat, onAddElement, onEditarIconos, iaIcons = {},
+  extraPorCat, onAddElement, onEditarIconos, iaIcons = {}, children = null,
 }) {
+  const [masAbierto, setMasAbierto] = useState(false);
   const [q, setQ] = useState('');
   const [busqAbierta, setBusqAbierta] = useState(false);
   // Catálogo de fábrica + los elementos personalizados del usuario, en una
@@ -38,38 +39,9 @@ export default function PlanoBarraSuperior({
   const elegir = (el) => { onPick({ mode: 'place', element: el }); setQ(''); setBusqAbierta(false); };
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-2">
-      {/* Fila 1: barra de dibujo y edición (estilo Paint) */}
-      <PlanoBarraHerramientas
-        mode={mode} connectType={connectType} manual={manual} onPick={onPick} onSala={onSala} onCamara={onCamara} onCalculo={onCalculo}
-        onUndo={onUndo} onRedo={onRedo} onCopy={onCopy} onCut={onCut} onPaste={onPaste}
-        canUndo={canUndo} canRedo={canRedo} canCopy={canCopy} canPaste={canPaste} />
-
-      {/* Fila 2: acciones de plano */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <button onClick={onSave} disabled={saving}
-          className="flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs text-primary-foreground hover:opacity-90 disabled:opacity-50">
-          <Save className="w-3.5 h-3.5" /> {saving ? 'Guardando…' : 'Guardar'}
-        </button>
-        <button onClick={onPDF}
-          className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted">
-          <FileDown className="w-3.5 h-3.5" /> PDF
-        </button>
-        {onCAD && <button onClick={onCAD} data-testid="importar-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><FileUp className="w-3.5 h-3.5" /> Importar CAD</button>}
-        <button onClick={on3D}
-          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-white hover:opacity-90"
-          style={{ background: 'linear-gradient(135deg,#00D4FF,#7C3AED)' }}>
-          <Box className="w-3.5 h-3.5" /> Visor 3D
-        </button>
-        <button onClick={onExit}
-          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-white hover:opacity-90 ml-auto"
-          style={{ background: '#0f172a' }}>
-          <Minimize2 className="w-3.5 h-3.5" /> Salir
-        </button>
-      </div>
-
-      {/* Fila 3: menús de equipos por categoría + buscador */}
-      <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-col gap-1 rounded-lg border border-border bg-card p-1.5" data-prueba="plano-barra-superior">
+      {/* Fila 1: equipos por categoría, buscador y acciones del plano, todo en una franja */}
+      <div className="flex flex-wrap items-center gap-1">
         <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">Equipos</span>
         {APARTADOS.map((cat) => (
           <PlanoMenuEquipos key={cat.id} cat={cat} activeType={activeType} onPick={onPick} extraPorCat={extraPorCat} iaIcons={iaIcons} />
@@ -89,7 +61,29 @@ export default function PlanoBarraSuperior({
             <Wand2 className="w-3.5 h-3.5" style={{ color: '#7C3AED' }} /> Editar iconos
           </button>
         )}
-        <div className="relative ml-auto">
+        <span className="mx-1 h-6 w-px bg-border" />
+        <button onClick={onSave} disabled={saving}
+          className="flex items-center gap-1.5 rounded-md bg-primary px-2.5 py-1.5 text-xs text-primary-foreground hover:opacity-90 disabled:opacity-50">
+          <Save className="w-3.5 h-3.5" /> {saving ? 'Guardando…' : 'Guardar'}
+        </button>
+        <button onClick={onPDF}
+          className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted">
+          <FileDown className="w-3.5 h-3.5" /> PDF
+        </button>
+        {onCAD && <button onClick={onCAD} data-testid="importar-cad" className="flex items-center gap-1.5 rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-muted"><FileUp className="w-3.5 h-3.5" /> Importar CAD</button>}
+        <button onClick={on3D}
+          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-white hover:opacity-90"
+          style={{ background: 'linear-gradient(135deg,#00D4FF,#7C3AED)' }}>
+          <Box className="w-3.5 h-3.5" /> Visor 3D
+        </button>
+        {onExit && (
+          <button onClick={onExit}
+            className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs text-white hover:opacity-90 ml-auto"
+            style={{ background: '#0f172a' }}>
+            <Minimize2 className="w-3.5 h-3.5" /> Salir
+          </button>
+        )}
+              <div className="relative ml-auto flex items-center gap-1">
           <div className="flex items-center gap-1 rounded-md border border-border bg-input px-2 py-1">
             <Search className="w-3.5 h-3.5 text-muted-foreground" />
             <input value={q}
@@ -134,6 +128,20 @@ export default function PlanoBarraSuperior({
           )}
         </div>
       </div>
+      {/* Fila 2: herramientas de dibujo, edición y conexiones (solo iconos; el activo muestra su nombre) */}
+      <PlanoBarraHerramientas compacta
+        mode={mode} connectType={connectType} manual={manual} onPick={onPick} onSala={onSala} onCamara={onCamara} onCalculo={onCalculo}
+        onUndo={onUndo} onRedo={onRedo} onCopy={onCopy} onCut={onCut} onPaste={onPaste}
+        canUndo={canUndo} canRedo={canRedo} canCopy={canCopy} canPaste={canPaste} />
+      {children && (
+        <div className="flex flex-col gap-1">
+          <button type="button" onClick={() => setMasAbierto((v) => !v)} data-prueba="plano-mas-herramientas" aria-expanded={masAbierto}
+            className="self-start rounded-md border border-border px-2 py-1 text-[11px] hover:bg-muted">
+            {masAbierto ? 'Menos herramientas' : 'Más herramientas (CAD, cuadrícula, zoom, capas...)'}
+          </button>
+          {masAbierto && <div className="flex max-h-[50vh] flex-col gap-1 overflow-y-auto">{children}</div>}
+        </div>
+      )}
     </div>
   );
 }

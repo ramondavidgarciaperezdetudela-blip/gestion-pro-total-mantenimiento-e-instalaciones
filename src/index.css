@@ -104,6 +104,8 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
+    /* clip recorta igual pero no crea una zona de scroll propia: así las barras pegadas arriba (position: sticky) funcionan. */
+    overflow-x: clip;
     max-width: 100vw;
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;

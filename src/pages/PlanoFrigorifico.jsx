@@ -9,7 +9,6 @@ import { base44 } from '@/api/base44Client';
 import BuscadorCliente from '@/components/BuscadorCliente';
 import { getNextAvailableNumber } from '@/components/autoNumber';
 import PlanoCanvas from '@/components/plano_frigorifico/PlanoCanvas';
-import PlanoPaleta from '@/components/plano_frigorifico/PlanoPaleta';
 import PlanoEquipoDetalles from '@/components/plano_frigorifico/PlanoEquipoDetalles';
 import { construirPDF, exportarPDF, imprimirPlano, exportarCAD } from '@/components/plano_frigorifico/PlanoExporter';
 import DialogoExportarPlano from '@/components/plano_frigorifico/DialogoExportarPlano';
@@ -121,6 +120,7 @@ export default function PlanoFrigorifico() {
   const [fullscreen, setFullscreen] = useState(true);
   // En el móvil las herramientas ocupaban toda la pantalla y el plano quedaba
   // fuera de vista: ahora van plegadas y el lienzo ocupa la pantalla.
+  const [barraAbierta, setBarraAbierta] = useState(true);
   const [herramientasAbiertas, setHerramientasAbiertas] = useState(false);
   // Móvil y tableta: herramientas en un panel desplegable y lienzo a pantalla completa.
   const compacto = useCompacto();
@@ -1418,7 +1418,7 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
                 ? (herramientasAbiertas
                   ? 'fixed inset-x-2 z-[10010] flex flex-col gap-2 overflow-y-auto rounded-xl border border-border bg-background p-2 shadow-2xl'
                   : 'hidden')
-                : 'lg:block flex flex-col gap-2'}
+                : 'lg:block flex flex-col gap-2 sticky top-0 z-30 bg-background'}
               style={compacto && herramientasAbiertas ? {
                 top: 'calc(env(safe-area-inset-top, 0px) + 3.25rem)', maxHeight: 'calc(100dvh - 4.5rem)',
                 overscrollBehavior: 'contain', touchAction: 'pan-y', WebkitOverflowScrolling: 'touch',
@@ -1434,10 +1434,10 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               saving={saving} onSave={guardar} onPDF={() => setExportarDialog(true)}
               on3D={() => setVer3D(true)} onCAD={() => setDialogoCAD(true)} onExit={() => setFullscreen(false)}
               extraPorCat={extraPorCat} iaIcons={iaIcons} onAddElement={() => setDialogoCatalogo(true)}
-              onEditarIconos={() => setIconosDialog(true)} />
-            {BarraCad}
-
-            {Controles}
+              onEditarIconos={() => setIconosDialog(true)}>
+              {BarraCad}
+              {Controles}
+            </PlanoBarraSuperior>
             </div>
             {/* En móvil/tablet el contenido fluye en su altura natural y el
               contenedor exterior hace scroll: así se ven los datos, el visor
@@ -1484,19 +1484,33 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
           </div>
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="rounded-lg border border-border bg-card p-3">
-              <PlanoPaleta mode={mode} activeType={activeType} connectType={connectType} manual={polyline} onPick={onPick}
-                onSala={() => setDialogoSala({ nuevo: true })}
-                onCamara={() => setDialogoCamara({ nuevo: true })}
-              onCalculo={() => setDialogoCalculo(true)}
-                onUndo={undo} onRedo={redo} onCopy={copiar} onCut={cortar} onPaste={pegar}
-                canUndo={canUndo} canRedo={canRedo} canCopy={canCopy} canPaste={canPaste}
-                extraElementos={extraItems} iaIcons={iaIcons} onCrearIconoIA={crearIconoIA}
-                onAddElement={() => setDialogoCatalogo(true)}
-                onEditarIconos={() => setIconosDialog(true)} />
+            {/* Barra de herramientas fija: se queda pegada arriba al bajar al dibujo, con los iconos por categorías
+                y las herramientas, para no tener que subir a buscarlos. */}
+            <div className="sticky top-0 z-30 flex flex-col gap-1 rounded-lg bg-background/95 pb-1 shadow-md backdrop-blur" data-prueba="plano-barra-fija">
+              <div className="flex items-center justify-between px-1 text-[11px] text-muted-foreground">
+                <span className="font-semibold uppercase tracking-wide">Herramientas del plano</span>
+                <button type="button" onClick={() => setBarraAbierta((v) => !v)} data-prueba="plano-barra-plegar" className="rounded border border-border px-2 py-0.5 hover:bg-muted">{barraAbierta ? 'Ocultar barra' : 'Mostrar barra'}</button>
+              </div>
+              {barraAbierta && (
+                <div className="">
+                  <PlanoBarraSuperior
+                    mode={mode} activeType={activeType} connectType={connectType} manual={polyline}
+                    onPick={onPick}
+                    onSala={() => setDialogoSala({ nuevo: true })}
+                    onCamara={() => setDialogoCamara({ nuevo: true })}
+                    onCalculo={() => setDialogoCalculo(true)}
+                    onUndo={undo} onRedo={redo} onCopy={copiar} onCut={cortar} onPaste={pegar}
+                    canUndo={canUndo} canRedo={canRedo} canCopy={canCopy} canPaste={canPaste}
+                    saving={saving} onSave={guardar} onPDF={() => setExportarDialog(true)}
+                    on3D={() => setVer3D(true)} onCAD={() => setDialogoCAD(true)}
+                    extraPorCat={extraPorCat} iaIcons={iaIcons} onAddElement={() => setDialogoCatalogo(true)}
+                    onEditarIconos={() => setIconosDialog(true)}>
+                    {BarraCad}
+                    {Controles}
+                  </PlanoBarraSuperior>
+                </div>
+              )}
             </div>
-            {BarraCad}
-            {Controles}
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-3">
               <PlanoCanvas
                 walls={plan.walls} elements={plan.elements} connections={plan.connections}

@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.194.0] - 2026-12-20
+
+### Cambiado
+- **Plano: barra de herramientas compacta y siempre a la vista.** Los iconos por categorías (Refrigeración, Climatización, Electricidad...), el buscador, Guardar, PDF y Visor 3D van en una sola franja encima del dibujo, y debajo las herramientas de dibujo, edición y conexiones solo con iconos (el activo muestra su nombre). El dibujo empieza mucho más arriba y la barra se queda fija al bajar, sin tener que subir a buscar elementos. CAD, cuadrícula, zoom y capas están en "Más herramientas". Se puede ocultar la barra.
+- Se corrige un ajuste global de la hoja de estilos que impedía que cualquier barra pudiera quedarse fija arriba.
+
 ## [1.193.0] - 2026-12-20
 
 ### Corregido
