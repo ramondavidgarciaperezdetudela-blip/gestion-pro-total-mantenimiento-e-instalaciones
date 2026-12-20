@@ -25,6 +25,28 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 - Documentos, órdenes de servicio, fichas de máquinas, diario de equipos e informe de aseguradora: nuevos tipos de equipo (grupo de frío, central frigorífica, enfriadora por aire y por agua, torre de refrigeración, UTA, VRF/VRV, conductos, condensador evaporativo, enfriador seco, túnel de congelación).
 - Se retira del repositorio un archivo de pruebas que se había colado en la 1.195.0.
 
+## [1.197.0]
+
+### Simulador: calefacción, gas, fontanería y solar
+- Cinco simuladores nuevos en el selector: calefacción con caldera de gas de condensación, instalación de gas natural, fontanería con grupo de presión y agua caliente, solar fotovoltaica y solar térmica. Cada uno con sus datos, su esquema y todos sus elementos pulsables.
+- Calefacción: circulador, vaso de expansión, presión, lodos, aire, ionización, tiro de humos, condensados, termostato, sonda y polaridad. Gas: regulador, contador, electroválvula, detector, fugas por zona, ventilación, CO y prueba de estanqueidad. Fontanería: acometida, filtro, depósito, bomba, presostato, vaso, fugas, termo y legionela. Fotovoltaica: cadenas, sombras, diodo de paso, aislamiento, PID, inversor y red. Solar térmica: bomba, centralita, sondas, antirretorno, estancamiento, glicol y apoyo.
+- UTA revisada: el regulador de la válvula de 3 vías pasa a ser un PI que no depende del paso de cálculo y se estabiliza en la consigna sin oscilar.
+- Esquemas de enfriadora, UTA y VRF con los carteles reordenados para que no se solapen.
+
+### Documentos y fichas
+- Nuevos tipos de equipo en documentos, órdenes de servicio, fichas de máquinas, diario de equipos, inventario e informe de aseguradora: grupo de frío, central, enfriadoras, torre, UTA, VRF, conductos, aerotermia (monobloc, split, ACS), calderas, termos, gas, fontanería, grupo de presión, solar fotovoltaica y solar térmica.
+- Los documentos tienen un campo nuevo de modo de funcionamiento: verano (refrigeración), invierno (calefacción), reversible o solo ACS.
+
+## [1.196.0]
+
+### Simulador: elegir tipo y muchos más fallos
+- Al abrir Simulación se pide primero el tipo de simulador: refrigeración (cámara), climatización (split), grupo de frío, conductos, enfriadora por aire, enfriadora por agua con torre de refrigeración, UTA y VRV/VRF. Cada uno con sus datos editables, su esquema y sus elementos pulsables.
+- Nuevos fallos en frío y clima: apertura de la válvula de expansión (de cerrada a inundada), fugas de gas refrigerante por zona (evaporador, condensador, soldadura, Schrader, visor) con carga que se pierde, y recarga.
+- Red eléctrica: monofásica o trifásica, falta de fase R/S/T, secuencia invertida, falta de neutro, sin tensión, tensión baja o alta, diferencial, cable de mando cortado, cable del ventilador y comunicación entre condensadora y evaporadora.
+- Enfriadora: flujostato, antihielo, filtro Y, bombas, torre (nivel, ventilador, incrustación). UTA: filtros, compuertas, batería, válvula de 3 vías, humo. VRV/VRF: EEV por unidad interior, bus F1-F2, direcciones y placa exterior.
+- Documentos, órdenes de servicio, fichas de máquinas, diario de equipos e informe de aseguradora: nuevos tipos de equipo (grupo de frío, central frigorífica, enfriadora por aire y por agua, torre de refrigeración, UTA, VRF/VRV, conductos, condensador evaporativo, enfriador seco, túnel de congelación).
+- Se retira del repositorio un archivo de pruebas que se había colado en la 1.195.0.
+
 ## [1.195.0] - 2026-12-20
 
 ### Añadido

@@ -17,7 +17,7 @@ import PhotoGallery from './PhotoGallery';
 import { uploadImage } from '@/lib/uploadImage';
 import PhotosWithNames from './PhotosWithNames';
 
-const MACHINE_TYPES = ['aire_acondicionado','bomba_calor','camara_frigorifica','ventilacion','caldera','aerotermia','solar_fotovoltaico','solar_termico','electrico_cuadro','grupo_frio','central_frigorifica','chiller_aire','chiller_agua','torre_refrigeracion','uta','vrf','conductos','otro'];
+const MACHINE_TYPES = ['aire_acondicionado','bomba_calor','camara_frigorifica','ventilacion','caldera','aerotermia','solar_fotovoltaico','solar_termico','electrico_cuadro','grupo_frio','central_frigorifica','chiller_aire','chiller_agua','torre_refrigeracion','uta','vrf','conductos','instalacion_gas','fontaneria','acs','radiadores','otro'];
 const ENTRY_TYPES = ['reparacion','mantenimiento','revision','instalacion','averia','otro'];
 const ENTRY_TYPE_COLORS = {
   reparacion: 'bg-orange-100 text-orange-700',

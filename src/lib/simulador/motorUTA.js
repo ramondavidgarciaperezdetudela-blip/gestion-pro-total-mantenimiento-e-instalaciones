@@ -55,9 +55,15 @@ export function pasoUTA(est, ent, dt, { solo = false } = {}) {
   const aguaRel = BOMBA[paradas.has('bomba_evap') ? 'parado' : ent.bombaAgua];
   const eps = 0.75 * (1 - 0.5 * ent.bateriaSucia / 100) * (1 - 0.6 * ent.aireBateria / 100) * Math.pow(limita(aguaRel, 0.01, 1), 0.4) * limita(1.1 - 0.1 * (flujo / ent.caudalNom), 0.4, 1.1);
   const tLeida = est.tLocal + (ent.sondaOffset || 0);
-  const valvTarget = limita(est.valv + 0.0005 * (tLeida - ent.tConsigna) * 4, 0, 1);
+  // Regulador PI de la válvula de 3 vías, independiente del paso de cálculo: el integral y el recorrido del actuador dependen de dt.
+  const err = tLeida - ent.tConsigna;
+  const integ = limita((est.integ ?? 0.3) + (solo ? 0 : 0.0003 * err * dt), 0, 1);
+  const valvTarget = limita(0.3 * err + integ, 0, 1);
   let valv = est.valv;
-  if (ent.valvulaEstado === 'atascada_cerrada') valv = 0; else if (ent.valvulaEstado === 'atascada_abierta') valv = 1; else if (ent.valvulaEstado === 'ok') valv = valvTarget;
+  if (ent.valvulaEstado === 'atascada_cerrada') valv = 0;
+  else if (ent.valvulaEstado === 'atascada_abierta') valv = 1;
+  else if (ent.valvulaEstado === 'ok' && !solo) valv = est.valv + limita(valvTarget - est.valv, -dt / 90, dt / 90);
+  if (!solo) est.integ = integ;
   const apert = Math.pow(valv, 0.7);
   const tImp = flujo > 1 ? tMezcla - eps * (tMezcla - ent.tAguaEnt) * apert : tMezcla;
   const Qfrio = mdot * 1.006 * (tMezcla - tImp);
