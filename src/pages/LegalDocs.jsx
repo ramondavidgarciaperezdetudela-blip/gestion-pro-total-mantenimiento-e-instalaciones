@@ -271,7 +271,7 @@ export default function LegalDocs() {
     // La fecha se pone sola con la de hoy, pero se puede cambiar: hay partes
     // que se rellenan al día siguiente y el papel tiene que llevar el día real.
     fecha: hoyEnEspanol(),
-    tipo_maquina: '', tipo_maquina_otro: '',
+    tipo_maquina: '', tipo_maquina_otro: '', modo_funcionamiento: '',
     ubicacion_condensadora: '', ubicacion_evaporadora: '',
     toneladas_co2: '', aceite: '', seguridad_gas: '',
   });
@@ -1006,6 +1006,18 @@ export default function LegalDocs() {
                       {form.tipo_maquina === 'Otro (escribirlo a mano)' && (
                         <Input className="mt-1" placeholder="¿Qué máquina es?" value={form.tipo_maquina_otro || ''} onChange={e => setF('tipo_maquina_otro', e.target.value)} />
                       )}
+                    </div>
+                    <div>
+                      <label className="text-xs text-gray-500">Modo de funcionamiento</label>
+                      <Select value={form.modo_funcionamiento || ''} onValueChange={v => setF('modo_funcionamiento', v)}>
+                        <SelectTrigger data-prueba="modo-funcionamiento"><SelectValue placeholder="Verano / invierno" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Verano (refrigeración)">Verano (refrigeración)</SelectItem>
+                          <SelectItem value="Invierno (calefacción)">Invierno (calefacción)</SelectItem>
+                          <SelectItem value="Reversible (verano e invierno)">Reversible (verano e invierno)</SelectItem>
+                          <SelectItem value="Solo ACS">Solo ACS</SelectItem>
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
                       <label className="text-xs text-gray-500">Sistema</label>

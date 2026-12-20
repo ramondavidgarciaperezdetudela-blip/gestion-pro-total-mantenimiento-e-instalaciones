@@ -32,6 +32,10 @@ const MACHINE_TYPES = [
   { value: 'uta', label: 'Climatizadora (UTA)' },
   { value: 'vrf', label: 'VRF / VRV' },
   { value: 'conductos', label: 'Conductos' },
+  { value: 'instalacion_gas', label: 'Instalación de gas' },
+  { value: 'fontaneria', label: 'Fontanería / grupo de presión' },
+  { value: 'acs', label: 'Agua caliente sanitaria (termo, acumulador)' },
+  { value: 'radiadores', label: 'Radiadores y circuito de calefacción' },
   { value: 'otro', label: 'Otro' },
 ];
 

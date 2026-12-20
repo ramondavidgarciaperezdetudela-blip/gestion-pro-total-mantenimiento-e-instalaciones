@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useRef } from 'react';
-import { Play, Pause, RotateCcw, FastForward, Siren, Snowflake, Image as Imagen, Workflow, Maximize2, Minimize2, AirVent, Fan, Droplets, Building2, Waves, Warehouse, ArrowLeft, Network } from 'lucide-react';
+import { Play, Pause, RotateCcw, FastForward, Siren, Snowflake, Image as Imagen, Workflow, Maximize2, Minimize2, AirVent, Fan, Droplets, Building2, Waves, Warehouse, ArrowLeft, Network, Flame, Sun } from 'lucide-react';
 import { SISTEMAS } from '@/lib/simulador/configuracion';
 import { useSimulador } from '@/components/simulador/useSimulador';
 import EsquemaFrio from '@/components/simulador/EsquemaFrio';
@@ -8,13 +8,14 @@ import EsquemaVent from '@/components/simulador/EsquemaVent';
 import EsquemaChiller from '@/components/simulador/EsquemaChiller';
 import EsquemaUTA from '@/components/simulador/EsquemaUTA';
 import EsquemaVRF from '@/components/simulador/EsquemaVRF';
+import { EsquemaCalefaccion, EsquemaGas, EsquemaFontaneria, EsquemaFV, EsquemaSolarTermica } from '@/components/simulador/EsquemasInstalaciones';
 import { GrupoControles, PanelAlarmas, MatrizEmergencia, Lecturas, Grafica, Registro } from '@/components/simulador/Paneles';
 import { fmtTiempo } from '@/lib/simulador/alarmas';
 import PanelElemento from '@/components/simulador/PanelElemento';
 import PanelDiagnostico from '@/components/simulador/PanelDiagnostico';
 import { useParametrosUrl } from '@/lib/parametrosUrl';
 
-const ESQUEMAS = { frio: EsquemaFrio, clima: EsquemaClima, vent: EsquemaVent, chiller: EsquemaChiller, chiller_agua: EsquemaChiller, uta: EsquemaUTA, vrf: EsquemaVRF };
+const ESQUEMAS = { frio: EsquemaFrio, clima: EsquemaClima, vent: EsquemaVent, chiller: EsquemaChiller, chiller_agua: EsquemaChiller, uta: EsquemaUTA, vrf: EsquemaVRF, calefaccion: EsquemaCalefaccion, gas: EsquemaGas, fontaneria: EsquemaFontaneria, fv: EsquemaFV, solar_termica: EsquemaSolarTermica };
 const VELOCIDADES = [[1, '×1'], [10, '×10'], [60, '×60'], [300, '×300'], [1200, '×1200']];
 
 function Sistema({ cfg, iniciales }) {
@@ -90,6 +91,11 @@ const TIPOS = [
   { id: 'chiller_agua', titulo: 'Enfriadora por agua con torre', icono: Droplets, texto: 'Chiller con condensador de agua, bomba de condensación y torre de refrigeración.' },
   { id: 'uta', titulo: 'UTA (climatizadora)', icono: Building2, texto: 'Unidad de tratamiento de aire con batería de agua, filtros, ventilador y compuertas.' },
   { id: 'vrf', titulo: 'VRV / VRF', icono: Network, texto: 'Unidad exterior de caudal variable con varias unidades interiores y bus de comunicación.' },
+  { id: 'calefaccion', titulo: 'Calefacción (caldera de gas)', icono: Flame, texto: 'Caldera de condensación, circulador, radiadores, vaso de expansión, presión y seguridades de combustión.' },
+  { id: 'gas', titulo: 'Instalación de gas', icono: Flame, texto: 'Regulador, contador, electroválvula, detector, aparatos, ventilación, fugas y CO.' },
+  { id: 'fontaneria', titulo: 'Fontanería y agua caliente', icono: Droplets, texto: 'Acometida, depósito, grupo de presión con vaso, fugas y termo de agua caliente.' },
+  { id: 'fv', titulo: 'Solar fotovoltaica', icono: Sun, texto: 'Cadenas de módulos, sombras, aislamiento, inversor, red y producción.' },
+  { id: 'solar_termica', titulo: 'Solar térmica', icono: Sun, texto: 'Captadores, bomba, centralita, acumulador, estancamiento y apoyo eléctrico.' },
   { id: 'vent', titulo: 'Ventilación y conductos', icono: Fan, texto: 'Ventilador, compuertas, filtros, cortafuegos y calidad del aire (CO2).' },
 ];
 

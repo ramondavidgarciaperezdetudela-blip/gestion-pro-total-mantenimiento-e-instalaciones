@@ -30,7 +30,11 @@ const TIPOS_EQUIPO = {
   vrf: 'VRF / VRV',
   conductos: 'Conductos',
   electrico: 'Eléctrico',
-  solar: 'Solar',
+  solar: 'Solar fotovoltaica',
+  solar_termica: 'Solar térmica',
+  aerotermia: 'Aerotermia',
+  caldera: 'Caldera / calefacción',
+  gas: 'Instalación de gas',
   fontaneria: 'Fontanería',
   otro: 'Otro',
 };

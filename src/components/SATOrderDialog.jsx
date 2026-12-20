@@ -21,7 +21,7 @@ import { withTimeout, getFallbackPhotosSize, MAX_TOTAL_FALLBACK_PAYLOAD, PHOTOS_
 import { describeSaveError, esErrorDeFotoDemasiadoGrande, reducirFotos, tamanoFotoMayor, guardarLimiteAprendido } from '@/lib/saveErrorMessage';
 
 const TYPES = ['reparacion', 'mantenimiento', 'instalacion', 'revision', 'urgencia'];
-const EQUIPMENT = ['aire_acondicionado', 'bomba_calor', 'camara_frigorifica', 'grupo_frio', 'central_frigorifica', 'chiller_aire', 'chiller_agua', 'torre_refrigeracion', 'uta', 'vrf', 'conductos', 'electrico', 'solar', 'otro'];
+const EQUIPMENT = ['aire_acondicionado', 'bomba_calor', 'camara_frigorifica', 'grupo_frio', 'central_frigorifica', 'chiller_aire', 'chiller_agua', 'torre_refrigeracion', 'uta', 'vrf', 'conductos', 'aerotermia', 'caldera', 'calefaccion', 'instalacion_gas', 'fontaneria', 'acs', 'electrico', 'solar', 'solar_fotovoltaica', 'solar_termica', 'otro'];
 const STATUSES = ['pendiente', 'en_curso', 'completada', 'cancelada'];
 const PRIORITIES = ['baja', 'normal', 'alta', 'urgente'];
 

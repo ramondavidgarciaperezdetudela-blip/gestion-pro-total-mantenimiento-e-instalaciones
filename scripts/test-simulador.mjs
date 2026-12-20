@@ -174,6 +174,18 @@ ok(!r.m.marcha && act(r.est).includes('sin_alimentacion'), 'clima: sin tensión 
   const U = (o) => ({ ...ENTRADAS_UTA, ...o });
   const ub = corre(pasoUTA, nuevoEstadoUTA, U({}), 4 * 3600);
   ok(act(ub.est).length === 0 && Math.abs(ub.m.tLocal - 24) < 1.5, 'UTA normal: el local llega a la consigna ' + ub.m.tLocal.toFixed(1));
+  { // El regulador no depende del paso de cálculo y se estabiliza en la consigna
+    const sim = (dtp) => { const e = U({}); const st = nuevoEstadoUTA(e); let mm; for (let t = 0; t < 4 * 3600; t += dtp) mm = pasoUTA(st, e, dtp); return { st, mm }; };
+    const a1 = sim(1); const a5 = sim(5);
+    ok(Math.abs(a1.mm.tLocal - 24) < 0.3 && Math.abs(a5.mm.tLocal - 24) < 0.3, 'UTA: el regulador llega a 24 °C con paso de 1 s y de 5 s');
+    ok(Math.abs(a1.mm.valv - a5.mm.valv) < 0.03, 'UTA: la válvula acaba igual con distinto paso de cálculo');
+    const c = corre(pasoUTA, nuevoEstadoUTA, U({ valvulaEstado: 'atascada_cerrada' }), 3 * 3600);
+    ok(c.m.tLocal > 27 && c.m.Qfrio < 1, 'UTA: válvula atascada cerrada, el local se calienta y no hay frío');
+    const d = corre(pasoUTA, nuevoEstadoUTA, U({ bombaAgua: 'parado' }), 3 * 3600);
+    ok(d.m.tLocal > ub.m.tLocal + 2, 'UTA: bomba parada, el local no llega a la consigna');
+    const f = corre(pasoUTA, nuevoEstadoUTA, U({ filtroSucio: 100, filtroFino: 100 }), 1800);
+    ok(f.m.caudal < ub.m.caudal * 0.8 && act(f.est).includes('filtro'), 'UTA: filtros sucios, menos caudal y aviso del presostato');
+  }
   r = corre(pasoUTA, nuevoEstadoUTA, U({ ventEstado: 'correa_rota' }), 1800);
   ok(act(r.est).includes('correa') && r.m.caudal < 800 && r.m.I < ub.m.I, 'UTA: correa rota, caudal casi nulo y menos intensidad');
   r = corre(pasoUTA, nuevoEstadoUTA, U({ ventEstado: 'bloqueado' }), 600);
@@ -227,6 +239,33 @@ for (const [id, cfg] of Object.entries(SISTEMAS)) {
   for (const g of cfg.grupos) for (const c of g.campos) if (!claves.has(c.k)) mal.push(`control ${c.k}`);
   ok(mal.length === 0, `${id}: averías y controles usan datos que existen ${mal}`);
   for (const [t, patch] of cfg.averias) { const e2 = { ...cfg.entradas, ...patch }; const x = corre(cfg.paso, cfg.nuevo, e2, 1800); if (!finito(x.m)) { ok(false, `${id}: avería "${t}" produce NaN`); } }
+}
+
+// ---- Calefacción, gas, fontanería y solar
+{
+  const C = SISTEMAS.calefaccion; const G = SISTEMAS.gas; const F = SISTEMAS.fontaneria; const V = SISTEMAS.fv; const T = SISTEMAS.solar_termica;
+  const run = (cfg, o, seg = 3600) => corre(cfg.paso, cfg.nuevo, { ...cfg.entradas, ...o }, seg);
+  let q = run(C, {}, 4 * 3600);
+  ok(act(q.est).length === 0 && q.m.tLocal > 19.5 && q.m.tLocal < 22, 'Calefacción sana: la casa llega a la consigna ' + q.m.tLocal.toFixed(1));
+  q = run(C, { ionizacion: 'fallo' }, 1800); ok(act(q.est).includes('sin_llama') && !q.m.quem, 'Calefacción: sin ionización se bloquea');
+  q = run(C, { tiro: 'obstruido' }, 1800); ok(act(q.est).includes('tiro'), 'Calefacción: humos obstruidos corta el quemador');
+  q = run(C, { fugaAgua: 3 }, 6 * 3600); ok(q.m.presion < 1.3, 'Calefacción: la fuga baja la presión ' + q.m.presion.toFixed(2));
+  q = run(C, { bombaEstado: 'parado' }, 3600); ok(act(q.est).includes('bomba') && q.m.tLocal < 13.5, 'Calefacción: sin circulador la casa no se calienta');
+  q = run(G, {}, 3600); ok(act(q.est).length === 0 && q.m.presionApar > 17, 'Gas sano: sin alarmas y con presión en aparatos');
+  q = run(G, { fugaLh: 600, ventilacionPct: 0 }, 3600); ok(act(q.est).includes('gas_corte') && q.m.cierre, 'Gas: fuga grande sin ventilación corta la electroválvula');
+  q = run(G, { fugaLh: 600, ventilacionPct: 5, detector: 'averiado' }, 3600); ok(!q.m.cierre && q.m.lieReal > 20, 'Gas: con el detector averiado el gas sube sin cortar ' + q.m.lieReal.toFixed(0));
+  q = run(G, { calentador: true, tiroCaldera: 'obstruido', ventilacionPct: 20 }, 3600); ok(act(q.est).includes('co_alto') || act(q.est).includes('co_aviso'), 'Gas: calentador con humos obstruidos sube el CO');
+  q = run(F, {}, 3 * 3600); ok(act(q.est).length === 0 && q.m.presion > 2 && q.m.ciclosH < 60, 'Fontanería sana: presión y pocos arranques ' + q.m.ciclosH.toFixed(0));
+  q = run(F, { vaso: 'perdido' }, 3 * 3600); ok(act(q.est).includes('termico_bomba') || q.m.ciclosH > 60, 'Fontanería: vaso sin aire, arranques continuos');
+  q = run(F, { llaveGeneral: 'cerrada' }, 3 * 3600); ok(act(q.est).includes('deposito_vacio'), 'Fontanería: sin agua de red se vacía el depósito y para la bomba');
+  q = run(F, { resistencia: 'quemada' }, 4 * 3600); ok(act(q.est).includes('acs_fria'), 'Fontanería: resistencia quemada, agua caliente fría');
+  q = run(V, {}, 3600); ok(act(q.est).length === 0 && q.m.pr > 0.9, 'FV sana: rendimiento alto');
+  q = run(V, { string2: 'cortado' }, 3600); ok(act(q.est).includes('string_cortado') && q.m.pac < 3.5, 'FV: cadena cortada, mitad de producción');
+  q = run(V, { aislamiento: 'derivacion' }, 600); ok(act(q.est).includes('aislamiento') && q.m.pac === 0, 'FV: fallo de aislamiento para el inversor');
+  q = run(V, { red: 'sin_red' }, 600); ok(q.m.pac === 0 && act(q.est).includes('sin_red'), 'FV: sin red (anti-isla)');
+  q = run(T, {}, 4 * 3600); ok(act(q.est).length === 0 && q.m.tAcum > 40, 'Solar térmica sana: calienta el acumulador ' + q.m.tAcum.toFixed(0));
+  q = run(T, { bomba: 'parado' }, 4 * 3600); ok(act(q.est).includes('estancamiento'), 'Solar térmica: bomba parada, estancamiento');
+  q = run(T, { antirretorno: 'bloqueada', irradiancia: 0 }, 4 * 3600); ok(act(q.est).includes('circulacion_inversa'), 'Solar térmica: antirretorno, circulación inversa de noche');
 }
 
 if (fallos) { console.error(fallos + ' fallo(s)'); process.exit(1); }
