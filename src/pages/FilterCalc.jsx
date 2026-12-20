@@ -25,6 +25,7 @@ import {
   avisosFiltro, calcularFiltro, tablaTubos, tuboSugerido,
 } from '@/lib/filtro';
 import { htmlInformeFiltro, referenciaInformeFiltro } from '@/lib/informeFiltro';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 const GASES = listaGases();
 const ESTILO_CAMPO = 'tabular bg-background text-foreground';
@@ -263,17 +264,9 @@ export default function FilterCalc() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-3 sm:p-5" data-prueba="filtro-calc">
-      <header className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-600 text-white">
-          <Filter className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold leading-tight text-foreground">Filtro deshidratador</h1>
-          <p className="text-sm text-muted-foreground">
-            Qué capacidad debe tener el filtro según la potencia frigorífica y el gas, velocidad en la línea de líquido, caída de presión con el filtro de tu catálogo y riesgo de vapor antes de la válvula.
-          </p>
-        </div>
-      </header>
+      <CabeceraEstudio familia="refrigeracion" icono={<Filter className="h-6 w-6" />}
+        titulo="Filtro deshidratador"
+        subtitulo="Qué capacidad debe tener el filtro según la potencia frigorífica y el gas, velocidad en la línea de líquido, caída de presión con el filtro de tu catálogo y riesgo de vapor antes de la válvula." />
 
       {/* ───────── Condiciones ───────── */}
       <Panel titulo="Condiciones de trabajo" icono={Activity}>

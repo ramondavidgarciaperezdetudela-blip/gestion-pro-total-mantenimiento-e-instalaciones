@@ -13,6 +13,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 
 import { base44 } from '@/api/base44Client';
 import NavBar from '@/components/NavBar';
 import { todosLosPrecios } from '@/lib/todosPrecios';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 // Colores por tipo de maquina (coinciden con el canvas y las tarjetas)
 const MACHINE_COLORS = { split: '#ef4444', mural: '#ef4444', consola: '#3b82f6', suelo: '#3b82f6', cassette: '#8b5cf6', conductos: '#f59e0b' };
@@ -522,15 +523,9 @@ export default function ACPlanAnalysis() {
       <NavBar title="Analisis de Plano con IA" />
 
       {/* Cabecera */}
-      <div className="flex items-start gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-red-600 to-orange-500 flex items-center justify-center flex-shrink-0 shadow-lg shadow-red-900/20">
-          <Thermometer className="w-7 h-7 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Proyecto AA desde Plano</h1>
-          <p className="text-slate-500 text-sm mt-0.5">Sube el plano y la IA calcula todo: maquinas, conductos, rejillas, materiales y precios</p>
-        </div>
-      </div>
+      <CabeceraEstudio familia="clima" icono={<Thermometer className="w-7 h-7" />}
+        titulo="Proyecto AA desde Plano"
+        subtitulo="Sube el plano y la IA calcula todo: maquinas, conductos, rejillas, materiales y precios" />
 
       {step !== 'done' ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">

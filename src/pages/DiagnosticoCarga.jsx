@@ -22,6 +22,7 @@ import BuscadorCliente from '@/components/BuscadorCliente';
 import { presionesDeTrabajo } from '@/lib/presionesRefrigerante';
 import { sustitucionesDe, buscarSustitucion, TIPOS } from '@/lib/equivalenciasGases';
 import { DatosFicha, AvisoInflamable, CargaConvertida, ComparacionFisica, GasesParecidos, PasosConversion } from '@/components/ConversionGas';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
 
 // Presiones de referencia (bar de manómetro) de cada gas y aplicación. No están escritas a mano: salen de las
 // tablas de saturación de cada gas (CoolProp), con evaporación y condensación en ROCÍO. Si el gas no tiene tabla
@@ -814,11 +815,13 @@ export default function DiagnosticoCarga() {
     <div className="min-h-screen bg-slate-50">
       <NavBar title="Diagnóstico frigorífico" />
       <div className="max-w-2xl mx-auto px-3 py-3 space-y-3">
+        <CabeceraEstudio familia="refrigeracion" icono={<Gauge className="w-6 h-6" />} titulo="Diagnóstico frigorífico"
+          subtitulo="Presiones, clima split, códigos de error, conversión de gas y averías" />
         {/* Cinco pestañas no caben en una fila en el móvil: en pantalla
             estrecha van en rejilla de tres y se parten en dos filas. */}
         <div className="grid grid-cols-3 sm:grid-cols-5 rounded-xl overflow-hidden border border-slate-200 bg-white shadow text-[12px] sm:text-sm">
           {[['presiones', '📟 Presiones'], ['clima', '❄️ Clima (split)'], ['codigos', '🔢 Códigos'], ['conversion', '🔄 Conversión'], ['averia', '🛠️ Avería']].map(([k, l]) => (
-            <button key={k} onClick={() => setTab(k)} className={`py-2.5 px-1 font-medium border-b border-slate-100 ${tab === k ? 'bg-blue-600 text-white' : 'text-slate-600'}`}>{l}</button>
+            <button key={k} onClick={() => setTab(k)} className={`py-2.5 px-1 font-medium border-b border-slate-100 ${tab === k ? 'bg-cyan-50 text-cyan-950 font-semibold shadow-[inset_0_-2px_0_#06B6D4]' : 'text-slate-600 hover:bg-slate-50'}`}>{l}</button>
           ))}
         </div>
 

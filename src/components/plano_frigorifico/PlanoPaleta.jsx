@@ -6,6 +6,8 @@ import { APARTADOS as CATEGORIAS, ELEMENTOS, apartadoDe, DESCRIPCIONES_ELECTRICO
 import PlanoSimbolo from './PlanoSimbolo';
 import PlanoBarraHerramientas from './PlanoBarraHerramientas';
 import MenuElegirVersion from './MenuElegirVersion';
+import PozoIcono from '@/componentes/estudio/PozoIcono';
+import { tinte, oscuro } from '@/lib/estudioFamilias';
 
 const CAT_ICON = {
   conductos: Wind, electricidad: Zap, aparamenta: Zap, calefaccion: Thermometer, acs: Thermometer,
@@ -84,7 +86,7 @@ export default function PlanoPaleta({
 
       {/* Buscador de equipos + botón para añadir un elemento propio */}
       <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1 rounded-md border border-border bg-input px-2 py-1 flex-1">
+        <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 flex-1 focus-within:ring-2 focus-within:ring-sky-200">
           <Search className="w-3.5 h-3.5 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar equipo… (ej: compresor, difusor)"
             className="bg-transparent text-xs outline-none flex-1 min-w-0" />
@@ -129,7 +131,7 @@ export default function PlanoPaleta({
           las familias a la vez, ordenadas por relevancia (primero las que
           empiezan por lo escrito). */}
       {resultados ? (
-        <div className="flex flex-wrap gap-2 p-2 rounded-lg border border-border bg-muted/30">
+        <div className="flex flex-wrap gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50">
           {resultados.length === 0 && <span className="text-xs text-muted-foreground p-1">Nada encontrado</span>}
           {resultados.map((el) => (
             <BotonEquipo key={el.id} el={el} activo={mode === 'place' && activeType === el.id}
@@ -146,20 +148,23 @@ export default function PlanoPaleta({
             // se respeta el estado de despliegue de cada uno.
             const open = catFiltro !== 'todos' ? true : abierta[cat.id];
             return (
-              <div key={cat.id} className="rounded-lg border overflow-hidden" style={{ borderColor: cat.color + '55' }}>
+              <div key={cat.id} className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+                style={{ boxShadow: `inset 3px 0 0 ${cat.color}` }}>
                 <button
                   onClick={() => setAbierta((a) => ({ ...a, [cat.id]: !a[cat.id] }))}
-                  className="w-full flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold transition-colors"
-                  style={{ color: cat.color, background: cat.color + '1a' }}>
-                  <Icon className="w-4 h-4" />
-                  <span className="flex-1 text-left">{cat.label}</span>
-                  <span className="text-[10px] font-normal opacity-70 flex items-center gap-0.5">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold transition-colors"
+                  style={{ color: oscuro(cat.color, 0.4), background: open ? tinte(cat.color, 0.08) : '#FFFFFF' }}>
+                  <span className="flex items-center justify-center w-6 h-6 rounded-md" style={{ background: tinte(cat.color, 0.14) }}>
+                    <Icon className="w-3.5 h-3.5" style={{ color: oscuro(cat.color, 0.3) }} />
+                  </span>
+                  <span className="flex-1 text-left text-slate-800">{cat.label}</span>
+                  <span className="gpt-sigla text-[10px] font-normal text-slate-500 flex items-center gap-0.5">
                     <Boxes className="w-3 h-3" />{items.length}
                   </span>
                   <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
                 </button>
                 {open && (
-                  <div className="flex flex-wrap gap-2 p-2 bg-card/40">
+                  <div className="flex flex-wrap gap-2 p-2.5 bg-slate-50 border-t border-slate-200">
                     {items.map((el) => (
                       <BotonEquipo key={el.id} el={el} activo={mode === 'place' && activeType === el.id}
                         onClick={(variant) => onPick({ mode: 'place', element: variant || el })}
@@ -180,15 +185,16 @@ export default function PlanoPaleta({
 function ChipCat({ label, icon: Icon, count, activo, color, onClick }) {
   return (
     <button onClick={onClick}
-      className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-all whitespace-nowrap"
+      className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap"
       style={{
-        borderColor: activo ? color : 'hsl(var(--border))',
-        color: activo ? color : 'hsl(var(--muted-foreground))',
-        background: activo ? color + '1a' : 'transparent',
+        borderColor: activo ? color : '#E2E8F0',
+        color: activo ? oscuro(color, 0.4) : '#334155',
+        background: activo ? tinte(color, 0.12) : '#FFFFFF',
       }}>
-      {Icon && <Icon className="w-3 h-3" />}
+      <span className="w-2 h-2 rounded-full flex-none" style={{ background: color }} />
+      {Icon && <Icon className="w-3 h-3" style={{ color: activo ? oscuro(color, 0.4) : color }} />}
       {label}
-      {count != null && <span className="text-[9px] opacity-70">{count}</span>}
+      {count != null && <span className="gpt-sigla text-[9px] text-slate-500">{count}</span>}
     </button>
   );
 }
@@ -208,37 +214,41 @@ function BotonEquipo({ el, activo, onClick, onCrearIA, creando }) {
       <button
         onClick={pulsar}
         title={el.label}
-        className="relative flex flex-col items-center gap-1 rounded-lg border px-1.5 py-1.5 w-[104px] transition-all hover:scale-[1.03]"
+        className="gpt-tarjeta-simbolo relative flex flex-col items-stretch gap-1.5 p-1.5 w-[104px]"
         style={{
-          borderColor: activo ? color : 'hsl(var(--border))',
-          background: activo ? color + '22' : 'transparent',
-          borderTopColor: color,
-          borderTopWidth: 3,
-          boxShadow: activo ? `0 0 0 2px ${color}55` : 'none',
+          borderColor: activo ? color : '#E2E8F0',
+          background: activo ? tinte(color, 0.08) : '#FFFFFF',
+          // Franja superior con el color de la familia (sombra interior: no
+          // cambia el tamaño de la tarjeta).
+          boxShadow: activo ? `inset 0 3px 0 ${color}, 0 0 0 2px ${color}55` : `inset 0 3px 0 ${color}`,
         }}
       >
-        {/* Código corto de la máquina, como pista rápida de identificación */}
-        {el.glyph && (
-          <span className="absolute top-1 right-1.5 text-[9px] font-bold px-1 rounded leading-none"
-            style={{ color, background: color + '1a' }}>{el.glyph}</span>
-        )}
-        {el.image_url && (
-          <span className="absolute top-1 left-1 text-[8px] font-bold px-1 rounded leading-none flex items-center gap-0.5"
-            style={{ color: '#7C3AED', background: '#7C3AED1a' }} title="Tiene versión IA">
-            <Sparkles className="w-2 h-2" />IA
-          </span>
-        )}
-        <svg viewBox="-40 -30 80 60" width="84" height="62" style={{ display: 'block' }}>
-          <PlanoSimbolo el={{ ...el, type: el.id, id: 'pal-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color, w_m: el.w_m, h_m: el.h_m }} scale={escalaMini(el)} mini />
-        </svg>
-        <span className="text-[10px] leading-tight text-center w-full"
-          style={{ color: activo ? color : 'hsl(var(--foreground))', fontWeight: activo ? 700 : 500 }}>
+        {/* El símbolo va tal cual, dentro de un pozo luminoso que lo hace
+            nítido sobre cualquier fondo. */}
+        <PozoIcono color={color} activo={activo} ancho="100%" alto={64} className="mt-1">
+          <svg viewBox="-40 -30 80 60" width="84" height="62" style={{ display: 'block' }}>
+            <PlanoSimbolo el={{ ...el, type: el.id, id: 'pal-' + el.id, datos: el.image_url ? { image_url: el.image_url } : {}, color, w_m: el.w_m, h_m: el.h_m }} scale={escalaMini(el)} mini />
+          </svg>
+          {/* Código corto de la máquina, como pista rápida de identificación */}
+          {el.glyph && (
+            <span className="gpt-sigla absolute top-1 right-1 text-[9px] px-1 py-px rounded leading-none"
+              style={{ color: oscuro(color, 0.35), background: tinte(color, 0.14) }}>{el.glyph}</span>
+          )}
+          {el.image_url && (
+            <span className="absolute top-1 left-1 text-[8px] font-bold px-1 py-px rounded leading-none flex items-center gap-0.5"
+              style={{ color: '#5B21B6', background: '#EDE9FE' }} title="Tiene versión IA">
+              <Sparkles className="w-2 h-2" />IA
+            </span>
+          )}
+        </PozoIcono>
+        <span className="text-[10px] leading-tight text-center w-full px-0.5"
+          style={{ color: activo ? oscuro(color, 0.35) : '#1E293B', fontWeight: activo ? 700 : 500 }}>
           {el.label}
         </span>
         {/* Descripción clara de los símbolos eléctricos, para facilitar la
             lectura de la aparamenta en la paleta. */}
         {(el.cat === 'electrico') && DESCRIPCIONES_ELECTRICO[el.id] && (
-          <span className="text-[9px] leading-tight text-center w-full text-muted-foreground italic">
+          <span className="text-[9px] leading-tight text-center w-full text-slate-600 italic">
             {DESCRIPCIONES_ELECTRICO[el.id]}
           </span>
         )}

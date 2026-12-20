@@ -1,0 +1,424 @@
+/*
+  Gestión Pro Total - estilo "Engineering SaaS / Light Studio".
+  Va DESPUÉS de gpt-tema.css y gpt-integracion.css.
+
+  Se aplica a las pantallas de planos y de cálculo. Layout.jsx marca su
+  contenedor con la clase .gpt-estudio y las variables de la familia técnica
+  de la pantalla (las pone src/lib/estudioFamilias.js):
+    --estudio-familia       color de la familia (celeste, ámbar, verde...)
+    --estudio-tinte         fondo muy suave de la familia
+    --estudio-tinte-fuerte  fondo suave algo más marcado
+    --estudio-tinta         texto oscuro de la familia, legible sobre su tinte
+
+  Reglas:
+  - Fondo general gris muy claro (slate-50), tarjetas blancas, bordes finos
+    (slate-200) y cifras técnicas en monoespaciada.
+  - Los iconos y símbolos no se tocan: solo el fondo que los rodea.
+  - Nada de lógica: es solo CSS.
+*/
+
+/* ---------- Fondo de la columna principal ---------- */
+.gpt-pantalla.gpt-pantalla--estudio {
+  background-color: #F8FAFC;
+  background-image: none;
+  color: #0F172A;
+}
+
+/* ---------- Variables claras dentro de la pantalla ----------
+   Se fijan en el propio contenedor para que las piezas de la interfaz
+   (tarjetas, campos, pestañas) salgan en claro aunque el resto del programa
+   esté en oscuro. Es la estética que pide el estudio técnico. */
+.gpt-estudio {
+  --background: 210 40% 98%;          /* slate-50  */
+  --foreground: 222 47% 11%;          /* slate-900 */
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 11%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 11%;
+  --primary: 222 47% 11%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 40% 96%;           /* slate-100 */
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 96%;
+  --muted-foreground: 215 16% 40%;    /* slate-600: 4.5:1 sobre blanco */
+  --border: 214 32% 91%;              /* slate-200 */
+  --input: 214 32% 91%;
+  --ring: 199 89% 48%;
+
+  /* Variables del tema Carril DIN que usan algunas pantallas propias. */
+  --gpt-gris-armario: #F8FAFC;
+  --gpt-blanco: #FFFFFF;
+  --gpt-papel-blanco: #FFFFFF;
+  --gpt-tinta: #0F172A;
+  --gpt-grafito: #475569;
+  --gpt-acero: #64748B;
+  --gpt-linea: #E2E8F0;
+  --gpt-linea-suave: #F1F5F9;
+  --gpt-borde: 1px solid #E2E8F0;
+  --gpt-borde-fuerte: 1px solid #CBD5E1;
+  --gpt-fuente-cifras: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  color: #0F172A;
+  color-scheme: light;
+}
+
+/* ---------- Tarjetas ---------- */
+.gpt-estudio .bg-card {
+  background-color: #FFFFFF;
+}
+.gpt-estudio .shadow-sm { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.gpt-estudio .hover\:shadow-md:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); }
+
+/* ---------- Valores técnicos en monoespaciada ----------
+   Los campos numéricos, las tablas de resultados y todo lo que ya venga
+   marcado con font-mono o tabular-nums. */
+.gpt-estudio input[type="number"],
+.gpt-estudio .font-mono,
+.gpt-estudio .tabular-nums,
+.gpt-estudio .gpt-cifra {
+  font-family: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'SF Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+.gpt-estudio input[type="number"] { letter-spacing: -0.01em; }
+
+/* Campos: fondo blanco, borde fino y foco con el color de la familia. */
+.gpt-estudio input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.gpt-estudio select,
+.gpt-estudio textarea {
+  background-color: #FFFFFF;
+  border-color: #E2E8F0;
+}
+.gpt-estudio input:focus-visible,
+.gpt-estudio select:focus-visible,
+.gpt-estudio textarea:focus-visible {
+  outline: 2px solid var(--estudio-familia, #0EA5E9);
+  outline-offset: 1px;
+}
+
+/* Tablas: cabecera gris muy suave y filas con línea fina. */
+.gpt-estudio table thead th {
+  background-color: #F8FAFC;
+  color: #475569;
+  font-weight: 600;
+}
+.gpt-estudio table td,
+.gpt-estudio table th { border-color: #E2E8F0; }
+
+/* Pestañas: la activa lleva una línea con el color de la familia. */
+.gpt-estudio [role="tablist"] {
+  background-color: #F1F5F9;
+}
+.gpt-estudio [role="tab"][data-state="active"] {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), inset 0 -2px 0 var(--estudio-familia, #0EA5E9);
+}
+
+/* ---------- Cabecera común de las pantallas técnicas ---------- */
+.gpt-estudio-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: inset 0 3px 0 var(--estudio-familia, #0EA5E9);
+}
+.gpt-estudio-cabecera__pozo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--estudio-tinte, #F0F9FF);
+  border: 1px solid var(--estudio-tinte-fuerte, #E0F2FE);
+  color: var(--estudio-tinta, #0369A1);
+}
+.gpt-estudio-cabecera__pozo > svg,
+.gpt-estudio-cabecera__pozo > img { max-width: 28px; max-height: 28px; object-fit: contain; }
+.gpt-estudio-cabecera__titulo { margin: 0; font-size: 20px; line-height: 1.2; font-weight: 700; color: #0F172A; }
+.gpt-estudio-cabecera__sub { margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: #475569; }
+.gpt-estudio-cabecera__familia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--estudio-tinte, #F0F9FF);
+  color: var(--estudio-tinta, #0369A1);
+}
+.gpt-estudio-cabecera__punto { width: 8px; height: 8px; border-radius: 99px; background: var(--estudio-familia, #0EA5E9); }
+@media (max-width: 640px) {
+  .gpt-estudio-cabecera { flex-wrap: wrap; }
+  .gpt-estudio-cabecera__familia { margin-left: 0; }
+}
+
+/* ---------- Editor de planos ---------- */
+.gpt-estudio .gpt-estudio-barra {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.gpt-estudio .gpt-estudio-etiqueta {
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+}
+/* Lienzo del plano: papel blanco con puntos de rejilla suaves. */
+.gpt-estudio .gpt-estudio-lienzo {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+}
+
+/* ---------- Biblioteca de símbolos ---------- */
+.gpt-tarjeta-simbolo {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  transition: box-shadow 120ms ease, transform 120ms ease, border-color 120ms ease;
+}
+.gpt-tarjeta-simbolo:hover { box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); transform: translateY(-1px); }
+.gpt-tarjeta-simbolo:focus-visible { outline: 2px solid #0EA5E9; outline-offset: 2px; }
+.gpt-sigla {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gpt-tarjeta-simbolo, .gpt-tarjeta-simbolo:hover { transition: none; transform: none; }
+}
+
+/* Impresión: sin sombras ni fondos de color. */
+@media print {
+  .gpt-pantalla.gpt-pantalla--estudio { background: #FFFFFF !important; }
+  .gpt-estudio-cabecera { box-shadow: none; }
+}
+
+/* Barras y paneles del editor (y de cualquier pantalla técnica): esquinas algo
+   más redondas y sombra mínima, como tarjetas del estudio. */
+.gpt-estudio .rounded-lg.border.bg-card { border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.gpt-estudio .bg-input { background-color: #FFFFFF; }
+
+/* ---------- Modo campo (Operación: SAT, técnicos, reparto, agenda) ----------
+   Misma base clara, pensada para el móvil al sol y con guantes:
+   texto secundario más oscuro, bordes más marcados y zonas de toque grandes. */
+.gpt-estudio.gpt-estudio--campo {
+  --muted-foreground: 215 25% 27%;   /* slate-700: se lee al sol */
+  --border: 213 27% 84%;             /* slate-300 */
+  --input: 213 27% 84%;
+  --ring: 199 89% 39%;
+}
+.gpt-estudio--campo .text-gray-400,
+.gpt-estudio--campo .text-slate-400 { color: #475569; }   /* slate-600 */
+.gpt-estudio--campo .text-gray-500,
+.gpt-estudio--campo .text-slate-500 { color: #334155; }   /* slate-700 */
+.gpt-estudio--campo button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]),
+.gpt-estudio--campo [role="tab"],
+.gpt-estudio--campo a[role="button"] {
+  min-height: 44px;
+}
+.gpt-estudio--campo input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.gpt-estudio--campo select { min-height: 44px; font-size: 16px; }
+.gpt-estudio--campo input:focus-visible,
+.gpt-estudio--campo select:focus-visible,
+.gpt-estudio--campo textarea:focus-visible,
+.gpt-estudio--campo button:focus-visible { outline: 3px solid #0369A1; outline-offset: 2px; }
+/* En el móvil, los botones con texto crecen hasta el toque «con guantes»
+   (56 px, el mismo valor que usa el tema en --gpt-toque-guantes). */
+@media (max-width: 768px) {
+  .gpt-estudio--campo button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]):not(:has(> svg:only-child)) {
+    min-height: var(--gpt-toque-guantes, 56px);
+  }
+}
+
+/* =====================================================================
+   Nuevo estilo visible (combinación de las tres opciones, 2026-12-19)
+   1. Color de familia fuerte  2. Plano con barra única  3. Cálculo en dos columnas
+   Los iconos no se tocan: solo cambian fondos, bordes y reparto.
+   ===================================================================== */
+
+/* ---------- 1. Color de familia fuerte ---------- */
+
+/* Banda de color arriba del contenido: se ve de un vistazo en qué familia
+   o área estás. Debajo, el fondo vuelve al gris muy claro. */
+.gpt-estudio {
+  border-top: 4px solid var(--estudio-familia, #0EA5E9);
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, var(--estudio-tinte, #F0F9FF) 0, #F8FAFC 240px);
+  padding: 12px;
+}
+@media (max-width: 640px) { .gpt-estudio { padding: 8px; } }
+
+/* Títulos de pantalla con barra lateral del color de la familia. */
+.gpt-estudio h1:not(.gpt-estudio-cabecera__titulo) {
+  border-left: 5px solid var(--estudio-familia, #0EA5E9);
+  padding-left: 12px;
+}
+
+/* Tarjetas: franja superior del color de la familia y cabecera tintada. */
+.gpt-estudio .rounded-lg.border.bg-card {
+  border-top: 3px solid var(--estudio-familia, #0EA5E9);
+}
+.gpt-estudio .rounded-lg.border.bg-card > .flex.flex-col.p-6:first-child {
+  background: var(--estudio-tinte, #F0F9FF);
+  border-bottom: 1px solid var(--estudio-tinte-fuerte, #E0F2FE);
+  border-radius: 9px 9px 0 0;
+}
+
+/* Cabecera de las calculadoras: banda tintada, icono grande y franja lateral. */
+.gpt-estudio-cabecera {
+  background: linear-gradient(90deg, var(--estudio-tinte-fuerte, #E0F2FE), #FFFFFF 70%);
+  border-color: var(--estudio-tinte-fuerte, #E0F2FE);
+  box-shadow: inset 6px 0 0 var(--estudio-familia, #0EA5E9), 0 1px 2px rgba(15, 23, 42, 0.05);
+  padding: 18px 20px 18px 24px;
+}
+.gpt-estudio-cabecera__pozo {
+  width: 60px;
+  height: 60px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid var(--estudio-familia, #0EA5E9);
+}
+.gpt-estudio-cabecera__pozo > svg,
+.gpt-estudio-cabecera__pozo > img { max-width: 34px; max-height: 34px; width: 34px; height: 34px; }
+.gpt-estudio-cabecera__titulo { font-size: 24px; }
+.gpt-estudio-cabecera__familia {
+  background: var(--estudio-familia, #0EA5E9);
+  color: #FFFFFF;
+  padding: 5px 12px;
+}
+.gpt-estudio-cabecera__punto { background: #FFFFFF; }
+
+/* Menú lateral: el apartado abierto lleva el color de su familia o área. */
+.gpt-estudio-lateral .gpt-lateral a[aria-current="page"] {
+  background: var(--estudio-tinte-fuerte, #E0F2FE);
+  color: var(--estudio-tinta, #0369A1);
+  box-shadow: inset 4px 0 0 var(--estudio-familia, #0EA5E9);
+}
+.gpt-estudio-lateral .gpt-lateral__sub a[aria-current="location"] {
+  color: var(--estudio-tinta, #0369A1);
+  background: var(--estudio-tinte, #F0F9FF);
+  box-shadow: inset 3px 0 0 var(--estudio-familia, #0EA5E9);
+}
+
+/* Iconos de la paleta algo más grandes y con su pozo luminoso más marcado. */
+.gpt-estudio .gpt-tarjeta-simbolo { border-width: 1.5px; }
+.gpt-estudio .gpt-tarjeta-simbolo:hover { box-shadow: 0 6px 16px rgba(15, 23, 42, 0.10); }
+
+/* ---------- 2. Plano con barra única ---------- */
+.gpt-barra-unica {
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+/* Herramientas de dibujo en una fila: solo el icono (el nombre sale en el
+   rótulo emergente), con desplazamiento lateral si no caben. */
+.gpt-barra-unica > :first-child {
+  flex: 1 1 560px;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  border: 0;
+  padding: 0;
+  scrollbar-width: thin;
+}
+.gpt-barra-unica > :first-child > span { display: none; }
+.gpt-barra-unica > :first-child button {
+  font-size: 0;
+  gap: 0;
+  padding: 7px;
+  flex: none;
+}
+.gpt-barra-unica > :first-child button svg { width: 18px; height: 18px; }
+.gpt-barra-unica > div { flex-wrap: nowrap; }
+.gpt-barra-unica > div:not(:first-child) { flex: none; }
+
+/* ---------- 3. Cálculo en dos columnas ---------- */
+.gpt-calculo-columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .gpt-calculo-columnas { grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); }
+  .gpt-calculo-columnas__datos { position: sticky; top: 12px; }
+}
+.gpt-calculo-columnas__datos,
+.gpt-calculo-columnas__resultados { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.gpt-calculo-columnas__rotulo {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--estudio-tinta, #0369A1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gpt-calculo-columnas__rotulo::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--estudio-familia, #0EA5E9);
+}
+/* Cifras de resultado grandes y en monoespaciada. */
+.gpt-calculo-columnas__resultados .text-xl.font-bold,
+.gpt-calculo-columnas__resultados .text-2xl.font-bold,
+.gpt-calculo-columnas__resultados .text-3xl.font-bold,
+.gpt-calculo-columnas__resultados .text-lg.font-bold {
+  font-family: var(--gpt-fuente-cifras, ui-monospace, 'JetBrains Mono', monospace);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.gpt-calculo-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 40px 20px;
+  border: 2px dashed var(--estudio-tinte-fuerte, #E0F2FE);
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+.gpt-calculo-vacio__pozo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  background: var(--estudio-tinte, #F0F9FF);
+  color: var(--estudio-tinta, #0369A1);
+}
+.gpt-calculo-vacio__titulo { margin: 4px 0 0; font-size: 16px; font-weight: 700; color: #0F172A; }
+.gpt-calculo-vacio__texto { margin: 0; font-size: 13px; color: #475569; max-width: 36ch; }
+.gpt-calculo-vacio__unidades { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.gpt-calculo-vacio__unidades span {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #94A3B8;
+}
+
+@media print {
+  .gpt-estudio { border-top: 0; background: none; padding: 0; }
+  .gpt-estudio h1:not(.gpt-estudio-cabecera__titulo) { border-left: 0; padding-left: 0; }
+  .gpt-calculo-columnas { display: block; }
+  .gpt-calculo-columnas__rotulo, .gpt-calculo-vacio { display: none; }
+}

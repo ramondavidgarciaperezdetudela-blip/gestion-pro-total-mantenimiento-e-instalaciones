@@ -216,17 +216,17 @@ export default function TechnicianDay() {
   // Pantalla de login de técnico
   if (!technician) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-sm space-y-6">
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 w-full max-w-sm space-y-6">
           <div className="text-center">
-            <div className="w-16 h-16 bg-orange-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <div className="w-16 h-16 bg-orange-50 border border-orange-200 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <Wrench className="w-8 h-8 text-orange-600" />
             </div>
             <h1 className="text-xl font-bold text-gray-900">Portal Técnico</h1>
-            <p className="text-sm text-gray-500 mt-1">Accede a tus órdenes del día</p>
+            <p className="text-sm text-slate-600 mt-1">Accede a tus órdenes del día</p>
           </div>
           <div className="space-y-3">
-            <label className="text-sm font-medium text-gray-700">Selecciona tu nombre</label>
+            <label className="text-sm font-semibold text-slate-800">Selecciona tu nombre</label>
             <Select onValueChange={handleSetTechnician}>
               <SelectTrigger className="h-12">
                 <SelectValue placeholder="Elige tu nombre..." />
@@ -237,7 +237,7 @@ export default function TechnicianDay() {
             </Select>
             <div className="flex items-center gap-2">
               <div className="flex-1 h-px bg-gray-200" />
-              <span className="text-xs text-gray-400">o escribe tu nombre</span>
+              <span className="text-xs text-slate-500">o escribe tu nombre</span>
               <div className="flex-1 h-px bg-gray-200" />
             </div>
             <div className="flex gap-2">

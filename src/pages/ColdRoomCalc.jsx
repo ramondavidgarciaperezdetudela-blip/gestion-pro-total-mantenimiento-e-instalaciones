@@ -27,6 +27,8 @@ import { htmlInformeCamara } from '@/lib/informeCamara';
 import { verInforme } from '@/components/VisorInforme';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { DatosClienteId } from '../components/DatosCliente';
+import CabeceraEstudio from '@/componentes/estudio/CabeceraEstudio';
+import ColumnasCalculo from '@/componentes/estudio/ColumnasCalculo';
 const REFRIGERANTS = CODIGOS_USABLES;
 
 // ---------------------------------------------------------------------------
@@ -522,7 +524,7 @@ export default function ColdRoomCalc() {
   );
 
   const ResultSection = ({ withHumidity = false }) => result && breakdown ? (
-    <div ref={withHumidity ? printRefCombinado : printRefCamara} className="space-y-4 mt-4">
+    <div ref={withHumidity ? printRefCombinado : printRefCamara} className="space-y-4">
       <CompanyHeader className="mb-4" />
       <DatosClienteId id={form.contact_id} nombre={form.contact_name} />
 
@@ -726,7 +728,9 @@ export default function ColdRoomCalc() {
   ) : null;
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-4 max-w-6xl">
+      <CabeceraEstudio familia="refrigeracion" icono={<Thermometer className="w-6 h-6" />} titulo="Cámara frigorífica"
+        subtitulo="Carga frigorífica, humedad, equipo y ciclo de la cámara" />
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
           <TabsTrigger value="esquema" className="flex items-center gap-2">
@@ -756,15 +760,18 @@ export default function ColdRoomCalc() {
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Thermometer className="w-6 h-6 text-blue-600" />Cálculo Cámara Frigorífica
           </h1>
-          <Card>
-            <CardContent className="p-4 space-y-3">
-              {ColdRoomInputs()}
-              <Button onClick={calculate} className="w-full bg-blue-600 hover:bg-blue-700">
-                <Calculator className="w-4 h-4 mr-2" /> Calcular cámara frigorífica
-              </Button>
-            </CardContent>
-          </Card>
-          {ResultSection({ withHumidity: false })}
+          <ColumnasCalculo unidades={['W', 'kW', 'frig/h']}
+            datos={(
+              <Card>
+                <CardContent className="p-4 space-y-3">
+                  {ColdRoomInputs()}
+                  <Button onClick={calculate} className="w-full bg-blue-600 hover:bg-blue-700">
+                    <Calculator className="w-4 h-4 mr-2" /> Calcular cámara frigorífica
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+            resultados={ResultSection({ withHumidity: false })} />
         </TabsContent>
 
         {/* TAB 2 */}
@@ -772,15 +779,18 @@ export default function ColdRoomCalc() {
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Thermometer className="w-6 h-6 text-green-600" />Cámara + Humedad Relativa
           </h1>
-          <Card>
-            <CardContent className="p-4 space-y-3">
-              {ColdRoomInputs()}
-              <Button onClick={calculate} className="w-full bg-green-600 hover:bg-green-700">
-                <Calculator className="w-4 h-4 mr-2" /> Calcular cámara + humedad
-              </Button>
-            </CardContent>
-          </Card>
-          {ResultSection({ withHumidity: true })}
+          <ColumnasCalculo unidades={['W', 'kW', 'frig/h']}
+            datos={(
+              <Card>
+                <CardContent className="p-4 space-y-3">
+                  {ColdRoomInputs()}
+                  <Button onClick={calculate} className="w-full bg-green-600 hover:bg-green-700">
+                    <Calculator className="w-4 h-4 mr-2" /> Calcular cámara + humedad
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+            resultados={ResultSection({ withHumidity: true })} />
         </TabsContent>
 
         {/* TAB 3 */}

@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import { Plus, Save, Sparkles, FileDown, Link2, Trash2, Mail, Spline, AlertTriangle, Grid3x3, Ruler, Eye, EyeOff, ShieldCheck, Maximize2, Minimize2, Eraser, Table2, Box, ZoomIn, Wand2, Move, FileUp } from 'lucide-react';
+import { Plus, Save, Sparkles, FileDown, Link2, Trash2, Mail, Spline, AlertTriangle, Grid3x3, Ruler, Eye, EyeOff, ShieldCheck, Maximize2, Minimize2, Eraser, Table2, Box, ZoomIn, Wand2, Move, FileUp, PanelTopClose, PanelTopOpen } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import BuscadorCliente from '@/components/BuscadorCliente';
 import { getNextAvailableNumber } from '@/components/autoNumber';
@@ -61,6 +61,7 @@ const CLAVE_IVA_MO = 'gpt_plano_iva_mano_obra';
 const esManoDeObra = (txt) => /mano de obra|instalaci[oó]n|montaje|puesta en marcha/i.test(String(txt || ''));
 import { asArray } from '@/lib/asArray';
 import { generarVista3DPng } from '@/lib/planoVista3D';
+import { familiaDePagina, variablesFamilia } from '@/lib/estudioFamilias';
 
 const PLANO_VACIO = {
   id: null, name: '', contact_id: '', contact_name: '', description: '',
@@ -122,6 +123,19 @@ export default function PlanoFrigorifico() {
   // En el móvil las herramientas ocupaban toda la pantalla y el plano quedaba
   // fuera de vista: ahora van plegadas y el lienzo ocupa la pantalla.
   const [herramientasAbiertas, setHerramientasAbiertas] = useState(false);
+  // «Más espacio para el plano»: pliega las barras de CAD y de vista para que
+  // el lienzo ocupe casi toda la pantalla. Solo cambia lo que se ve; las
+  // herramientas siguen igual al desplegarlas. Se recuerda en el aparato.
+  const [barrasPlegadas, setBarrasPlegadas] = useState(() => {
+    // Por defecto el plano sale con la barra única (más lienzo); quien prefiera
+    // todas las barras abiertas lo elige una vez y se recuerda.
+    try { return localStorage.getItem('gpt_plano_barras_plegadas') !== '0'; } catch { return true; }
+  });
+  const alternarBarras = () => setBarrasPlegadas((v) => {
+    const n = !v;
+    try { localStorage.setItem('gpt_plano_barras_plegadas', n ? '1' : '0'); } catch { /* sin sitio */ }
+    return n;
+  });
   // Móvil y tableta: herramientas en un panel desplegable y lienzo a pantalla completa.
   const compacto = useCompacto();
   const L = (clases) => (compacto ? '' : clases);
@@ -1392,7 +1406,15 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
       </div>
 
       <PantallaCompleta open={fullscreen} compacto={compacto} onClose={() => setFullscreen(false)}
-        cabecera={compacto && (
+        cabecera={!compacto ? (
+          <button type="button" data-prueba="plano-plegar-barras" onClick={alternarBarras}
+            aria-pressed={barrasPlegadas}
+            className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border border-slate-200 bg-white text-slate-800 hover:bg-slate-50"
+            title={barrasPlegadas ? 'Ver las barras de CAD y de vista' : 'Plegar las barras de CAD y de vista para ver más plano'}>
+            {barrasPlegadas ? <PanelTopOpen className="w-3.5 h-3.5" /> : <PanelTopClose className="w-3.5 h-3.5" />}
+            {barrasPlegadas ? 'Ver todas las barras' : 'Más espacio para el plano'}
+          </button>
+        ) : (
           <>
             <button type="button" data-prueba="plano-herramientas" onClick={() => setHerramientasAbiertas((v) => !v)}
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs border border-border bg-card">
@@ -1434,25 +1456,27 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
               saving={saving} onSave={guardar} onPDF={() => setExportarDialog(true)}
               on3D={() => setVer3D(true)} onCAD={() => setDialogoCAD(true)} onExit={() => setFullscreen(false)}
               extraPorCat={extraPorCat} iaIcons={iaIcons} onAddElement={() => setDialogoCatalogo(true)}
-              onEditarIconos={() => setIconosDialog(true)} />
-            {BarraCad}
+              onEditarIconos={() => setIconosDialog(true)} compacta={!compacto && barrasPlegadas} />
+            {(compacto || !barrasPlegadas) && BarraCad}
 
-            {Controles}
+            {(compacto || !barrasPlegadas) && Controles}
             </div>
             {/* En móvil/tablet el contenido fluye en su altura natural y el
               contenedor exterior hace scroll: así se ven los datos, el visor
               3D y el presupuesto que van debajo del lienzo. En escritorio el
               lienzo se reparte el espacio con el panel lateral sin scroll. */}
             <div className={`flex flex-col gap-3 ${L('lg:flex-row lg:flex-1 lg:min-h-0')}`}>
-              <div className={compacto ? 'hidden' : 'hidden lg:block lg:w-[230px] lg:flex-shrink-0 lg:min-h-0'}>
+              <div className={compacto ? 'hidden' : `hidden lg:block ${barrasPlegadas ? 'lg:w-[284px]' : 'lg:w-[230px]'} lg:flex-shrink-0 lg:min-h-0`}>
                 <PlanoPanelCatalogo activeType={activeType} onPick={onPick} extraPorCat={extraPorCat} iaIcons={iaIcons} />
               </div>
               <div className={`flex flex-col gap-1 ${L('lg:flex-1 lg:min-h-0')}`}>
-                <div className="flex items-center gap-1 text-xs" role="tablist">
+                <div className="flex items-center gap-1 self-start rounded-lg bg-slate-100 p-0.5 text-xs" role="tablist">
                   {[['2d', 'Plano 2D'], ['3d', 'Vista 3D']].map(([id, et]) => (
                     <button key={id} role="tab" aria-selected={vistaPlano === id} data-prueba={`pestana-${id}`} onClick={() => setVistaPlano(id)}
-                      className="rounded-t-md border border-b-0 px-3 py-1.5 font-semibold"
-                      style={vistaPlano === id ? { background: 'hsl(var(--card))', borderColor: 'hsl(var(--primary))', color: 'hsl(var(--primary))' } : { borderColor: 'hsl(var(--border))' }}>
+                      className="rounded-md px-3 py-1.5 font-semibold transition-colors"
+                      style={vistaPlano === id
+                        ? { background: '#FFFFFF', color: '#0F172A', boxShadow: '0 1px 2px rgba(15,23,42,0.08), inset 0 -2px 0 var(--estudio-familia, #06B6D4)' }
+                        : { color: '#475569' }}>
                       {et}
                     </button>
                   ))}
@@ -1685,15 +1709,23 @@ Parte de ese cálculo y corrígelo donde haga falta. Incluye conceptos de mano d
 function PantallaCompleta({ open, onClose, children, cabecera = null, compacto = false }) {
   if (!open) return <>{children}</>;
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex flex-col gap-2 overflow-hidden"
+    <div className="gpt-estudio fixed inset-0 z-[9999] flex flex-col gap-2 overflow-hidden"
+      data-familia="refrigeracion"
       style={{
-        background: 'hsl(var(--background))',
+        // Light Studio: fondo gris muy claro y variables de la familia
+        // Refrigeración (celeste), como el resto de pantallas técnicas.
+        ...variablesFamilia(familiaDePagina('PlanoFrigorifico')),
+        background: '#F8FAFC',
         paddingTop: 'calc(env(safe-area-inset-top, 0px) + 8px)',
         paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)',
         paddingLeft: 'calc(env(safe-area-inset-left, 0px) + 8px)',
         paddingRight: 'calc(env(safe-area-inset-right, 0px) + 8px)',
       }}>
-      <div className="flex justify-end flex-wrap gap-2">
+      <div className="flex items-center justify-end flex-wrap gap-2">
+        <span className="mr-auto hidden sm:flex items-center gap-2 pl-1 text-sm font-semibold text-slate-900">
+          <span className="w-2.5 h-2.5 rounded-full" style={{ background: 'var(--estudio-familia)' }} />
+          Plano frigorífico
+        </span>
         {cabecera}
         <button onClick={onClose}
           className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs text-white hover:opacity-90"
