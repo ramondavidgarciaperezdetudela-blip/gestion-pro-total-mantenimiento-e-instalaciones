@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import {
   MousePointer2, Minus, Type, Ruler, Spline, Eraser, Square, Snowflake,
   Undo2, Redo2, Copy, Scissors, ClipboardPaste,
   Link2, Wind, Zap, PenLine, Calculator, Droplets } from 'lucide-react';
+
+const CompactaCtx = createContext(false);
 
 /**
  * PlanoBarraHerramientas — barra de dibujo y edición al estilo Paint.
@@ -20,12 +22,13 @@ import {
 export default function PlanoBarraHerramientas({
   mode, connectType, manual = false, onPick, onSala, onCamara, onCalculo,
   onUndo, onRedo, onCopy, onCut, onPaste,
-  canUndo = true, canRedo = true, canCopy = false, canPaste = false,
+  canUndo = true, canRedo = true, canCopy = false, canPaste = false, compacta = false,
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card p-1.5">
+    <CompactaCtx.Provider value={compacta}>
+    <div className={`flex flex-wrap items-center ${compacta ? 'gap-1 p-1' : 'gap-1.5 p-1.5'} rounded-lg border border-border bg-card`} data-prueba="plano-herramientas">
       {/* ── DIBUJO ── */}
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">Dibujo</span>
+      <Rotulo>Dibujo</Rotulo>
       <BotonHerr activo={mode === 'select'} onClick={() => onPick({ mode: 'select' })} icon={MousePointer2} label="Seleccionar" />
       <BotonHerr activo={mode === 'wall'} onClick={() => onPick({ mode: 'wall' })} icon={Minus} label="Pared" />
       {onSala && (
@@ -45,7 +48,7 @@ export default function PlanoBarraHerramientas({
       <Sep />
 
       {/* ── EDICIÓN ── */}
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">Edición</span>
+      <Rotulo>Edición</Rotulo>
       <BotonAccion onClick={onUndo} disabled={!canUndo} icon={Undo2} label="Deshacer" />
       <BotonAccion onClick={onRedo} disabled={!canRedo} icon={Redo2} label="Rehacer" />
       <BotonAccion onClick={onCopy} disabled={!canCopy} icon={Copy} label="Copiar" />
@@ -55,7 +58,7 @@ export default function PlanoBarraHerramientas({
       <Sep />
 
       {/* ── CONEXIONES ── */}
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">Conexiones</span>
+      <Rotulo>Conexiones</Rotulo>
       <BotonHerr activo={mode === 'connect' && connectType === 'refrigerante' && !manual}
         onClick={() => onPick({ mode: 'connect', connectType: 'refrigerante', manual: false })} icon={Link2} label="Tubería" color="#00A0E9" />
       <BotonHerr activo={mode === 'connect' && connectType === 'refrigerante' && manual} dato="tuberia-mano"
@@ -77,7 +80,14 @@ export default function PlanoBarraHerramientas({
           onClick={() => onPick({ mode: 'connect', connectType: t, manual: mode === 'connect' && connectType === t ? !manual : false })} icon={Ic} label={mode === 'connect' && connectType === t && manual ? `${et} a mano` : et} color={c} />
       ))}
     </div>
+    </CompactaCtx.Provider>
   );
+}
+
+function Rotulo({ children }) {
+  const compacta = useContext(CompactaCtx);
+  if (compacta) return null;
+  return <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mr-1">{children}</span>;
 }
 
 function Sep() {
@@ -85,6 +95,7 @@ function Sep() {
 }
 
 function BotonHerr({ activo, onClick, icon: Icon, label, color, dato }) {
+  const compacta = useContext(CompactaCtx);
   return (
     <button
       onClick={onClick}
@@ -98,12 +109,13 @@ function BotonHerr({ activo, onClick, icon: Icon, label, color, dato }) {
         fontWeight: activo ? 700 : 500,
       }}
     >
-      <Icon className="w-4 h-4" /> {label}
+      <Icon className="w-4 h-4" /> {(!compacta || activo) && label}
     </button>
   );
 }
 
 function BotonAccion({ onClick, disabled, icon: Icon, label }) {
+  const compacta = useContext(CompactaCtx);
   return (
     <button
       onClick={onClick}
@@ -111,7 +123,7 @@ function BotonAccion({ onClick, disabled, icon: Icon, label }) {
       title={label}
       className="flex items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-[11px] transition-all hover:bg-muted disabled:opacity-40 disabled:hover:bg-transparent"
     >
-      <Icon className="w-4 h-4" /> {label}
+      <Icon className="w-4 h-4" /> {!compacta && label}
     </button>
   );
 }
