@@ -1,17 +1,20 @@
 import React, { useMemo, useState, useRef } from 'react';
-import { Play, Pause, RotateCcw, FastForward, Siren, Snowflake, Image as Imagen, Workflow, Maximize2, Minimize2 } from 'lucide-react';
+import { Play, Pause, RotateCcw, FastForward, Siren, Snowflake, Image as Imagen, Workflow, Maximize2, Minimize2, AirVent, Fan, Droplets, Building2, Waves, Warehouse, ArrowLeft, Network } from 'lucide-react';
 import { SISTEMAS } from '@/lib/simulador/configuracion';
 import { useSimulador } from '@/components/simulador/useSimulador';
 import EsquemaFrio from '@/components/simulador/EsquemaFrio';
 import EsquemaClima from '@/components/simulador/EsquemaClima';
 import EsquemaVent from '@/components/simulador/EsquemaVent';
+import EsquemaChiller from '@/components/simulador/EsquemaChiller';
+import EsquemaUTA from '@/components/simulador/EsquemaUTA';
+import EsquemaVRF from '@/components/simulador/EsquemaVRF';
 import { GrupoControles, PanelAlarmas, MatrizEmergencia, Lecturas, Grafica, Registro } from '@/components/simulador/Paneles';
 import { fmtTiempo } from '@/lib/simulador/alarmas';
 import PanelElemento from '@/components/simulador/PanelElemento';
 import PanelDiagnostico from '@/components/simulador/PanelDiagnostico';
 import { useParametrosUrl } from '@/lib/parametrosUrl';
 
-const ESQUEMAS = { frio: EsquemaFrio, clima: EsquemaClima, vent: EsquemaVent };
+const ESQUEMAS = { frio: EsquemaFrio, clima: EsquemaClima, vent: EsquemaVent, chiller: EsquemaChiller, chiller_agua: EsquemaChiller, uta: EsquemaUTA, vrf: EsquemaVRF };
 const VELOCIDADES = [[1, '×1'], [10, '×10'], [60, '×60'], [300, '×300'], [1200, '×1200']];
 
 function Sistema({ cfg, iniciales }) {
@@ -32,7 +35,7 @@ function Sistema({ cfg, iniciales }) {
   const [modo, setModo] = useState('simbolo');
   const [sel, setSel] = useState(null);
   const [grande, setGrande] = useState(false);
-  const Esquema = ESQUEMAS[cfg.id];
+  const Esquema = ESQUEMAS[cfg.familia || cfg.id];
   const validaciones = useMemo(() => cfg.validar(s.ent), [cfg, s.ent]);
   const hay = s.alarmas.some((a) => a.nivel !== 'info');
   return (
@@ -78,10 +81,43 @@ function Sistema({ cfg, iniciales }) {
   );
 }
 
+const TIPOS = [
+  { id: 'frio', titulo: 'Cámara frigorífica', icono: Snowflake, texto: 'Conservación y congelación con compresor, condensador, evaporador, desescarche y seguridades.' },
+  { id: 'grupo', titulo: 'Grupo de frío (central)', icono: Warehouse, texto: 'Grupo condensador de media potencia para obradores y cámaras grandes, con R-449A.' },
+  { id: 'clima', titulo: 'Split y bomba de calor', icono: AirVent, texto: 'Unidad interior y exterior en frío y en calor, con desescarche, válvula de 4 vías y comunicación.' },
+  { id: 'conducto', titulo: 'Climatización por conductos', icono: AirVent, texto: 'Equipo de conductos trifásico de mayor potencia y caudal de aire.' },
+  { id: 'chiller', titulo: 'Enfriadora por aire (chiller)', icono: Waves, texto: 'Producción de agua fría con circuito hidráulico, bomba, flujostato, antihielo y condensador de aire.' },
+  { id: 'chiller_agua', titulo: 'Enfriadora por agua con torre', icono: Droplets, texto: 'Chiller con condensador de agua, bomba de condensación y torre de refrigeración.' },
+  { id: 'uta', titulo: 'UTA (climatizadora)', icono: Building2, texto: 'Unidad de tratamiento de aire con batería de agua, filtros, ventilador y compuertas.' },
+  { id: 'vrf', titulo: 'VRV / VRF', icono: Network, texto: 'Unidad exterior de caudal variable con varias unidades interiores y bus de comunicación.' },
+  { id: 'vent', titulo: 'Ventilación y conductos', icono: Fan, texto: 'Ventilador, compuertas, filtros, cortafuegos y calidad del aire (CO2).' },
+];
+
+function Selector({ onElige }) {
+  return (
+    <div className="flex flex-col gap-3" data-prueba="selector-simulador">
+      <h2 className="text-lg font-bold">¿Qué quieres simular?</h2>
+      <p className="text-xs text-muted-foreground">Cada simulador tiene sus propios datos, averías y elementos que se pueden pulsar. Elige uno para empezar.</p>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {TIPOS.filter((t) => SISTEMAS[t.id]).map((t) => {
+          const Ico = t.icono;
+          return (
+            <button key={t.id} type="button" onClick={() => onElige(t.id)} data-prueba={`sel-${t.id}`} className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary hover:bg-muted">
+              <span className="rounded-lg bg-primary/10 p-2 text-primary"><Ico className="h-6 w-6" /></span>
+              <span className="min-w-0"><span className="block text-sm font-bold">{t.titulo}</span><span className="mt-0.5 block text-xs text-muted-foreground">{t.texto}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-primary">{SISTEMAS[t.id].averias.length} averías para provocar</span></span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function Simulador() {
   const url = useParametrosUrl();
   const idUrl = url.get ? url.get('sistema') : null;
-  const [id, setId] = useState(SISTEMAS[idUrl] ? idUrl : 'frio');
+  const [id, setId] = useState(SISTEMAS[idUrl] ? idUrl : (url.get && ['pBaja', 'pAlta'].some((k) => url.get(k)) ? 'frio' : null));
   // Medidas que llegan desde el diagnóstico de carga (?pBaja=1.2&pAlta=19...).
   const iniciales = useMemo(() => {
     const o = {};
@@ -92,10 +128,13 @@ export default function Simulador() {
     <div className="mx-auto flex max-w-[1500px] flex-col gap-3 p-3">
       <div><h1 className="text-xl font-bold">Simulador de sistemas</h1>
         <p className="text-xs text-muted-foreground">Cambia cualquier dato y el circuito, las presiones, las alarmas y las paradas de emergencia se recalculan al momento. Valores orientativos para entender qué pasa, no sustituyen a las tablas del fabricante.</p></div>
-      <div className="flex gap-1" role="tablist">
-        {Object.values(SISTEMAS).map((c) => <button key={c.id} role="tab" aria-selected={id === c.id} type="button" onClick={() => setId(c.id)} data-prueba={`tab-${c.id}`} className={`rounded-md px-4 py-2 text-sm font-medium ${id === c.id ? 'bg-primary text-primary-foreground' : 'border border-border bg-card'}`}>{c.nombre}</button>)}
-      </div>
-      <Sistema key={id} cfg={SISTEMAS[id]} iniciales={iniciales} />
+      {id ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => setId(null)} data-prueba="cambiar-simulador" className="flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-muted"><ArrowLeft className="h-3.5 w-3.5" />Cambiar de simulador</button>
+          <span className="text-sm font-bold" data-prueba="titulo-simulador">{SISTEMAS[id].nombre}</span>
+        </div>
+      ) : <Selector onElige={setId} />}
+      {id && <Sistema key={id} cfg={SISTEMAS[id]} iniciales={iniciales} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // Simulador de una cámara frigorífica: ciclo, cámara, desescarche, protecciones y paradas de emergencia.
 import { resolverCiclo, limita } from './ciclo.js';
+import { ENTRADAS_ELEC, efectoRed, efectoTXV, avanzaFuga, cargaEfectiva, ppmFuga, alarmasElectricas } from './electrico.js';
 import { actualizarAlarmas, calcularParadas, rearmar as rearmarAlarmas } from './alarmas.js';
 
 export const GASES_FRIO = ['R-404A', 'R-448A', 'R-449A', 'R-134a', 'R-407F', 'R-290', 'R-507A', 'R-744'];
@@ -13,6 +14,7 @@ export const ENTRADAS_FRIO = {
   fugaPPM: 0, fugaUmbral: 500, seta: false, matriz: {},
   // Elementos que pueden fallar y que antes no se podían tocar
   resistencias: 'ok', sondaDesc: 'ok', sondaOffset: 0, contactor: 'ok',
+  ...ENTRADAS_ELEC,
 };
 
 const FAN = { ok: 1, lento: 0.55, parado: 0.1 };
@@ -22,10 +24,10 @@ export const ALARMAS_FRIO = [
   { id: 'seta', nombre: 'Parada de emergencia (seta pulsada)', nivel: 'disparo', retardo: 0, parada: ['compresor', 'vent_cond', 'vent_evap', 'solenoide', 'resistencias'], sirena: true,
     cond: ({ ent }) => ent.seta, causa: 'Se ha pulsado la seta de emergencia del cuadro.', revisar: 'Comprobar el motivo y rearmar la seta.' },
   { id: 'fuga_gas', nombre: 'Detector de fugas: refrigerante en sala', nivel: 'disparo', retardo: 0, enclava: true, parada: ['compresor', 'solenoide', 'resistencias'], sirena: true, ventEmergencia: true,
-    cond: ({ ent }) => ent.fugaPPM >= ent.fugaUmbral, rearmar: ({ ent }) => ent.fugaPPM < ent.fugaUmbral * 0.5,
+    cond: ({ m, ent }) => m.fugaPPM >= ent.fugaUmbral, rearmar: ({ m, ent }) => m.fugaPPM < ent.fugaUmbral * 0.5,
     causa: 'La concentración de gas supera el umbral del detector.', revisar: 'Ventilar la sala, localizar la fuga con detector electrónico antes de rearmar.' },
   { id: 'falta_fase', nombre: 'Relé de fases: falta de fase o secuencia', nivel: 'disparo', retardo: 2, enclava: true, parada: ['compresor'],
-    cond: ({ ent, est }) => ent.compEstado === 'falta_fase' && est.pedido, rearmar: ({ ent }) => ent.compEstado !== 'falta_fase',
+    cond: ({ m, ent, est }) => (ent.compEstado === 'falta_fase' || (ent.releFases && m.red.faltaFase)) && est.pedido, rearmar: ({ m, ent }) => ent.compEstado !== 'falta_fase' && !m.red.faltaFase,
     causa: 'Falta una fase en la alimentación del compresor.', revisar: 'Medir tensión en cada fase, fusibles, contactor y bornes.' },
   { id: 'presostato_alta', nombre: 'Presostato de alta presión disparado', nivel: 'disparo', retardo: 0, enclava: true, parada: ['compresor'],
     cond: ({ m, ent }) => m.pAlta >= ent.apCorte, rearmar: ({ m, ent }) => m.pAlta < ent.apCorte - 3,
@@ -37,7 +39,7 @@ export const ALARMAS_FRIO = [
     cond: ({ m, ent, est }) => est.marcha && m.difAceite < ent.aceiteMin, rearmar: ({ ent }) => ent.aceite >= 50,
     causa: 'La presión de aceite es insuficiente para lubricar el compresor.', revisar: 'Nivel de aceite, bomba, filtro de aceite, dilución por refrigerante.' },
   { id: 'termico_compresor', nombre: 'Térmico del compresor disparado', nivel: 'disparo', retardo: 3, enclava: true, parada: ['compresor'],
-    cond: ({ m, ent }) => m.I > ent.ith, rearmar: ({ ent, m }) => ent.compEstado !== 'gripado' && ent.compEstado !== 'falta_fase' && m.I0 <= ent.ith,
+    cond: ({ m, ent }) => m.I > ent.ith, rearmar: ({ ent, m }) => ent.compEstado !== 'gripado' && ent.compEstado !== 'falta_fase' && !m.red.faltaFase && m.I0 <= ent.ith,
     causa: 'La intensidad supera el ajuste del térmico.', revisar: 'Compresor gripado, falta de fase, alta presión, tensión baja, ajuste del térmico.' },
   { id: 'fallo_motor', nombre: 'Fallo del motor del compresor', nivel: 'disparo', retardo: 5, enclava: true, parada: ['compresor'],
     cond: ({ ent, est }) => ent.compEstado === 'motor_quemado' && est.pedido, rearmar: ({ ent }) => ent.compEstado !== 'motor_quemado',
@@ -50,7 +52,7 @@ export const ALARMAS_FRIO = [
   { id: 'falta_gas', nombre: 'Posible falta de refrigerante', nivel: 'aviso', retardo: 60,
     cond: ({ m, est }) => est.marcha && m.SH > 18 && m.SC < 1.5, causa: 'Recalentamiento alto y subenfriamiento casi nulo.', revisar: 'Buscar fugas, visor de líquido con burbujas, completar carga.' },
   { id: 'vent_evap', nombre: 'Ventilador del evaporador parado', nivel: 'aviso', retardo: 5,
-    cond: ({ ent }) => ES_PARADO(ent.evapFan), causa: 'No hay circulación de aire por el evaporador.', revisar: 'Motor, condensador de arranque, aspas, protección térmica.' },
+    cond: ({ ent }) => ES_PARADO(ent.evapFan) || ent.cableVentEvap === 'cortado', causa: 'No hay circulación de aire por el evaporador.', revisar: 'Motor, condensador de arranque, aspas, protección térmica.' },
   { id: 'vent_cond', nombre: 'Ventilador del condensador parado', nivel: 'aviso', retardo: 5,
     cond: ({ ent }) => ES_PARADO(ent.condFan), causa: 'El condensador no evacua el calor.', revisar: 'Motor, regulador de velocidad, presostato de ventilador.' },
   { id: 'camara_alta', nombre: 'Temperatura de cámara alta', nivel: 'aviso', retardo: 600, sirena: true,
@@ -77,21 +79,23 @@ export const ALARMAS_FRIO = [
     cond: ({ ent, est }) => ent.contactor === 'pegado' && est.marcha && est.tCam < ent.tConsigna - 2, causa: 'La cámara baja por debajo de la consigna y el compresor sigue en marcha.', revisar: 'Contactos soldados del contactor; cortar la alimentación y sustituirlo.' },
   { id: 'desescarche', nombre: 'Desescarche en curso', nivel: 'info', retardo: 0, parada: [],
     cond: ({ est }) => est.desc.activo, causa: 'Fase de desescarche programada.', revisar: '' },
+  ...alarmasElectricas(['compresor', 'vent_cond', 'vent_evap', 'solenoide', 'resistencias']),
 ];
 
 export function nuevoEstadoFrio(ent = ENTRADAS_FRIO) {
-  return { t: 0, tCam: ent.tIni, hielo: 0, marcha: false, pedido: false, sinMarcha: 999, puertaSeg: 0, alarmas: {}, log: [], hist: [], ultHist: -999,
+  return { t: 0, perdido: 0, tCam: ent.tIni, hielo: 0, marcha: false, pedido: false, sinMarcha: 999, puertaSeg: 0, alarmas: {}, log: [], hist: [], ultHist: -999,
     desc: { activo: false, desdeUlt: 0, manual: false, durada: 0, largo: false }, sirenaSilenciada: false };
 }
 
 /** Variables físicas con lo que hay ahora (sin avanzar el tiempo). */
 function fisica(est, ent, paradas, marchaFisica) {
-  const evapFan = paradas.has('vent_evap') || est.desc.activo ? 'parado' : ent.evapFan;
+  const evapFan = paradas.has('vent_evap') || est.desc.activo || ent.cableVentEvap === 'cortado' ? 'parado' : ent.evapFan;
   const condFan = paradas.has('vent_cond') ? 'parado' : ent.condFan;
-  const obst = limita(Math.max(ent.obstruccionTXV, ent.filtroSec * 0.6) / 100, 0, 1) + (ent.solenoide && !paradas.has('solenoide') ? 0 : 1);
+  const txv = efectoTXV(ent); const red = efectoRed(ent);
+  const obst = limita(Math.max(ent.obstruccionTXV, ent.filtroSec * 0.6) / 100 + txv.cierre, 0, 1) + (ent.solenoide && !paradas.has('solenoide') ? 0 : 1);
   const c = resolverCiclo({
-    gas: ent.gas, tFuente: est.tCam, tSumidero: ent.tAmb, UAe: 0.2, UAc: 0.25, qRef: ent.qRef, wRef: ent.wRef, ratioRef: 5,
-    rend: ent.rendimiento / 100, carga: ent.carga, obstruccion: limita(obst, 0, 1), shAjuste: ent.shAjuste,
+    gas: ent.gas, tFuente: est.tCam, tSumidero: ent.tAmb, UAe: 0.2 * ent.qRef / 3.5, UAc: 0.25 * ent.qRef / 3.5, qRef: ent.qRef, wRef: ent.wRef, ratioRef: 5,
+    rend: ent.rendimiento / 100 * red.rendF, carga: cargaEfectiva(est, ent), inundacion: txv.inundacion, obstruccion: limita(obst, 0, 1), shAjuste: ent.shAjuste,
     fe: FAN[evapFan], fc: FAN[condFan], hielo: est.hielo, suciedad: ent.suciedad / 100, incond: ent.incond, marcha: marchaFisica,
   });
   return { c, evapFan, condFan };
@@ -119,12 +123,14 @@ export function pasoFrio(est, ent, dt, { solo = false } = {}) {
   if (tLeida > ent.tConsigna + ent.difTermostato) quiere = true; else if (tLeida < ent.tConsigna) quiere = false;
   est.pedido = quiere && !est.desc.activo;
   const quedaPegado = ent.contactor === 'pegado' && !paradas.has('compresor') && !est.desc.activo;
-  const marcha = ent.contactor === 'abierto' ? false : (quedaPegado || (est.pedido && puedeArrancar && (est.marcha || est.sinMarcha >= 180)));
-  const estadoMotor = ent.compEstado === 'ok' ? 'ok' : ent.compEstado === 'falta_fase' ? 'monofasico' : ent.compEstado;
+  const red = efectoRed(ent);
+  const sinMando = ent.cableMando !== 'ok' || red.noArranca || red.sinTension;
+  const marcha = ent.contactor === 'abierto' || sinMando ? false : (quedaPegado || (est.pedido && puedeArrancar && (est.marcha || est.sinMarcha >= 180)));
+  const estadoMotor = ent.compEstado === 'ok' ? red.motor : ent.compEstado === 'falta_fase' ? 'monofasico' : ent.compEstado;
   const marchaFisica = marcha ? estadoMotor : 'parado';
   const { c, evapFan, condFan } = fisica(est, ent, paradas, marchaFisica);
   if (!solo) {
-    est.marcha = marcha; est.sinMarcha = marcha ? 0 : est.sinMarcha + dt;
+    est.marcha = marcha; est.sinMarcha = marcha ? 0 : est.sinMarcha + dt; avanzaFuga(est, ent, dt);
     const resist = est.desc.activo && !paradas.has('resistencias') && ent.resistencias === 'ok';
     const carga = ent.cargaTermica + (ent.puerta ? 2.5 : 0) + (evapFan !== 'parado' ? 0.25 : 0) + (resist ? 0.8 : 0);
     est.tCam = limita(est.tCam + dt * (carga - c.Q) / ent.capTermica, -45, ent.tAmb + 8);
@@ -132,11 +138,11 @@ export function pasoFrio(est, ent, dt, { solo = false } = {}) {
     est.puertaSeg = ent.puerta ? est.puertaSeg + dt : 0;
     est.t += dt;
   }
-  const I0 = c.W > 0 ? ent.inom * c.W / ent.wRef : 0;
+  const I0 = c.W > 0 ? ent.inom * c.W / ent.wRef * red.fI : 0;
   const I = marchaFisica === 'gripado' ? ent.inom * 5 : marchaFisica === 'motor_quemado' ? 0 : marchaFisica === 'monofasico' ? I0 * 2.6 : I0;
   const difAceite = marcha ? 3.2 * limita((ent.aceite - 15) / 70, 0, 1) : 0;
   const m = {
-    ...c, I, I0, difAceite, tCam: est.tCam, hielo: est.hielo, evapFan, condFan, marcha: est.marcha, pedido: est.pedido,
+    ...c, red, fugaPPM: ppmFuga(est, ent), cargaEf: cargaEfectiva(est, ent), I, I0, difAceite, tCam: est.tCam, hielo: est.hielo, evapFan, condFan, marcha: est.marcha, pedido: est.pedido,
     desescarche: est.desc.activo, descDurada: est.desc.durada, SHok: c.SH, dtCond: c.Tc - ent.tAmb, dtFiltro: ent.filtroSec * 0.08, cargaTermicaTotal: ent.cargaTermica,
     paradas, sirena: sirena && !est.sirenaSilenciada, ventEmergencia,
   };

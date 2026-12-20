@@ -61,9 +61,9 @@ export default function EsquemaFrio({ m, ent, est, modo, alarmas, onSelect, sele
       <Etiqueta x={880} y={150} ancho={165} lineas={['Descarga', `${f1(m.pAlta)} bar · ${m.Td.toFixed(0)} °C`]} />
       <Etiqueta x={600} y={450} ancho={215} lineas={['Línea de líquido', `Q ${m.Q.toFixed(2)} kW · ΔP ${m.ratio.toFixed(1)}:1`]} />
       {/* Cuadro de maniobra */}
-      <g data-prueba="cuadro-maniobra" onClick={(e) => { e.stopPropagation(); onSelect?.('seta'); }} style={{ cursor: 'pointer' }}>
-        <rect x="30" y="680" width="1180" height="112" rx="12" fill="#f8fafc" stroke={seleccion === 'seta' ? '#0284c7' : '#94a3b8'} strokeWidth={seleccion === 'seta' ? 3 : 1} />
-        <text x="48" y="706" fontSize="14" fontWeight="800" fill="#334155" {...HALO}>CUADRO DE MANIOBRA (pulsa para seta, rearme y sirena)</text>
+      <g data-prueba="cuadro-maniobra" onClick={(e) => { e.stopPropagation(); onSelect?.('cuadro'); }} style={{ cursor: 'pointer' }}>
+        <rect x="30" y="680" width="1180" height="112" rx="12" fill="#f8fafc" stroke={seleccion === 'cuadro' ? '#0284c7' : '#94a3b8'} strokeWidth={seleccion === 'cuadro' ? 3 : 1} />
+        <text x="48" y="706" fontSize="14" fontWeight="800" fill="#334155" {...HALO}>CUADRO DE MANIOBRA (pulsa para red, cables, seta y rearme)</text>
         <Lampara x={110} y={745} on={marcha} texto="Marcha" />
         <Lampara x={230} y={745} on={m.desescarche} color="#0ea5e9" texto="Desescarche" />
         <Lampara x={350} y={745} on={alarmas.some((a) => a.nivel !== 'info')} color="#dc2626" texto="Alarma" parpadea />

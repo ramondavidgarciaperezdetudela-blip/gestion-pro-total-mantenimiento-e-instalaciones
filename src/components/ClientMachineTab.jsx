@@ -25,6 +25,13 @@ const MACHINE_TYPES = [
   { value: 'solar_termico', label: 'Solar Térmico' },
   { value: 'electrico_cuadro', label: 'Cuadro Eléctrico' },
   { value: 'grupo_frio', label: 'Grupo de Frío Industrial' },
+  { value: 'central_frigorifica', label: 'Central Frigorífica' },
+  { value: 'chiller_aire', label: 'Enfriadora por aire (chiller)' },
+  { value: 'chiller_agua', label: 'Enfriadora por agua (chiller)' },
+  { value: 'torre_refrigeracion', label: 'Torre de refrigeración' },
+  { value: 'uta', label: 'Climatizadora (UTA)' },
+  { value: 'vrf', label: 'VRF / VRV' },
+  { value: 'conductos', label: 'Conductos' },
   { value: 'otro', label: 'Otro' },
 ];
 

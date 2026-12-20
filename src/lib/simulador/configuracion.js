@@ -2,7 +2,11 @@
 import { ENTRADAS_FRIO, ALARMAS_FRIO, GASES_FRIO, nuevoEstadoFrio, pasoFrio, rearmarFrio, validarFrio } from './motorFrio.js';
 import { ENTRADAS_CLIMA, ALARMAS_CLIMA, GASES_CLIMA_SIM, nuevoEstadoClima, pasoClima, rearmarClima, validarClima } from './motorClima.js';
 import { ENTRADAS_VENT, ALARMAS_VENT, nuevoEstadoVent, pasoVent, rearmarVent, validarVent } from './motorVentilacion.js';
+import { ENTRADAS_CHILLER, ALARMAS_CHILLER, GASES_CHILLER, nuevoEstadoChiller, pasoChiller, rearmarChiller, validarChiller } from './motorChiller.js';
+import { ENTRADAS_UTA, ALARMAS_UTA, nuevoEstadoUTA, pasoUTA, rearmarUTA, validarUTA } from './motorUTA.js';
+import { ENTRADAS_VRF, ALARMAS_VRF, GASES_VRF, ESTADOS_UNIDAD, NOMBRES_UNIDADES, nuevoEstadoVRF, pasoVRF, rearmarVRF, validarVRF } from './motorVRF.js';
 import { OBJETIVOS } from './alarmas.js';
+import { OPC_ALIMENTACION, OPC_RED, OPC_MANDO, OPC_FUGA_LUGAR } from './electrico.js';
 
 const num = (k, label, min, max, step, unit) => ({ k, tipo: 'num', label, min, max, step, unit });
 const sel = (k, label, opciones) => ({ k, tipo: 'sel', label, opciones });
@@ -10,22 +14,65 @@ const sw = (k, label) => ({ k, tipo: 'sw', label });
 const ESTADO_FAN = [['ok', 'Funciona'], ['lento', 'Lento (condensador flojo)'], ['parado', 'Parado (avería)']];
 const ESTADO_COMP = [['ok', 'Normal'], ['gripado', 'Gripado'], ['motor_quemado', 'Motor quemado (sin corriente)'], ['falta_fase', 'Falta una fase']];
 
+const ESTADO_BOMBA = [['ok', 'Funciona'], ['lento', 'Lenta (rodete gastado o variador)'], ['parado', 'Parada (avería)']];
+const NUM_ELEC = (extra = []) => ({ id: 'elec', nombre: 'Alimentación y eléctrico', campos: [sel('alimentacion', 'Red del compresor', OPC_ALIMENTACION), num('tensionPct', 'Tensión de red', 60, 120, 1, '% de la nominal'), sel('redFallo', 'Fallo en la red', OPC_RED), sw('releFases', 'Relé de fases instalado'),
+  sel('diferencial', 'Diferencial', [['ok', 'Correcto'], ['salta', 'Salta (derivación a tierra)']]), ...extra] });
+
+function chillerCfg(tipo) {
+  const agua = tipo === 'agua';
+  return {
+    id: agua ? 'chiller_agua' : 'chiller', nombre: agua ? 'Enfriadora por agua + torre' : 'Enfriadora por aire',
+    entradas: { ...ENTRADAS_CHILLER, tipoCond: tipo, incond: 0, ...(agua ? { qRef: 100 } : {}) }, defs: ALARMAS_CHILLER, nuevo: nuevoEstadoChiller, paso: pasoChiller, rearmar: rearmarChiller, validar: validarChiller,
+    objetivos: agua ? ['compresor', 'bomba_evap', 'bomba_cond', 'torre'] : ['compresor', 'bomba_evap', 'vent_cond'], unidadTemp: 'Agua de salida',
+    grupos: [
+      { id: 'app', nombre: 'Carga y consigna', campos: [num('tConsigna', 'Consigna del agua de salida', -5, 18, 0.5, '°C'), num('difTermostato', 'Diferencial', 0.5, 4, 0.5, 'K'), num('tRetIni', 'Agua de retorno inicial', 5, 25, 0.5, '°C'),
+        num('cargaKW', 'Carga del edificio', 5, 150, 1, 'kW'), num('capAgua', 'Inercia del circuito de agua', 1000, 20000, 250, 'kJ/K'), num('glicol', 'Glicol en el agua', 0, 40, 1, '%'),
+        ...(agua ? [num('tBH', 'Temperatura de bulbo húmedo', 8, 32, 1, '°C')] : [num('tAmb', 'Temperatura ambiente', 10, 48, 1, '°C')])] },
+      { id: 'agua', nombre: 'Circuito de agua fría', campos: [num('caudalAgua', 'Caudal nominal', 3, 60, 0.5, 'm³/h'), sel('bombaEvap', 'Bomba de agua fría', ESTADO_BOMBA), num('filtroAgua', 'Filtro Y obstruido', 0, 100, 1, '%'), num('antihieloT', 'Antihielo: temperatura de corte', 1, 6, 0.5, '°C')] },
+      { id: 'comp', nombre: 'Compresor', campos: [num('qRef', 'Potencia frigorífica nominal', 20, 200, 1, 'kW'), num('wRef', 'Potencia eléctrica nominal', 5, 80, 0.5, 'kW'), num('inom', 'Intensidad nominal', 10, 120, 1, 'A'), num('ith', 'Térmico del compresor', 10, 150, 1, 'A'),
+        sel('compEstado', 'Estado del motor', ESTADO_COMP), sel('contactor', 'Contactor del compresor', [['ok', 'Normal'], ['pegado', 'Pegado (no para)'], ['abierto', 'No cierra (no arranca)']]), num('rendimiento', 'Rendimiento (desgaste)', 30, 105, 1, '%'), num('aceite', 'Nivel de aceite', 0, 100, 1, '%')] },
+      agua ? { id: 'cond', nombre: 'Condensación por agua y torre', campos: [sel('bombaCond', 'Bomba de condensación', ESTADO_BOMBA), sel('fanTorre', 'Ventilador de la torre', ESTADO_FAN), num('incrustacion', 'Incrustación del condensador', 0, 100, 1, '%'), num('nivelTorre', 'Nivel de la balsa de la torre', 0, 100, 1, '%'), num('incond', 'Aire en el circuito (incondensables)', 0, 5, 0.1, 'bar')] }
+        : { id: 'cond', nombre: 'Condensador de aire', campos: [sel('condFan', 'Ventiladores', ESTADO_FAN), num('suciedad', 'Suciedad de la batería', 0, 100, 1, '%'), num('incond', 'Aire en el circuito (incondensables)', 0, 5, 0.1, 'bar')] },
+      { id: 'circ', nombre: 'Circuito frigorífico', campos: [sel('gas', 'Refrigerante', GASES_CHILLER), num('carga', 'Carga de refrigerante', 30, 160, 1, '%'), num('shAjuste', 'Recalentamiento ajustado', 2, 15, 0.5, 'K'), num('aperturaTXV', 'Apertura de la válvula de expansión', 10, 160, 5, '%'),
+        num('obstruccionTXV', 'Válvula de expansión obstruida', 0, 100, 1, '%'), num('filtroSec', 'Filtro secador obstruido', 0, 100, 1, '%'), num('fugaCircuito', 'Fuga de refrigerante (pérdida de carga)', 0, 60, 0.5, '%/h'), sel('fugaLugar', 'Dónde está la fuga', OPC_FUGA_LUGAR)] },
+      NUM_ELEC(),
+      { id: 'seg', nombre: 'Seguridades', campos: [num('apCorte', 'Presostato de alta: corte', 10, 45, 0.5, 'bar'), num('bpCorte', 'Presostato de baja: corte', 0, 5, 0.1, 'bar'), num('tDescargaMax', 'Descarga máxima', 90, 150, 1, '°C'), num('fugaPPM', 'Detector de fugas: lectura', 0, 2000, 10, 'ppm'), num('fugaUmbral', 'Detector de fugas: umbral', 100, 1500, 50, 'ppm'), sw('seta', 'Seta de emergencia pulsada')] },
+    ],
+    averias: [
+      ['Bomba de agua fría parada', { bombaEvap: 'parado' }], ['Bomba de agua fría lenta', { bombaEvap: 'lento' }], ['Filtro Y obstruido (80 %)', { filtroAgua: 80 }], ['Sin glicol y agua a 3 °C', { glicol: 0, tConsigna: 3 }],
+      ...(agua ? [['Bomba de condensación parada', { bombaCond: 'parado' }], ['Ventilador de la torre parado', { fanTorre: 'parado' }], ['Condensador incrustado (70 %)', { incrustacion: 70 }], ['Torre sin nivel de agua', { nivelTorre: 10 }], ['Día muy húmedo (bulbo húmedo 29 °C)', { tBH: 29 }]]
+        : [['Ventiladores del condensador parados', { condFan: 'parado' }], ['Condensador muy sucio', { suciedad: 75 }], ['Calor extremo (46 °C)', { tAmb: 46 }]]),
+      ['Falta de gas (55 %)', { carga: 55 }], ['Compresor gripado', { compEstado: 'gripado' }], ['Motor quemado', { compEstado: 'motor_quemado' }], ['Aire en el circuito', { incond: 3 }], ['Válvula de expansión casi cerrada (30 %)', { aperturaTXV: 30 }], ['Válvula de expansión muy abierta (150 %)', { aperturaTXV: 150 }],
+      ['Fuga lenta de refrigerante', { fugaCircuito: 4, fugaLugar: 'soldadura' }], ['Falta la fase S', { redFallo: 'falta_S' }], ['Secuencia de fases invertida', { redFallo: 'secuencia' }], ['Tensión baja (80 %)', { tensionPct: 80 }], ['Sin tensión', { redFallo: 'sin_tension' }], ['Diferencial disparado', { diferencial: 'salta' }],
+      ['Contactor pegado', { contactor: 'pegado' }], ['Contactor que no cierra', { contactor: 'abierto' }], ['Carga muy alta (95 kW)', { cargaKW: 95 }],
+    ],
+    lecturas: (m, ent) => [
+      ['Agua de salida', `${m.tSal.toFixed(1)} °C`], ['Agua de retorno', `${m.tRet.toFixed(1)} °C`], ['Salto de agua', `${m.dtAgua.toFixed(1)} K`], ['Caudal', `${m.caudal} m³/h`], ['Evaporación (Te)', `${m.Te.toFixed(1)} °C`], ['Presión de baja', `${m.pBaja.toFixed(2)} bar`],
+      ['Condensación (Tc)', `${m.Tc.toFixed(1)} °C`], ['Presión de alta', `${m.pAlta.toFixed(2)} bar`], ['Recalentamiento', `${m.SH.toFixed(1)} K`], ['Subenfriamiento', `${m.SC.toFixed(1)} K`], ['Temperatura de descarga', `${m.Td.toFixed(0)} °C`],
+      ['Potencia frigorífica', `${m.Q.toFixed(1)} kW`], ['Consumo', `${m.W.toFixed(1)} kW`], ['Intensidad', `${m.I.toFixed(1)} A`], ...(ent.tipoCond === 'agua' ? [['Agua de la torre', `${m.tTorre.toFixed(1)} °C`], ['Acercamiento condensador', `${m.approachCond.toFixed(1)} K`]] : []),
+    ],
+  };
+}
+
 export const SISTEMAS = {
   frio: {
     id: 'frio', nombre: 'Cámara frigorífica', entradas: ENTRADAS_FRIO, defs: ALARMAS_FRIO, nuevo: nuevoEstadoFrio, paso: pasoFrio, rearmar: rearmarFrio, validar: validarFrio,
     objetivos: ['compresor', 'vent_cond', 'vent_evap', 'solenoide', 'resistencias'], tieneDesescarche: true, unidadTemp: 'Cámara',
     grupos: [
       { id: 'app', nombre: 'Aplicación y ambiente', campos: [sel('gas', 'Refrigerante', GASES_FRIO), num('tConsigna', 'Consigna de la cámara', -40, 15, 1, '°C'), num('difTermostato', 'Diferencial del termostato', 0.5, 6, 0.5, 'K'),
-        num('tAmb', 'Temperatura ambiente (condensador)', 10, 48, 1, '°C'), num('cargaTermica', 'Carga térmica de la cámara', 0.1, 4, 0.1, 'kW'), num('capTermica', 'Inercia térmica', 100, 4000, 50, 'kJ/K'),
+        num('tAmb', 'Temperatura ambiente (condensador)', 10, 48, 1, '°C'), num('cargaTermica', 'Carga térmica de la cámara', 0.1, 14, 0.1, 'kW'), num('capTermica', 'Inercia térmica', 100, 12000, 50, 'kJ/K'),
         sw('puerta', 'Puerta abierta'), num('descarcheCadaH', 'Desescarche cada', 1, 36, 1, 'h')] },
-      { id: 'comp', nombre: 'Compresor', campos: [num('qRef', 'Potencia frigorífica de referencia', 0.5, 12, 0.1, 'kW'), num('wRef', 'Potencia eléctrica de referencia', 0.3, 6, 0.1, 'kW'), num('inom', 'Intensidad nominal', 1, 20, 0.1, 'A'),
+      { id: 'comp', nombre: 'Compresor', campos: [num('qRef', 'Potencia frigorífica de referencia', 0.5, 40, 0.1, 'kW'), num('wRef', 'Potencia eléctrica de referencia', 0.3, 20, 0.1, 'kW'), num('inom', 'Intensidad nominal', 1, 50, 0.1, 'A'),
         num('rendimiento', 'Rendimiento (desgaste de válvulas)', 30, 105, 1, '%'), num('aceite', 'Nivel de aceite', 0, 100, 1, '%'), sel('compEstado', 'Estado del motor', ESTADO_COMP), sel('contactor', 'Contactor del compresor', [['ok', 'Normal'], ['pegado', 'Pegado (no para)'], ['abierto', 'No cierra (no arranca)']])] },
       { id: 'cond', nombre: 'Condensador', campos: [sel('condFan', 'Ventilador', ESTADO_FAN), num('suciedad', 'Suciedad de la batería', 0, 100, 1, '%'), num('incond', 'Aire en el circuito (incondensables)', 0, 5, 0.1, 'bar')] },
       { id: 'evap', nombre: 'Evaporador y desescarche', campos: [sel('evapFan', 'Ventiladores', ESTADO_FAN), sel('resistencias', 'Resistencias de desescarche', [['ok', 'Funcionan'], ['quemadas', 'Quemadas (no calientan)']]), sel('sondaDesc', 'Sonda de fin de desescarche', [['ok', 'Correcta'], ['fallo', 'Averiada (termina por tiempo)']]), num('sondaOffset', 'Error de la sonda de la cámara', -8, 8, 0.5, 'K')] },
       { id: 'circ', nombre: 'Circuito frigorífico', campos: [num('carga', 'Carga de refrigerante', 30, 160, 1, '%'), num('shAjuste', 'Recalentamiento ajustado', 2, 15, 0.5, 'K'), num('obstruccionTXV', 'Válvula de expansión obstruida', 0, 100, 1, '%'),
-        num('filtroSec', 'Filtro secador obstruido', 0, 100, 1, '%'), sw('solenoide', 'Solenoide de líquido abierta')] },
+        num('filtroSec', 'Filtro secador obstruido', 0, 100, 1, '%'), sw('solenoide', 'Solenoide de líquido abierta'),
+        num('aperturaTXV', 'Apertura de la válvula de expansión', 10, 160, 5, '%'), num('fugaCircuito', 'Fuga de refrigerante (pérdida de carga)', 0, 60, 0.5, '%/h'), sel('fugaLugar', 'Dónde está la fuga', OPC_FUGA_LUGAR)] },
+      { id: 'elec', nombre: 'Alimentación y eléctrico', campos: [sel('alimentacion', 'Red de la condensadora', OPC_ALIMENTACION), num('tensionPct', 'Tensión de red', 60, 120, 1, '% de la nominal'), sel('redFallo', 'Fallo en la red', OPC_RED), sw('releFases', 'Relé de fases instalado'),
+        sel('diferencial', 'Diferencial', [['ok', 'Correcto'], ['salta', 'Salta (derivación a tierra)']]), sel('cableMando', 'Cable de mando entre unidades', OPC_MANDO), sel('cableVentEvap', 'Alimentación de los ventiladores del evaporador', [['ok', 'Correcta'], ['cortado', 'Cable cortado']])] },
       { id: 'seg', nombre: 'Seguridades y alarmas', campos: [num('apCorte', 'Presostato de alta: corte', 8, 32, 0.5, 'bar'), num('bpCorte', 'Presostato de baja: corte', -0.5, 3, 0.1, 'bar'), num('bpDif', 'Presostato de baja: diferencial', 0.2, 2, 0.1, 'bar'),
-        num('aceiteMin', 'Dif. de aceite mínima', 0.3, 1.5, 0.05, 'bar'), num('ith', 'Térmico del compresor', 1, 25, 0.1, 'A'), num('tDescargaMax', 'Descarga máxima', 90, 160, 1, '°C'),
+        num('aceiteMin', 'Dif. de aceite mínima', 0.3, 1.5, 0.05, 'bar'), num('ith', 'Térmico del compresor', 1, 60, 0.1, 'A'), num('tDescargaMax', 'Descarga máxima', 90, 160, 1, '°C'),
         num('alarmaAlta', 'Alarma de temperatura alta: sobre consigna', 2, 15, 1, 'K'), num('alarmaBaja', 'Alarma de temperatura baja: bajo consigna', 2, 15, 1, 'K'), num('alarmaPuertaMin', 'Alarma de puerta abierta', 1, 20, 1, 'min'),
         num('fugaPPM', 'Detector de fugas: lectura', 0, 2000, 10, 'ppm'), num('fugaUmbral', 'Detector de fugas: umbral', 100, 1500, 50, 'ppm'), sw('seta', 'Seta de emergencia pulsada')] },
     ],
@@ -34,7 +81,10 @@ export const SISTEMAS = {
       ['Compresor gripado', { compEstado: 'gripado' }], ['Motor del compresor quemado', { compEstado: 'motor_quemado' }], ['Falta de fase', { compEstado: 'falta_fase' }], ['Poco aceite', { aceite: 25 }],
       ['Fuga de gas en sala', { fugaPPM: 900 }], ['Puerta abierta', { puerta: true }], ['Ventiladores del evaporador parados', { evapFan: 'parado' }], ['Filtro secador obstruido', { filtroSec: 80 }],
       ['Válvula de expansión obstruida', { obstruccionTXV: 70 }], ['Aire en el circuito', { incond: 3 }], ['Solenoide cerrada', { solenoide: false }], ['Pulsar la seta', { seta: true }],
-      ['Resistencias de desescarche quemadas', { resistencias: 'quemadas' }], ['Sonda de fin de desescarche averiada', { sondaDesc: 'fallo' }], ['Sonda de la cámara marca 4 K de menos', { sondaOffset: -4 }], ['Sonda de la cámara marca 4 K de más', { sondaOffset: 4 }], ['Contactor del compresor pegado', { contactor: 'pegado' }], ['Contactor que no cierra', { contactor: 'abierto' }], ['Condensador sucio y ventilador lento', { suciedad: 60, condFan: 'lento' }], ['Evaporador helado (ventilador parado y puerta abierta)', { evapFan: 'parado', puerta: true }], ['Filtro secador y válvula obstruidos', { filtroSec: 70, obstruccionTXV: 50 }], ['Ventilador del condensador lento', { condFan: 'lento' }], ['Ventiladores del evaporador lentos', { evapFan: 'lento' }], ['Compresor desgastado (rendimiento 55 %)', { rendimiento: 55 }], ['Aceite bajo (20 %)', { aceite: 20 }], ['Carga térmica excesiva (3,5 kW)', { cargaTermica: 3.5 }], ['Calor extremo (46 °C)', { tAmb: 46 }], ['Presostato de alta mal tarado (12 bar)', { apCorte: 12 }], ['Presostato de baja corta en vacío', { bpCorte: -0.3 }], ['Térmico mal ajustado (3 A)', { ith: 3 }], ['Diferencial muy corto (ciclos cortos)', { difTermostato: 0.5 }], ['Desescarche muy espaciado (36 h)', { descarcheCadaH: 36 }], ['Fuga lenta de gas (carga 75 %)', { carga: 75 }], ['Termostato descalibrado (consigna -5 °C)', { tConsigna: -5 }],
+      ['Resistencias de desescarche quemadas', { resistencias: 'quemadas' }],
+      ['Válvula de expansión casi cerrada (30 %)', { aperturaTXV: 30 }], ['Válvula de expansión muy abierta (150 %)', { aperturaTXV: 150 }], ['Fuga lenta en el evaporador', { fugaCircuito: 4, fugaLugar: 'evaporador' }], ['Fuga rápida en una soldadura', { fugaCircuito: 25, fugaLugar: 'soldadura' }],
+      ['Falta la fase S', { redFallo: 'falta_S' }], ['Secuencia de fases invertida', { redFallo: 'secuencia' }], ['Tensión baja (80 %)', { tensionPct: 80 }], ['Sin tensión en la condensadora', { redFallo: 'sin_tension' }], ['Diferencial disparado', { diferencial: 'salta' }],
+      ['Cable de mando cortado', { cableMando: 'cortado' }], ['Cable de mando en cortocircuito', { cableMando: 'cortocircuito' }], ['Ventiladores del evaporador sin alimentación', { cableVentEvap: 'cortado' }], ['Sonda de fin de desescarche averiada', { sondaDesc: 'fallo' }], ['Sonda de la cámara marca 4 K de menos', { sondaOffset: -4 }], ['Sonda de la cámara marca 4 K de más', { sondaOffset: 4 }], ['Contactor del compresor pegado', { contactor: 'pegado' }], ['Contactor que no cierra', { contactor: 'abierto' }], ['Condensador sucio y ventilador lento', { suciedad: 60, condFan: 'lento' }], ['Evaporador helado (ventilador parado y puerta abierta)', { evapFan: 'parado', puerta: true }], ['Filtro secador y válvula obstruidos', { filtroSec: 70, obstruccionTXV: 50 }], ['Ventilador del condensador lento', { condFan: 'lento' }], ['Ventiladores del evaporador lentos', { evapFan: 'lento' }], ['Compresor desgastado (rendimiento 55 %)', { rendimiento: 55 }], ['Aceite bajo (20 %)', { aceite: 20 }], ['Carga térmica excesiva (3,5 kW)', { cargaTermica: 3.5 }], ['Calor extremo (46 °C)', { tAmb: 46 }], ['Presostato de alta mal tarado (12 bar)', { apCorte: 12 }], ['Presostato de baja corta en vacío', { bpCorte: -0.3 }], ['Térmico mal ajustado (3 A)', { ith: 3 }], ['Diferencial muy corto (ciclos cortos)', { difTermostato: 0.5 }], ['Desescarche muy espaciado (36 h)', { descarcheCadaH: 36 }], ['Fuga lenta de gas (carga 75 %)', { carga: 75 }], ['Termostato descalibrado (consigna -5 °C)', { tConsigna: -5 }],
     ],
     lecturas: (m, ent) => [
       ['Temperatura de la cámara', `${m.tCam.toFixed(1)} °C`], ['Evaporación (Te)', `${m.Te.toFixed(1)} °C`], ['Presión de baja', `${m.pBaja.toFixed(2)} bar`], ['Condensación (Tc)', `${m.Tc.toFixed(1)} °C`], ['Presión de alta', `${m.pAlta.toFixed(2)} bar`],
@@ -51,13 +101,18 @@ export const SISTEMAS = {
       { id: 'comp', nombre: 'Compresor y equipo', campos: [num('qNom', 'Potencia nominal', 1, 12, 0.1, 'kW'), num('wNom', 'Consumo nominal', 0.3, 4, 0.05, 'kW'), num('inom', 'Intensidad nominal', 1, 15, 0.1, 'A'), num('rendimiento', 'Rendimiento del compresor', 30, 105, 1, '%'), sel('compEstado', 'Estado del motor', ESTADO_COMP)] },
       { id: 'aire', nombre: 'Aire interior y exterior', campos: [sel('ventInt', 'Ventilador interior', ESTADO_FAN), num('velocidadInt', 'Velocidad del ventilador interior', 30, 100, 5, '%'), num('filtroSucio', 'Suciedad del filtro de aire', 0, 100, 1, '%'), num('caudalNom', 'Caudal nominal', 300, 1800, 10, 'm³/h'),
         sel('ventExt', 'Ventilador exterior', ESTADO_FAN), num('suciedadExt', 'Suciedad de la batería exterior', 0, 100, 1, '%')] },
-      { id: 'circ', nombre: 'Circuito frigorífico', campos: [num('carga', 'Carga de refrigerante', 30, 160, 1, '%'), num('shAjuste', 'Recalentamiento', 2, 15, 0.5, 'K'), num('obstruccion', 'Obstrucción del circuito', 0, 100, 1, '%'), sel('bombaCondensados', 'Bomba de condensados', [['ok', 'Funciona'], ['fallo', 'Averiada']]), sel('comunicacion', 'Comunicación interior-exterior', [['ok', 'Correcta'], ['error', 'Error']])] },
+      { id: 'circ', nombre: 'Circuito frigorífico', campos: [num('carga', 'Carga de refrigerante', 30, 160, 1, '%'), num('shAjuste', 'Recalentamiento', 2, 15, 0.5, 'K'), num('obstruccion', 'Obstrucción del circuito', 0, 100, 1, '%'), sel('bombaCondensados', 'Bomba de condensados', [['ok', 'Funciona'], ['fallo', 'Averiada']]), sel('comunicacion', 'Comunicación interior-exterior', [['ok', 'Correcta'], ['error', 'Error general'], ['cortado', 'Cable cortado'], ['fase_neutro', 'Fase y neutro cruzados']]),
+        num('aperturaTXV', 'Apertura de la válvula de expansión', 10, 160, 5, '%'), num('fugaCircuito', 'Fuga de refrigerante (pérdida de carga)', 0, 60, 0.5, '%/h'), sel('fugaLugar', 'Dónde está la fuga', OPC_FUGA_LUGAR)] },
+      { id: 'elec', nombre: 'Alimentación y eléctrico', campos: [sel('alimentacion', 'Red de la condensadora', OPC_ALIMENTACION), num('tensionPct', 'Tensión de red', 60, 120, 1, '% de la nominal'), sel('redFallo', 'Fallo en la red', OPC_RED), sw('releFases', 'Relé de fases instalado'),
+        sel('diferencial', 'Diferencial', [['ok', 'Correcto'], ['salta', 'Salta (derivación a tierra)']])] },
       { id: 'seg', nombre: 'Seguridades', campos: [sel('placa', 'Placa electrónica', [['ok', 'Correcta'], ['fallo', 'Averiada']]), sel('contactor', 'Contactor del compresor', [['ok', 'Normal'], ['pegado', 'Pegado (no para)'], ['abierto', 'No cierra (no arranca)']]), sel('valvula4v', 'Válvula de 4 vías', [['ok', 'Correcta'], ['atascada', 'Atascada (no invierte)']]), num('sondaOffset', 'Error de la sonda ambiente', -8, 8, 0.5, 'K'), num('apCorte', 'Alta presión: corte', 20, 48, 0.5, 'bar'), num('bpCorte', 'Baja presión: corte', 0, 6, 0.1, 'bar'), num('ith', 'Térmico del compresor', 1, 20, 0.1, 'A'), num('tDescargaMax', 'Descarga máxima', 90, 140, 1, '°C'), num('fugaPPM', 'Detector de fugas: lectura', 0, 2000, 10, 'ppm'), num('fugaUmbral', 'Detector de fugas: umbral', 100, 1500, 50, 'ppm')] },
     ],
     averias: [
       ['Filtro de aire muy sucio', { filtroSucio: 90 }], ['Ventilador interior lento', { ventInt: 'lento' }], ['Ventilador interior parado', { ventInt: 'parado' }], ['Ventilador exterior parado', { ventExt: 'parado' }], ['Batería exterior sucia', { suciedadExt: 80 }],
       ['Falta de gas (55 %)', { carga: 55 }], ['Compresor gripado', { compEstado: 'gripado' }], ['Motor quemado', { compEstado: 'motor_quemado' }], ['Bomba de condensados averiada', { bombaCondensados: 'fallo' }],
-      ['Error de comunicación', { comunicacion: 'error' }], ['Fuga de gas R-32', { gas: 'R-32', fugaPPM: 900 }], ['Calor con 3 °C exterior', { modo: 'calor', tExt: 3, tInt: 15, consigna: 21, cargaLocal: 2.5 }],
+      ['Error de comunicación', { comunicacion: 'error' }], ['Cable de comunicación cortado', { comunicacion: 'cortado' }], ['Fase y neutro cruzados en la comunicación', { comunicacion: 'fase_neutro' }],
+      ['Válvula de expansión casi cerrada (30 %)', { aperturaTXV: 30 }], ['Válvula de expansión muy abierta (150 %)', { aperturaTXV: 150 }], ['Fuga lenta en la unidad interior', { fugaCircuito: 4, fugaLugar: 'evaporador' }], ['Fuga rápida en una unión abocardada', { fugaCircuito: 25, fugaLugar: 'soldadura' }],
+      ['Sin tensión en la exterior', { redFallo: 'sin_tension' }], ['Tensión baja (80 %)', { tensionPct: 80 }], ['Diferencial disparado', { diferencial: 'salta' }], ['Compresor trifásico con falta de fase', { alimentacion: 'trifasica', redFallo: 'falta_S' }], ['Fuga de gas R-32', { gas: 'R-32', fugaPPM: 900 }], ['Calor con 3 °C exterior', { modo: 'calor', tExt: 3, tInt: 15, consigna: 21, cargaLocal: 2.5 }],
       ['Placa electrónica averiada', { placa: 'fallo' }], ['Contactor pegado', { contactor: 'pegado' }], ['Contactor que no cierra', { contactor: 'abierto' }], ['Válvula de 4 vías atascada', { valvula4v: 'atascada' }], ['Sonda ambiente marca 4 K de menos', { sondaOffset: -4 }], ['Bomba de condensados averiada', { bombaCondensados: 'fallo' }], ['Exterior sucia y ventilador lento', { suciedadExt: 60, ventExt: 'lento' }], ['Filtro sucio y ventilador interior lento', { filtroSucio: 80, ventInt: 'lento' }], ['Unidad exterior muy sucia (80 %)', { suciedadExt: 80 }], ['Compresor desgastado (rendimiento 55 %)', { rendimiento: 55 }], ['Aceite bajo (20 %)', { aceite: 20 }], ['Expansión o filtro obstruidos (50 %)', { obstruccion: 50 }], ['Calor extremo exterior (46 °C)', { tExt: 46 }], ['Presostato de baja mal tarado', { bpCorte: 4.5 }], ['Térmico mal ajustado (3 A)', { ith: 3 }], ['Consigna imposible (16 °C con 40 °C fuera)', { consigna: 16, tExt: 40 }], ['Fuga lenta de gas (carga 75 %)', { carga: 75 }],
     ],
     lecturas: (m) => [
@@ -81,5 +136,60 @@ export const SISTEMAS = {
     lecturas: (m) => [['Caudal', `${m.caudal} m³/h`], ['Respecto al diseño', `${m.qPorcentaje} %`], ['Presión', `${m.presion.toFixed(0)} Pa`], ['Pérdida en el filtro', `${m.dpFiltro.toFixed(0)} Pa`], ['Velocidad en el conducto', `${m.velocidad.toFixed(1)} m/s`],
       ['Renovaciones', `${m.ach.toFixed(1)} /h`], ['Aire por persona', `${m.lsPersona > 900 ? '-' : m.lsPersona.toFixed(1)} L/s`], ['CO₂ del local', `${m.co2} ppm`], ['Potencia absorbida', `${m.potencia.toFixed(0)} W`], ['Intensidad', `${m.I.toFixed(2)} A`]],
   },
+  uta: {
+    id: 'uta', nombre: 'UTA (climatizadora)', entradas: ENTRADAS_UTA, defs: ALARMAS_UTA, nuevo: nuevoEstadoUTA, paso: pasoUTA, rearmar: rearmarUTA, validar: validarUTA,
+    objetivos: ['ventilador', 'bomba_evap'], unidadTemp: 'Local',
+    grupos: [
+      { id: 'app', nombre: 'Local y aire exterior', campos: [num('tExt', 'Temperatura exterior', 0, 45, 1, '°C'), num('tConsigna', 'Consigna del local', 18, 28, 0.5, '°C'), num('tLocalIni', 'Temperatura inicial del local', 15, 38, 0.5, '°C'), num('cargaLocal', 'Carga térmica del local', 1, 40, 0.5, 'kW'),
+        num('capLocal', 'Inercia del local', 300, 6000, 50, 'kJ/K'), num('renovacionPct', 'Aire exterior (renovación)', 0, 100, 5, '%'), num('compuertaExt', 'Compuerta de aire exterior', 0, 100, 5, '%'), num('compuertaRet', 'Compuerta de retorno', 0, 100, 5, '%')] },
+      { id: 'aire', nombre: 'Ventilador y filtros', campos: [num('caudalNom', 'Caudal nominal', 2000, 20000, 100, 'm³/h'), sel('ventEstado', 'Estado del ventilador', [['ok', 'Funciona'], ['lento', 'Lento (variador)'], ['parado', 'Parado'], ['correa_rota', 'Correa rota o patinando'], ['bloqueado', 'Turbina bloqueada'], ['motor_quemado', 'Motor quemado']]),
+        num('inom', 'Intensidad nominal', 2, 40, 0.1, 'A'), num('ith', 'Térmico', 2, 50, 0.1, 'A'), num('filtroSucio', 'Prefiltro sucio', 0, 100, 1, '%'), num('filtroFino', 'Filtro fino sucio', 0, 100, 1, '%')] },
+      { id: 'agua', nombre: 'Batería de agua fría', campos: [num('tAguaEnt', 'Agua fría de entrada', 4, 14, 0.5, '°C'), sel('bombaAgua', 'Bomba de agua fría', ESTADO_BOMBA), sel('valvulaEstado', 'Válvula de 3 vías', [['ok', 'Regula bien'], ['atascada_cerrada', 'Atascada cerrada'], ['atascada_abierta', 'Atascada abierta'], ['actuador_fallo', 'Actuador sin respuesta (queda donde está)']]),
+        num('bateriaSucia', 'Aletas de la batería sucias', 0, 100, 1, '%'), num('aireBateria', 'Aire en la batería', 0, 100, 1, '%'), num('sondaOffset', 'Error de la sonda del local', -8, 8, 0.5, 'K')] },
+      NUM_ELEC(),
+      { id: 'seg', nombre: 'Seguridades', campos: [sw('humo', 'Humo en el conducto'), sw('seta', 'Seta de emergencia pulsada')] },
+    ],
+    averias: [
+      ['Prefiltro muy sucio (90 %)', { filtroSucio: 90 }], ['Filtro fino colmatado', { filtroFino: 100 }], ['Correa del ventilador rota', { ventEstado: 'correa_rota' }], ['Turbina bloqueada', { ventEstado: 'bloqueado' }], ['Motor del ventilador quemado', { ventEstado: 'motor_quemado' }],
+      ['Bomba de agua fría parada', { bombaAgua: 'parado' }], ['Válvula atascada cerrada', { valvulaEstado: 'atascada_cerrada' }], ['Válvula atascada abierta', { valvulaEstado: 'atascada_abierta' }], ['Actuador de la válvula sin respuesta', { valvulaEstado: 'actuador_fallo' }],
+      ['Batería sucia (70 %)', { bateriaSucia: 70 }], ['Aire en la batería (60 %)', { aireBateria: 60 }], ['Sonda del local descalibrada (-4 K)', { sondaOffset: -4 }], ['Compuerta de exterior cerrada', { compuertaExt: 0 }], ['Calor extremo (42 °C)', { tExt: 42, renovacionPct: 40 }], ['Humo en el conducto', { humo: true }],
+      ['Falta la fase S', { redFallo: 'falta_S' }], ['Sin tensión', { redFallo: 'sin_tension' }], ['Tensión baja (80 %)', { tensionPct: 80 }], ['Diferencial disparado', { diferencial: 'salta' }],
+    ],
+    lecturas: (m) => [
+      ['Temperatura del local', `${m.tLocal.toFixed(1)} °C`], ['Impulsión', `${m.tImp.toFixed(1)} °C`], ['Mezcla (entrada a batería)', `${m.tMezcla.toFixed(1)} °C`], ['Caudal de aire', `${m.caudal} m³/h`], ['Pérdida en filtros', `${m.dpFiltros.toFixed(0)} Pa`],
+      ['Apertura de la válvula', `${Math.round(m.valv * 100)} %`], ['Potencia de frío', `${m.Qfrio.toFixed(1)} kW`], ['Agua de salida', `${m.tAguaSal.toFixed(1)} °C`], ['Intensidad del ventilador', `${m.I.toFixed(1)} A`],
+    ],
+  },
+  vrf: {
+    id: 'vrf', nombre: 'VRV / VRF', entradas: ENTRADAS_VRF, defs: ALARMAS_VRF, nuevo: nuevoEstadoVRF, paso: pasoVRF, rearmar: rearmarVRF, validar: validarVRF,
+    objetivos: ['compresor', 'vent_cond'], unidadTemp: 'Salón',
+    grupos: [
+      { id: 'app', nombre: 'Ambiente y sistema', campos: [num('tExt', 'Temperatura exterior', 5, 48, 1, '°C'), num('capTermica', 'Inercia de cada local', 150, 1500, 10, 'kJ/K'), num('capUnidad', 'Potencia de cada interior', 2, 12, 0.5, 'kW'), num('difTermostato', 'Diferencial de las interiores', 0.5, 3, 0.5, 'K')] },
+      ...[1, 2, 3, 4].map((i) => ({ id: `u${i}`, nombre: `Interior ${i}: ${NOMBRES_UNIDADES[i - 1]}`, campos: [sw(`u${i}On`, 'Encendida'), num(`u${i}Consigna`, 'Consigna', 18, 28, 0.5, '°C'), num(`u${i}Carga`, 'Carga del local', 0.5, 8, 0.1, 'kW'), sel(`u${i}Estado`, 'Estado de la unidad', ESTADOS_UNIDAD), num(`u${i}Tini`, 'Temperatura inicial', 15, 38, 0.5, '°C'), num(`u${i}Dir`, 'Dirección en el bus', 1, 8, 1, '')] })),
+      { id: 'ext', nombre: 'Unidad exterior', campos: [num('qNom', 'Potencia nominal', 8, 56, 1, 'kW'), num('wNom', 'Consumo nominal', 2, 20, 0.1, 'kW'), num('inom', 'Intensidad nominal', 3, 40, 0.1, 'A'), num('ith', 'Térmico', 3, 50, 0.1, 'A'), sel('compEstado', 'Estado del compresor', ESTADO_COMP),
+        sel('contactor', 'Contactor del compresor', [['ok', 'Normal'], ['abierto', 'No cierra (no arranca)']]), num('rendimiento', 'Rendimiento (desgaste)', 30, 105, 1, '%'), sel('ventExt', 'Ventilador exterior', ESTADO_FAN), num('suciedadExt', 'Suciedad de la batería', 0, 100, 1, '%'), sel('placaExt', 'Placa del inverter', [['ok', 'Correcta'], ['fallo', 'Averiada']])] },
+      { id: 'circ', nombre: 'Circuito y comunicación', campos: [sel('gas', 'Refrigerante', GASES_VRF), num('carga', 'Carga de refrigerante', 30, 160, 1, '%'), num('shAjuste', 'Recalentamiento', 2, 15, 0.5, 'K'), num('fugaCircuito', 'Fuga de refrigerante (pérdida de carga)', 0, 60, 0.5, '%/h'), sel('fugaLugar', 'Dónde está la fuga', OPC_FUGA_LUGAR),
+        sel('bus', 'Bus de comunicación F1-F2', [['ok', 'Correcto'], ['cortado', 'Cortado'], ['cruzado', 'Polaridad invertida']])] },
+      NUM_ELEC(),
+      { id: 'seg', nombre: 'Seguridades', campos: [num('apCorte', 'Alta presión: corte', 20, 48, 0.5, 'bar'), num('bpCorte', 'Baja presión: corte', 0, 6, 0.1, 'bar'), num('tDescargaMax', 'Descarga máxima', 90, 140, 1, '°C'), num('fugaPPM', 'Detector de fugas: lectura', 0, 2000, 10, 'ppm'), num('fugaUmbral', 'Detector de fugas: umbral', 100, 1500, 50, 'ppm')] },
+    ],
+    averias: [
+      ['Bus de comunicación cortado', { bus: 'cortado' }], ['Bus con polaridad invertida', { bus: 'cruzado' }], ['Dos interiores con la misma dirección', { u2Dir: 1 }], ['Interior 1: EEV atascada cerrada', { u1Estado: 'eev_cerrada' }], ['Interior 2: EEV atascada abierta', { u2Estado: 'eev_abierta' }],
+      ['Interior 3: sin comunicación', { u3Estado: 'sin_comunicacion' }], ['Interior 4: sin alimentación', { u4Estado: 'sin_alimentacion' }], ['Interior 1: filtro muy sucio', { u1Estado: 'filtro_sucio' }], ['Interior 3: ventilador parado', { u3Estado: 'ventilador_parado' }],
+      ['Placa del inverter averiada', { placaExt: 'fallo' }], ['Ventilador exterior parado', { ventExt: 'parado' }], ['Batería exterior sucia (75 %)', { suciedadExt: 75 }], ['Falta de gas (55 %)', { carga: 55 }], ['Fuga lenta en una unión', { fugaCircuito: 3, fugaLugar: 'soldadura' }],
+      ['Compresor gripado', { compEstado: 'gripado' }], ['Motor quemado', { compEstado: 'motor_quemado' }], ['Falta la fase S', { redFallo: 'falta_S' }], ['Secuencia de fases invertida', { redFallo: 'secuencia' }], ['Sin tensión en la exterior', { redFallo: 'sin_tension' }],
+      ['Tensión baja (80 %)', { tensionPct: 80 }], ['Diferencial disparado', { diferencial: 'salta' }], ['Calor extremo (46 °C)', { tExt: 46 }],
+    ],
+    lecturas: (m) => [
+      ['Frecuencia del compresor', `${Math.round(m.freq * 100)} %`], ['Presión de baja', `${m.pBaja.toFixed(2)} bar`], ['Presión de alta', `${m.pAlta.toFixed(2)} bar`], ['Recalentamiento', `${m.SH.toFixed(1)} K`], ['Subenfriamiento', `${m.SC.toFixed(1)} K`], ['Temperatura de descarga', `${m.Td.toFixed(0)} °C`],
+      ['Potencia frigorífica', `${m.Q.toFixed(1)} kW`], ['Consumo', `${m.W.toFixed(2)} kW`], ['Intensidad', `${m.I.toFixed(1)} A`], ...m.unidades.map((x) => [`PC: ${x.nombre} (dir. ${x.dir})`, `${x.vivo ? `${x.t.toFixed(1)} °C · ${x.q.toFixed(1)} kW` : 'sin respuesta'}`]),
+    ],
+  },
+  chiller: chillerCfg('aire'),
+  chiller_agua: chillerCfg('agua'),
 };
+SISTEMAS.grupo = { ...SISTEMAS.frio, id: 'grupo', familia: 'frio', nombre: 'Grupo de frío (central)',
+    entradas: { ...ENTRADAS_FRIO, gas: 'R-449A', qRef: 14, wRef: 6.4, inom: 13.6, ith: 16.8, cargaTermica: 4, capTermica: 3200, tConsigna: -18, tIni: -10, tAmb: 34, descarcheCadaH: 6, alimentacion: 'trifasica' } };
+SISTEMAS.conducto = { ...SISTEMAS.clima, id: 'conducto', familia: 'clima', nombre: 'Climatización por conductos',
+    entradas: { ...ENTRADAS_CLIMA, gas: 'R-410A', qNom: 10, wNom: 3.3, inom: 7.2, ith: 9, caudalNom: 1800, cargaLocal: 7, capTermica: 900, tInt: 29, consigna: 24, alimentacion: 'trifasica' } };
 export const NOMBRE_OBJETIVO = OBJETIVOS;

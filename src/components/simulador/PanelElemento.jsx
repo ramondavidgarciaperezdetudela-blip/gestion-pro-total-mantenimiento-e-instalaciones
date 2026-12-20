@@ -4,7 +4,7 @@ import { ELEMENTOS } from '@/lib/simulador/elementos';
 
 /** Ventana con las opciones del elemento pulsado en el esquema: qué hace, cómo está y qué pasará con cada opción. */
 export default function PanelElemento({ cfg, id, s, onCerrar }) {
-  const el = ELEMENTOS[cfg.id]?.[id];
+  const el = ELEMENTOS[cfg.familia || cfg.id]?.[id];
   if (!el) return null;
   const puesta = (o) => o.patch && Object.entries(o.patch).every(([k, v]) => s.ent[k] === v);
   const normal = el.opciones.find((o) => o.normal);

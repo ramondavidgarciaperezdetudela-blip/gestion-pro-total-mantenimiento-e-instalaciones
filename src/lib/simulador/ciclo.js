@@ -31,7 +31,7 @@ export function resolverCiclo(p) {
   const teRef = p.teRef ?? -10; const tcRef = p.tcRef ?? 40;
   const carga = p.carga ?? 100;
   const starve = limita(Math.max((100 - carga) / 35, p.obstruccion ?? 0), 0, 1);
-  const over = limita((carga - 100) / 40, 0, 1);
+  const over = limita(Math.max((carga - 100) / 40, p.inundacion ?? 0), 0, 1);
   const rend = limita(p.rend ?? 1, 0.05, 1.1);
   const girando = p.marcha === 'ok' || p.marcha === 'monofasico';
   const fMono = p.marcha === 'monofasico' ? 0.35 : 1;
@@ -62,10 +62,12 @@ export function resolverCiclo(p) {
     if (Math.abs(Tc2 - Tc) < 0.02) { Tc = Tc2; break; }
     Tc = Tc2;
   }
-  r.Te = Te; r.Tc = Tc; r.Q = Q; r.W = W;
-  r.pAltaAbs = pAbs(gas, Tc) + (p.incond ?? 0); r.pBajaAbs = pAbs(gas, Te);
+  // Evaporador mal alimentado: el compresor lo vacía y la presión de aspiración cae más de lo que da el balance de calor.
+  const TeP = Math.max(T_MIN + 3, Te - 6 * starve);
+  r.Te = TeP; r.Tc = Tc; r.Q = Q; r.W = W;
+  r.pAltaAbs = pAbs(gas, Tc) + (p.incond ?? 0); r.pBajaAbs = pAbs(gas, TeP);
   r.pAlta = r.pAltaAbs - ATM; r.pBaja = r.pBajaAbs - ATM;
-  r.ratio = r.pAltaAbs / Math.max(0.3, r.pBajaAbs);
+  r.ratio = r.pAltaAbs / Math.max(0.3, pAbs(gas, Te));
   const shAj = p.shAjuste ?? 7;
   r.SH = Math.max(0.2, shAj * (1 - over * 1.4) + 28 * starve);
   r.SC = Math.max(0, 5 - (100 - Math.min(100, carga)) * 0.2 + over * 26);
