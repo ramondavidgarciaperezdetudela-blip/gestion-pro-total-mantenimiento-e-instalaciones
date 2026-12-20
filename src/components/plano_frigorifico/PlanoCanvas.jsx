@@ -91,7 +91,7 @@ export default function PlanoCanvas({
   walls, elements, connections, selectedId, mode, activeElement, connectType, polyline, orto = true,
   scale = 50, gridMeters = 1, snapMode = 'libre', iman = true, onCursor, capasVisibles = {}, onChange,
   onConexionCreada, onElementoColocado, fullscreen = false, zoom = 1, onZoom, vistaKey = 0, cadCat = 'estructura', cadOrto = false,
-  paredNueva = null, onParedNueva, ocultarNombres = false,
+  paredNueva = null, onParedNueva, ocultarNombres = false, lineaPedida = null,
 }) {
   const svgRef = useRef(null);
   const numeros = useMemo(() => (ocultarNombres ? numerarElementos(elements) : null), [ocultarNombres, elements]);
@@ -116,6 +116,8 @@ export default function PlanoCanvas({
   const [connPath, setConnPath] = useState([]);
   // Trazado a mano: qué hace el siguiente punto (curva a nivel, sube o baja) y por dónde sale del equipo.
   const [trazo, setTrazo] = useState({ accion: 'curva', dz: 0.5, salida: 'superior', linea: 'ambas' });
+  // Los botones de la barra (línea de alta / de baja) eligen qué tubería se dibuja.
+  useEffect(() => { if (lineaPedida) setTrazo((t) => (t.linea === lineaPedida ? t : { ...t, linea: lineaPedida })); }, [lineaPedida]);
   // Cota: primer clic guarda el origen, el segundo cierra la línea de medida.
   const [cotaStart, setCotaStart] = useState(null);
   // Mano alzada: puntos recogidos mientras se arrastra.
@@ -927,8 +929,8 @@ export default function PlanoCanvas({
           // La tubería lleva dos circuitos: gas (rojo) y líquido (azul). Van
           // dibujados como dos líneas paralelas para que se vean los dos a la
           // vez, igual que en la realidad.
-          const colorGas = '#ef4444';
-          const colorLiq = '#3b82f6';
+          const colorGas = '#2563eb'; // baja (aspiración): azul
+          const colorLiq = '#ef4444'; // alta (líquido): rojo
           const pts = [{ x: a.x, y: a.y }, ...(c.path || []), { x: b.x, y: b.y }];
           const mid = pts[Math.floor(pts.length / 2)] || { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
           let tag;
