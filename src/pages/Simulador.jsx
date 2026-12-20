@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef } from 'react';
 import { Play, Pause, RotateCcw, FastForward, Siren, Snowflake, Image as Imagen, Workflow } from 'lucide-react';
 import { SISTEMAS } from '@/lib/simulador/configuracion';
 import { useSimulador } from '@/components/simulador/useSimulador';
@@ -7,12 +7,27 @@ import EsquemaClima from '@/components/simulador/EsquemaClima';
 import EsquemaVent from '@/components/simulador/EsquemaVent';
 import { GrupoControles, PanelAlarmas, MatrizEmergencia, Lecturas, Grafica, Registro } from '@/components/simulador/Paneles';
 import { fmtTiempo } from '@/lib/simulador/alarmas';
+import PanelDiagnostico from '@/components/simulador/PanelDiagnostico';
+import { useParametrosUrl } from '@/lib/parametrosUrl';
 
 const ESQUEMAS = { frio: EsquemaFrio, clima: EsquemaClima, vent: EsquemaVent };
 const VELOCIDADES = [[1, '×1'], [10, '×10'], [60, '×60'], [300, '×300'], [1200, '×1200']];
 
-function Sistema({ cfg }) {
+function Sistema({ cfg, iniciales }) {
   const s = useSimulador(cfg);
+  // Averías que se pueden quitar: al pulsar otra vez vuelve el valor que había antes.
+  const previos = useRef({});
+  const activa = (patch) => Object.entries(patch).every(([k, v]) => s.ent[k] === v);
+  const alternar = (t, patch) => {
+    if (activa(patch) && previos.current[t]) { s.cambia(previos.current[t]); delete previos.current[t]; return; }
+    previos.current[t] = Object.fromEntries(Object.keys(patch).map((k) => [k, s.ent[k]]));
+    s.cambia(patch);
+  };
+  const quitarTodas = () => {
+    const total = {};
+    for (const [, patch] of cfg.averias) for (const k of Object.keys(patch)) total[k] = cfg.entradas[k];
+    previos.current = {}; s.cambia(total);
+  };
   const [modo, setModo] = useState('simbolo');
   const Esquema = ESQUEMAS[cfg.id];
   const validaciones = useMemo(() => cfg.validar(s.ent), [cfg, s.ent]);
@@ -35,7 +50,9 @@ function Sistema({ cfg }) {
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5" data-prueba="averias"><span className="py-1 text-[11px] font-bold text-muted-foreground">Provocar:</span>
-        {cfg.averias.map(([t, patch]) => <button key={t} type="button" onClick={() => s.cambia(patch)} className="rounded-full border border-border bg-card px-2.5 py-1 text-[11px] hover:bg-muted">{t}</button>)}</div>
+        {cfg.averias.map(([t, patch]) => { const on = activa(patch); return <button key={t} type="button" aria-pressed={on} onClick={() => alternar(t, patch)} data-prueba="averia" className={`rounded-full border px-2.5 py-1 text-[11px] ${on ? 'border-red-600 bg-red-600 text-white' : 'border-border bg-card hover:bg-muted'}`}>{on ? '✓ ' : ''}{t}</button>; })}
+        <button type="button" onClick={quitarTodas} data-prueba="averias-quitar" className="rounded-full border border-green-600 px-2.5 py-1 text-[11px] font-bold text-green-700">Quitar todas las averías</button></div>
+      <PanelDiagnostico cfg={cfg} s={s} iniciales={iniciales} />
       <div className="grid gap-3 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
         <div className="flex flex-col gap-2 lg:max-h-[calc(100vh-170px)] lg:overflow-y-auto lg:pr-1" data-prueba="controles">
           {cfg.grupos.map((g, i) => <GrupoControles key={g.id} g={g} ent={s.ent} onChange={s.cambia} abierto={i === 0} />)}
@@ -58,7 +75,15 @@ function Sistema({ cfg }) {
 }
 
 export default function Simulador() {
-  const [id, setId] = useState('frio');
+  const url = useParametrosUrl();
+  const idUrl = url.get ? url.get('sistema') : null;
+  const [id, setId] = useState(SISTEMAS[idUrl] ? idUrl : 'frio');
+  // Medidas que llegan desde el diagnóstico de carga (?pBaja=1.2&pAlta=19...).
+  const iniciales = useMemo(() => {
+    const o = {};
+    if (url.get) for (const k of ['pBaja', 'pAlta', 'SH', 'SC', 'Td', 'I', 'tAmb', 'tExt', 'tInt', 'tImpulsion', 'tCam']) { const v = parseFloat(url.get(k)); if (Number.isFinite(v)) o[k] = v; }
+    return o;
+  }, [url]);
   return (
     <div className="mx-auto flex max-w-[1500px] flex-col gap-3 p-3">
       <div><h1 className="text-xl font-bold">Simulador de sistemas</h1>
@@ -66,7 +91,7 @@ export default function Simulador() {
       <div className="flex gap-1" role="tablist">
         {Object.values(SISTEMAS).map((c) => <button key={c.id} role="tab" aria-selected={id === c.id} type="button" onClick={() => setId(c.id)} data-prueba={`tab-${c.id}`} className={`rounded-md px-4 py-2 text-sm font-medium ${id === c.id ? 'bg-primary text-primary-foreground' : 'border border-border bg-card'}`}>{c.nombre}</button>)}
       </div>
-      <Sistema key={id} cfg={SISTEMAS[id]} />
+      <Sistema key={id} cfg={SISTEMAS[id]} iniciales={iniciales} />
     </div>
   );
 }

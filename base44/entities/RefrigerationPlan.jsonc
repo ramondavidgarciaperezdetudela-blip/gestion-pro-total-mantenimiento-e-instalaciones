@@ -226,6 +226,10 @@
       "type": "string",
       "description": "Proveedor elegido al dibujar: sus tarifas se usan para el precio orientativo del presupuesto"
     },
+    "calculos": {
+      "type": "object",
+      "description": "Ultimo calculo del plano: fecha, necesidades y equipos recomendados"
+    },
     "vista3d_url": {
       "type": "string",
       "description": "Archivo PNG de la vista 3D del plano, guardado junto a \u00e9l y regenerado cuando cambia el dibujo"

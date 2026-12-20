@@ -34,6 +34,7 @@ export const SISTEMAS = {
       ['Compresor gripado', { compEstado: 'gripado' }], ['Motor del compresor quemado', { compEstado: 'motor_quemado' }], ['Falta de fase', { compEstado: 'falta_fase' }], ['Poco aceite', { aceite: 25 }],
       ['Fuga de gas en sala', { fugaPPM: 900 }], ['Puerta abierta', { puerta: true }], ['Ventiladores del evaporador parados', { evapFan: 'parado' }], ['Filtro secador obstruido', { filtroSec: 80 }],
       ['Válvula de expansión obstruida', { obstruccionTXV: 70 }], ['Aire en el circuito', { incond: 3 }], ['Solenoide cerrada', { solenoide: false }], ['Pulsar la seta', { seta: true }],
+      ['Ventilador del condensador lento', { condFan: 'lento' }], ['Ventiladores del evaporador lentos', { evapFan: 'lento' }], ['Compresor desgastado (rendimiento 55 %)', { rendimiento: 55 }], ['Aceite bajo (20 %)', { aceite: 20 }], ['Carga térmica excesiva (3,5 kW)', { cargaTermica: 3.5 }], ['Calor extremo (46 °C)', { tAmb: 46 }], ['Presostato de alta mal tarado (12 bar)', { apCorte: 12 }], ['Presostato de baja corta en vacío', { bpCorte: -0.3 }], ['Térmico mal ajustado (3 A)', { ith: 3 }], ['Diferencial muy corto (ciclos cortos)', { difTermostato: 0.5 }], ['Desescarche muy espaciado (36 h)', { descarcheCadaH: 36 }], ['Fuga lenta de gas (carga 75 %)', { carga: 75 }], ['Termostato descalibrado (consigna -5 °C)', { tConsigna: -5 }],
     ],
     lecturas: (m, ent) => [
       ['Temperatura de la cámara', `${m.tCam.toFixed(1)} °C`], ['Evaporación (Te)', `${m.Te.toFixed(1)} °C`], ['Presión de baja', `${m.pBaja.toFixed(2)} bar`], ['Condensación (Tc)', `${m.Tc.toFixed(1)} °C`], ['Presión de alta', `${m.pAlta.toFixed(2)} bar`],
@@ -57,6 +58,7 @@ export const SISTEMAS = {
       ['Filtro de aire muy sucio', { filtroSucio: 90 }], ['Ventilador interior lento', { ventInt: 'lento' }], ['Ventilador interior parado', { ventInt: 'parado' }], ['Ventilador exterior parado', { ventExt: 'parado' }], ['Batería exterior sucia', { suciedadExt: 80 }],
       ['Falta de gas (55 %)', { carga: 55 }], ['Compresor gripado', { compEstado: 'gripado' }], ['Motor quemado', { compEstado: 'motor_quemado' }], ['Bomba de condensados averiada', { bombaCondensados: 'fallo' }],
       ['Error de comunicación', { comunicacion: 'error' }], ['Fuga de gas R-32', { gas: 'R-32', fugaPPM: 900 }], ['Calor con 3 °C exterior', { modo: 'calor', tExt: 3, tInt: 15, consigna: 21, cargaLocal: 2.5 }],
+      ['Unidad exterior muy sucia (80 %)', { suciedadExt: 80 }], ['Compresor desgastado (rendimiento 55 %)', { rendimiento: 55 }], ['Aceite bajo (20 %)', { aceite: 20 }], ['Expansión o filtro obstruidos (50 %)', { obstruccion: 50 }], ['Calor extremo exterior (46 °C)', { tExt: 46 }], ['Presostato de baja mal tarado', { bpCorte: 4.5 }], ['Térmico mal ajustado (3 A)', { ith: 3 }], ['Consigna imposible (16 °C con 40 °C fuera)', { consigna: 16, tExt: 40 }], ['Fuga lenta de gas (carga 75 %)', { carga: 75 }],
     ],
     lecturas: (m) => [
       ['Temperatura del local', `${m.tInt.toFixed(1)} °C`], ['Impulsión', `${m.tImpulsion.toFixed(1)} °C`], ['Evaporación', `${m.Te.toFixed(1)} °C`], ['Presión de baja', `${m.pBaja.toFixed(2)} bar`], ['Condensación', `${m.Tc.toFixed(1)} °C`], ['Presión de alta', `${m.pAlta.toFixed(2)} bar`],
@@ -75,7 +77,7 @@ export const SISTEMAS = {
       { id: 'seg', nombre: 'Protecciones', campos: [num('ith', 'Térmico del ventilador', 0.3, 15, 0.1, 'A')] },
     ],
     averias: [['Filtro colmatado', { filtroSucio: 100 }], ['Compuerta casi cerrada', { compuerta: 20 }], ['Humo en el conducto', { humo: true }], ['Cortafuegos cerrada', { compuertaFuego: 'cerrada' }], ['Motor quemado', { ventEstado: 'motor_quemado' }],
-      ['Turbina bloqueada', { ventEstado: 'bloqueado' }], ['Correa rota', { ventEstado: 'correa_rota' }], ['Sala llena (60 personas)', { personas: 60 }], ['Conducto muy pequeño', { diametro: 200 }]],
+      ['Turbina bloqueada', { ventEstado: 'bloqueado' }], ['Correa rota', { ventEstado: 'correa_rota' }], ['Sala llena (60 personas)', { personas: 60 }], ['Conducto muy pequeño', { diametro: 200 }], ['Ventilador desgastado (curva muy baja)', { qMax: 1800 }], ['Térmico mal ajustado (1 A)', { ith: 1 }], ['Red larga y con muchos codos', { longitud: 120, codos: 15 }], ['CO₂ exterior alto (900 ppm)', { co2Ext: 900 }], ['Aire de diseño insuficiente (sala llena y compuerta al 40 %)', { personas: 80, compuerta: 40 }]],
     lecturas: (m) => [['Caudal', `${m.caudal} m³/h`], ['Respecto al diseño', `${m.qPorcentaje} %`], ['Presión', `${m.presion.toFixed(0)} Pa`], ['Pérdida en el filtro', `${m.dpFiltro.toFixed(0)} Pa`], ['Velocidad en el conducto', `${m.velocidad.toFixed(1)} m/s`],
       ['Renovaciones', `${m.ach.toFixed(1)} /h`], ['Aire por persona', `${m.lsPersona > 900 ? '-' : m.lsPersona.toFixed(1)} L/s`], ['CO₂ del local', `${m.co2} ppm`], ['Potencia absorbida', `${m.potencia.toFixed(0)} W`], ['Intensidad', `${m.I.toFixed(2)} A`]],
   },

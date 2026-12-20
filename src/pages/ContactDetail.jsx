@@ -747,7 +747,7 @@ Redacta un informe conciso con: resumen del cliente, valoración de la relación
         <NavegacionFicha pestana={pestana} onCambiar={setPestana} contadores={{
           facturas: docsByType.factura.length, presupuestos: docsByType.presupuesto.length, recibos: docsByType.recibo.length,
           sat: satOrders.length, maint: maintenance.length, intervenciones: satOrders.length + invoices.length + maintenance.length,
-          informes_aseg: insuranceReports.length, citas: appointments.length, calcs: calculations.length,
+          informes_aseg: insuranceReports.length, citas: appointments.length, calcs: calculations.length, planos: planos.length,
           files: documents.filter((d) => d.doc_type !== 'manual').length, notes: notes.length, fotos_equipo: equipmentPhotos.length
         }} />
 
