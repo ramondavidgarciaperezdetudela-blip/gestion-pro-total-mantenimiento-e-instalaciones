@@ -12,8 +12,12 @@ import ColumnasCalculo from '@/componentes/estudio/ColumnasCalculo';
 
 const WIRE_COLORS = { L1: 'Marrón', L2: 'Negro', L3: 'Gris', N: 'Azul', PE: 'Amarillo-Verde' };
 
+// Resistividad del cobre en Ω·mm²/m: con ella la sección se usa directamente
+// en mm² (no hay que pasarla a m²).
+const RHO_COBRE = 0.0178;
+
 function calcSection(I, L, V, dv_max_pct, system) {
-  const rho = 0.0178; // resistividad cobre
+  const rho = RHO_COBRE;
   const dv_max_V = V * (dv_max_pct / 100);
   const k = system === 'monofasico' ? 2 : Math.sqrt(3);
   const S = (rho * k * I * L) / dv_max_V;
@@ -61,7 +65,9 @@ export default function ElectricalCalc() {
       { material: 'Tubo corrugado PVC o bandeja', specification: `Longitud instalación ${L}m`, quantity: L, unit: 'm' },
     ];
 
-    const caidaTensionV = (1.78e-8 * (form.system === 'monofasico' ? 2 : Math.sqrt(3)) * I * L) / S;
+    // Caída de tensión con la sección normalizada elegida, en mm²:
+    // ΔV = k · ρ · I · L / S   (ρ en Ω·mm²/m, L en m, S en mm²)
+    const caidaTensionV = (RHO_COBRE * (form.system === 'monofasico' ? 2 : Math.sqrt(3)) * I * L) / S;
     setResult({ I: I.toFixed(2), S, mcb, rcd, materials, caida_tension: caidaTensionV.toFixed(2), caida_tension_val: caidaTensionV, caida_tension_max: V * (dv / 100) });
   };
 
