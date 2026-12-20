@@ -4,6 +4,7 @@ import { dibujarRealista } from './simbolosRealistas';
 import './simbolosRealistasFrio';
 import './simbolosAmpliados';
 import './simbolosCompletos';
+import './simbolosEnergia';
 import { resumenProteccion } from '@/lib/planoProtecciones';
 import { etiquetaDesague } from '@/lib/planoDesagues';
 

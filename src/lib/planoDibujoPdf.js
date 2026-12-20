@@ -23,6 +23,9 @@ export function colorConexion(type) {
   if (type === 'acs') return [220, 38, 38];
   if (type === 'calefaccion') return [234, 88, 12];
   if (type === 'gas') return [202, 138, 4];
+  if (type === 'solar_ida') return [220, 38, 38];
+  if (type === 'solar_retorno') return [37, 99, 235];
+  if (type === 'retorno_acs') return [249, 115, 22];
   return [245, 130, 35]; // eléctrica
 }
 

@@ -28,6 +28,9 @@ export default function LeyendaPlano() {
     { id: 'acs', label: 'ACS', estilo: 'sólido' },
     { id: 'calefaccion', label: 'Calefacción', estilo: 'sólido' },
     { id: 'gas', label: 'Gas', estilo: 'sólido' },
+    { id: 'solar_ida', label: 'Circuito solar - ida', estilo: 'sólido' },
+    { id: 'solar_retorno', label: 'Circuito solar - retorno', estilo: 'sólido' },
+    { id: 'retorno_acs', label: 'Retorno de ACS', estilo: '6 3' },
   ];
   return (
     <div className="rounded-lg border border-border p-2">

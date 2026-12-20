@@ -17,7 +17,7 @@ assert.equal(tieneCamaraAire({}), false);
 assert.equal(grosorCamaraAire({ camara_aire: true }), 50);
 assert.ok(materialDe({ material: 'bloque_visto' }).id === 'bloque_visto');
 
-assert.deepEqual(TIPOS_TUBERIA_AGUA.sort(), ['acs', 'agua_fria', 'calefaccion', 'gas']);
+assert.deepEqual(TIPOS_TUBERIA_AGUA.sort(), ['acs', 'agua_fria', 'calefaccion', 'gas', 'retorno_acs', 'solar_ida', 'solar_retorno']);
 assert.ok(esLineaAgua('acs') && !esLineaAgua('electrica'));
 assert.ok(Object.values(LINEAS).every((l) => l.color && l.precioM > 0));
 

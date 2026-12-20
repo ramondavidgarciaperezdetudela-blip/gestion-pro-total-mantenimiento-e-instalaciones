@@ -228,7 +228,7 @@ export function dibujarPlanta(doc, { modo, plan, elements, walls, connections, b
     const a = elements.find((e) => e.id === c.from_id), b = elements.find((e) => e.id === c.to_id);
     if (!a || !b) return;
     const rgb = c.type === 'refrigerante' ? [0, 150, 220] : c.type === 'conducto' ? [34, 160, 90] : c.type === 'desague' ? [13, 148, 136]
-      : c.type === 'agua_fria' ? [37, 99, 235] : c.type === 'acs' ? [220, 38, 38] : c.type === 'calefaccion' ? [234, 88, 12] : c.type === 'gas' ? [202, 138, 4]
+      : c.type === 'agua_fria' ? [37, 99, 235] : c.type === 'acs' ? [220, 38, 38] : c.type === 'calefaccion' ? [234, 88, 12] : c.type === 'gas' ? [202, 138, 4] : c.type === 'solar_ida' ? [220, 38, 38] : c.type === 'solar_retorno' ? [37, 99, 235] : c.type === 'retorno_acs' ? [249, 115, 22]
       : c.conn_kind === 'comunicacion' ? [139, 92, 246] : [235, 130, 30];
     doc.setDrawColor(...rgb); doc.setLineWidth(c.type === 'refrigerante' ? 0.55 : 0.4);
     doc.setLineDash(c.type === 'refrigerante' ? [2.5, 1.2] : c.conn_kind === 'comunicacion' ? [1.5, 1] : []);
@@ -341,7 +341,7 @@ export function lineasLeyenda(modo, elementosNumerados, conexiones, datos) {
   return out;
 }
 
-const NOMBRE_LINEA = { refrigerante: 'Tubería frigorífica', electrica: 'Línea eléctrica', conducto: 'Conducto', desague: 'Desagüe', agua_fria: 'Agua fría', acs: 'ACS', calefaccion: 'Calefacción', gas: 'Gas' };
+const NOMBRE_LINEA = { refrigerante: 'Tubería frigorífica', electrica: 'Línea eléctrica', conducto: 'Conducto', desague: 'Desagüe', agua_fria: 'Agua fría', acs: 'ACS', calefaccion: 'Calefacción', gas: 'Gas', solar_ida: 'Circuito solar - ida', solar_retorno: 'Circuito solar - retorno', retorno_acs: 'Retorno de ACS' };
 
 /** Datos técnicos de una línea (diámetros, sección, material…), una frase por dato. */
 export function datosDeConexion(c) {
