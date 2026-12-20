@@ -177,3 +177,20 @@ export async function distanciaPorCarretera(destino, cfg = CONFIG_DESPLAZAMIENTO
     return { ok: false, motivo: 'No hay conexión para calcular la distancia. Pon los km a mano.' };
   }
 }
+
+
+/**
+ * Guarda los precios y reglas de desplazamiento en la configuración de la empresa (CompanySettings.desplazamiento_config).
+ * Se importa el cliente de datos al llamar para que las pruebas de este fichero no lo necesiten.
+ * @returns {Promise<{ok:boolean, motivo?:string}>}
+ */
+export async function guardarConfigDesplazamiento(cfg) {
+  try {
+    const { base44 } = await import('@/api/base44Client');
+    const lista = await base44.entities.CompanySettings.list();
+    const actual = Array.isArray(lista) ? lista[0] : null;
+    if (actual?.id) await base44.entities.CompanySettings.update(actual.id, { desplazamiento_config: cfg });
+    else await base44.entities.CompanySettings.create({ desplazamiento_config: cfg });
+    return { ok: true };
+  } catch (e) { return { ok: false, motivo: e?.message || 'error al guardar' }; }
+}

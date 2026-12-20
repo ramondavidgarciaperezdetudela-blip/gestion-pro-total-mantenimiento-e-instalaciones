@@ -10,7 +10,8 @@ export const MENUS_FICHA = [
   { id: 'servicio', titulo: '🔧 Servicio técnico', subs: [['sat', 'SAT'], ['maint', 'Mantenimiento'], ['intervenciones', 'Intervenciones'], ['informes_aseg', 'Informes aseguradora'], ['diario', 'Diario'], ['citas', 'Citas']] },
   { id: 'legalizacion', titulo: '📜 Legalización', subs: [['legalizacion', 'Documentos legales']] },
   { id: 'calculos', titulo: '🧮 Cálculos', subs: [['calcs', 'Cálculos']] },
-  { id: 'equipos', titulo: '🏭 Equipos', subs: [['maquinaria', 'Maquinaria'], ['instalaciones', 'Instalaciones'], ['planos', 'Planos'], ['fotos_equipo', 'Fotos de equipo'], ['galeria_fotos', 'Galería']] },
+  { id: 'planos', titulo: '📐 Planos', subs: [['planos', 'Planos, 3D y cálculos']] },
+  { id: 'equipos', titulo: '🏭 Equipos', subs: [['maquinaria', 'Maquinaria'], ['instalaciones', 'Instalaciones'], ['fotos_equipo', 'Fotos de equipo'], ['galeria_fotos', 'Galería']] },
   { id: 'archivos', titulo: '🗂️ Archivos y notas', subs: [['files', 'Archivos'], ['notes', 'Notas'], ['notas_info', 'Notas informativas'], ['historial', 'Historial de cambios']] },
 ];
 

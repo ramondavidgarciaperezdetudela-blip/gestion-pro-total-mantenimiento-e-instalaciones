@@ -1531,7 +1531,7 @@ export default function Documents() {
         onSaved={(it) => { if (articuloNuevo?.indice === -1) ponerLineaDeReferencia({ proveedor: it.supplier_name, ref: it.reference, descripcion: it.description, precio: it.unit_price, plazo: it.delivery_days }); setPropiosCache((c) => (c ? [...c, it] : c)); setAvisosLinea((p) => { const n = { ...p }; const linea = form.items[articuloNuevo?.indice]; if (linea) n[linea._id] = { descartado: true }; return n; }); }}
       />
       <DialogoDesplazamiento open={despAbierto} onClose={() => setDespAbierto(false)} config={despCfg} direccion={form.contact_address}
-        horasTrabajo={estimarHorasTrabajo(form.items)} inicial={form.desplazamiento || null} onAplicar={aplicarDesplazamiento} />
+        horasTrabajo={estimarHorasTrabajo(form.items)} inicial={form.desplazamiento || null} onAplicar={aplicarDesplazamiento} onConfigGuardada={(c) => setDespCfg(configDesplazamiento(c))} />
       <SupplierProductSearch open={supplierSearchOpen} onClose={() => setSupplierSearchOpen(false)} onAddItem={addItemFromSupplier} />
 
       {/* La carga de gas añade sus líneas y deja la normativa en observaciones:

@@ -33,6 +33,7 @@ import {
 import { normalizarCopia, limpiarTexto, motivoCopiaIlegible, rescatarCopiaDanada } from '@/lib/copiaFormato';
 import CopiaDrivePanel from '@/components/CopiaDrivePanel';
 import { leerDrive, driveListo, crearSubidor } from '@/lib/copiaDrive';
+import { indexarFlujo, leerRegistros, leerValor } from '@/lib/copiaFlujo';
 import { escribirArchivos, leerCopiaDeFichero, urlsEnTexto, copiaPideSecciones, indexarCopia, leerSeccion, leerArchivosDesde, remapearUrls } from '@/lib/archivosCopia';
 import { recogerArchivosParaCopia, restaurarArchivosDeCopia, crearRestauradorArchivos } from '@/lib/archivosCopiaApp';
 import { leerConfig as leerConfigAlmacen } from '@/nube/config';
@@ -245,6 +246,7 @@ export default function BackupCenter() {
   const [restoreFile, setRestoreFile] = useState(null);
   const [restoreData, setRestoreData] = useState(null);
   const [restoreArchivos, setRestoreArchivos] = useState([]); // archivos grandes que trae la copia
+  const restorePorFlujo = useRef(null); // copia leída por flujo: { file, secciones:{ent:{ini,fin,n}}, archivosIni }
   const restorePorSecciones = useRef(null); // copia grande: { file, indice, nombres } — se lee sección a sección
   const [restoreStatus, setRestoreStatus] = useState('');
   const [restoring, setRestoring] = useState(false);
@@ -617,6 +619,48 @@ export default function BackupCenter() {
     if (!file) return;
     setRestoreFile(file.name); setRestoreData(null); setRestoreArchivos([]); restorePorSecciones.current = null;
     setRestoreStatus('ok:Leyendo la copia…');
+    restorePorFlujo.current = null;
+    // Copia de más de 2 MB: se lee POR FLUJO. No se carga entera ni por secciones: se recorre el fichero registro a registro
+    // y cada lote se restaura al momento, así que da igual lo grande que sea (una sola sección de cientos de MB también vale).
+    if (file.size > 2 * 1024 * 1024 && typeof file.stream === 'function' && typeof file.slice === 'function') {
+      try {
+        const idx = await indexarFlujo(file, { alProgreso: (p) => setRestoreStatus(`ok:Leyendo la copia… ${Math.round(p * 0.5)}%`) });
+        const claves = idx.claves;
+        const raro = claves.some((c) => c.tipo === 'objeto' && ['data', 'datos', 'entities', 'entidades', 'tablas', 'backup'].includes(c.nombre.toLowerCase()));
+        const minus = new Map(ALL_ENTITIES.map((c) => [c.toLowerCase(), c]));
+        const secciones = {}; let choque = false; let archivosIni = null;
+        for (const c of claves) {
+          if (c.nombre === '__archivos_grandes') { archivosIni = Math.max(0, c.ini - 24); continue; }
+          if (c.tipo !== 'lista') continue;
+          const e = minus.get(c.nombre.toLowerCase());
+          if (!e) continue;
+          if (secciones[e]) choque = true;
+          secciones[e] = { ini: c.ini, fin: c.fin };
+        }
+        if (!raro && !choque && Object.keys(secciones).length) {
+          const parsed = {};
+          for (const c of claves) if (c.tipo !== 'lista' && c.nombre !== '__archivos_grandes') { try { parsed[c.nombre] = await leerValor(file, c.ini, c.fin); } catch { /* dato suelto ilegible: se ignora */ } }
+          let hechas = 0; const nSec = Object.keys(secciones).length;
+          for (const [e, sec] of Object.entries(secciones)) {
+            sec.n = await leerRegistros(file, sec.ini, sec.fin, async () => {}, { porLote: 500, alProgreso: (p) => setRestoreStatus(`ok:Contando registros… ${50 + Math.round(((hechas + p / 100) / nSec) * 50)}%`) });
+            hechas++;
+            parsed[e] = new Array(sec.n);
+          }
+          restorePorFlujo.current = { file, secciones, archivosIni };
+          setRestoreData(parsed);
+          const available = seccionesDeCopia(parsed);
+          if (!available.length) throw new Error('El archivo se lee bien pero no trae ninguna sección con datos que este programa conozca.');
+          setRestoreSelectedEntities(new Set(available));
+          const total = available.reduce((t, e) => t + (parsed[e]?.length || 0), 0);
+          const nAjustes = Object.keys(parsed.config_local || {}).length;
+          setRestoreStatus(`ok:Archivo válido · ${available.length} secciones · ${total.toLocaleString()} registros${nAjustes ? ` · ${nAjustes} ajustes del programa` : ''}${archivosIni != null ? ' · lleva archivos grandes' : ''} · se restaura leyendo el fichero por partes, sin cargarlo entero`);
+          return;
+        }
+      } catch (err) {
+        console.warn('[BackupCenter] lectura por flujo no posible, se prueba el modo anterior:', err);
+        restorePorFlujo.current = null;
+      }
+    }
     // Copia GRANDE: no se carga entera. Se apunta dónde está cada sección y luego se lee, se restaura y se suelta una a una,
     // para que una tablet con poca memoria no se quede sin ella. Si la copia no tiene la forma esperada, se lee como siempre.
     if (copiaPideSecciones(file)) {
@@ -660,7 +704,7 @@ export default function BackupCenter() {
 
   // Lee el texto de una copia, venga de un fichero o de Google Drive.
   const cargarTextoCopia = (nombre, textoCrudo, archivos = []) => {
-    restorePorSecciones.current = null;
+    restorePorSecciones.current = null; restorePorFlujo.current = null;
     setRestoreFile(nombre);
     setRestoreArchivos(archivos);
     setRestoreData(null);
@@ -738,8 +782,14 @@ export default function BackupCenter() {
       // Archivos grandes: primero se dejan en este aparato y se corrigen las fichas para que los encuentren.
       let archivosMsg = '';
       const porSec = restorePorSecciones.current;
+      const porFl = restorePorFlujo.current;
       let mapaArchivos = {};
-      if (porSec?.indice?.archivosIni != null) {
+      if (porFl?.archivosIni != null) {
+        const rest = crearRestauradorArchivos((m) => setRestoreProgress(m));
+        await leerArchivosDesde(porFl.file, porFl.archivosIni, (a) => rest.restaurar(a), { alProgreso: (p) => setRestorePct(Math.min(30, Math.round(p * 0.3))) });
+        mapaArchivos = rest.mapa;
+        archivosMsg = `\n📎 ${rest.hechos} archivos grandes restaurados${rest.fallos.length ? ` · ⚠️ ${rest.fallos.length} no se pudieron restaurar (${rest.fallos.slice(0, 3).map((f) => `${f.nombre}: ${f.motivo}`).join('; ')})` : ''}`;
+      } else if (porSec?.indice?.archivosIni != null) {
         // Copia grande: los archivos se leen del fichero uno a uno y cada uno va directo a su sitio.
         const rest = crearRestauradorArchivos((m) => setRestoreProgress(m));
         await leerArchivosDesde(porSec.file, porSec.indice.archivosIni, (a) => rest.restaurar(a), { alProgreso: (p) => setRestorePct(Math.min(30, Math.round(p * 0.3))) });
@@ -751,10 +801,20 @@ export default function BackupCenter() {
         archivosMsg = `\n📎 ${ra.hechos} archivos grandes restaurados${ra.fallos.length ? ` · ⚠️ ${ra.fallos.length} no se pudieron restaurar (${ra.fallos.slice(0, 3).map((f) => `${f.nombre}: ${f.motivo}`).join('; ')})` : ''}.`;
       }
       const { total, failed, sinCambios, avisos, invisibles = [] } = await runRestoreJob(
-        porSec ? { ...Object.fromEntries(Object.entries(restoreData).filter(([, v]) => !Array.isArray(v))) } : restoreData,
+        (porSec || porFl) ? { ...Object.fromEntries(Object.entries(restoreData).filter(([, v]) => !Array.isArray(v))) } : restoreData,
         entitiesToRestore, restoreMode, KEYERS, ENTITY_LABELS,
         (msg, pct) => { setRestoreProgress(msg); if (pct != null) setRestorePct(pct); },
-        porSec ? {
+        porFl ? {
+          flujo: {
+            contar: (ent) => porFl.secciones[ent]?.n || 0,
+            leer: async (ent, alLote) => {
+              const sec = porFl.secciones[ent];
+              if (!sec) return;
+              await leerRegistros(porFl.file, sec.ini, sec.fin, (lote) => alLote(lote), { porLote: 200, alProgreso: (p) => setRestoreProgress(`Leyendo ${ENTITY_LABELS[ent] || ent} de la copia… ${p}%`) });
+            },
+            alFilas: (ent, filas) => { if (Object.keys(mapaArchivos).length) remapearUrls({ [ent]: filas }, mapaArchivos); },
+          },
+        } : porSec ? {
           cargarSeccion: async (ent) => {
             const rows = (await leerSeccion(porSec.file, porSec.indice.secciones[porSec.nombres[ent]], porSec.nombres[ent])).filter((r) => r && typeof r === 'object');
             if (Object.keys(mapaArchivos).length) remapearUrls({ [ent]: rows }, mapaArchivos);
