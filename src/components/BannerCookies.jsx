@@ -1,3 +1,4 @@
+import EnlaceLegal from '@/components/EnlaceLegal';
 import React, { useEffect, useState } from 'react';
 import { CATEGORIAS, leerConsentimiento, guardarConsentimiento } from '@/lib/consentimientoCookies';
 
@@ -23,7 +24,7 @@ export default function BannerCookies() {
         <p>
           Usamos cookies y almacenamiento técnico imprescindibles para que el programa funcione. Para cualquier otro uso (servicios de terceros, analítica o marketing) necesitamos tu permiso.
           Puedes cambiarlo cuando quieras. Más información en la{' '}
-          <a href="legal/cookies.html" target="_blank" rel="noopener" className="underline">Política de Cookies</a>.
+          <EnlaceLegal pagina="cookies" className="underline">Política de Cookies</EnlaceLegal>.
         </p>
         {config && (
           <div className="space-y-2 rounded-md border border-slate-200 p-3">

@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.199.0] - 2026-12-22
+
+### Añadido
+- Aviso Legal, Privacidad y Cookies se rellenan solos con la ficha de la empresa y cambian al guardar. Nuevo bloque "Textos legales" en Configuración > Datos empresa con los datos opcionales (email de privacidad, tribunales, registro mercantil, DPD, pasarela, alojamiento, encargo).
+- Visor de los textos legales dentro del programa, con Imprimir / PDF y Descargar.
+
 ## [1.198.1]
 
 ### Seguridad y legal (auditoría RGPD / LOPDGDD / LSSI-CE)

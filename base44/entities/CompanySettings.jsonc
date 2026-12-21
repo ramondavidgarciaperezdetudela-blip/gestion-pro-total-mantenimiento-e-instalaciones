@@ -187,6 +187,10 @@
       "type": "number",
       "description": "Tema Carril DIN: intensidad de los dibujos de fondo (0 a 0,4)"
     },
+    "legal_config": {
+      "type": "object",
+      "description": "Datos extra para los textos legales (registro mercantil, email de privacidad, DPD, tribunales, pasarela, alojamiento) y fecha de la última actualización"
+    },
     "public_app_url": {
       "type": "string",
       "description": "Direcci\u00f3n p\u00fablica del programa. Con ella se arma el QR de verificaci\u00f3n de los documentos; sin ella el QR apunta al aparato desde el que se imprime y al cliente no le abre nada"
