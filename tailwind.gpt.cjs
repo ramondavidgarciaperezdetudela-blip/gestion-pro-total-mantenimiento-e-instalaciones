@@ -20,7 +20,7 @@ module.exports = {
         }
       },
       fontFamily: {
-        gpt: ['Archivo', 'system-ui', 'sans-serif']
+        gpt: ['Archivo Variable', 'Archivo', 'system-ui', 'sans-serif']
       },
       borderRadius: {
         gpt: '0px'

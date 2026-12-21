@@ -211,6 +211,10 @@ function StartScreen({ reason, onActivated }) {
             <a href="legal/privacidad.html" target="_blank" rel="noopener" className="hover:underline">Privacidad</a>
             {' · '}
             <a href="legal/terminos.html" target="_blank" rel="noopener" className="hover:underline">Términos</a>
+            {' · '}
+            <a href="legal/aviso-legal.html" target="_blank" rel="noopener" className="hover:underline">Aviso legal</a>
+            {' · '}
+            <a href="legal/cookies.html" target="_blank" rel="noopener" className="hover:underline">Cookies</a>
           </p>
         </div>
       </div>
