@@ -13,28 +13,30 @@ pre code { background:transparent; color:inherit; }
 blockquote { border-left:4px solid #0ea5e9; margin:10px 0; padding:4px 12px; background:#f0f9ff; }
 </style></head><body>
 <h1>Aviso Legal</h1>
-<p><em>Última actualización: [FECHA]</em></p>
+<p><em>Última actualización: <span data-legal="fecha">[FECHA]</span></em></p>
 <h2>1. Datos identificativos del titular</h2>
-<p>En cumplimiento del artículo 10 de la Ley 34/2002, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se informa de que el titular del programa y del sitio web Gestión Pro Total es:</p>
+<p>En cumplimiento del artículo 10 de la Ley 34/2002, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se informa de quién es el titular que utiliza y ofrece este servicio:</p>
 <table>
-<tr><th>Titular</th><td>[NOMBRE O RAZÓN SOCIAL]</td></tr>
-<tr><th>NIF/CIF</th><td>[NIF/CIF]</td></tr>
-<tr><th>Domicilio fiscal</th><td>[DOMICILIO FISCAL]</td></tr>
-<tr><th>Correo electrónico</th><td>[EMAIL DE CONTACTO]</td></tr>
-<tr><th>Inscripción registral</th><td>[DATOS DEL REGISTRO MERCANTIL, si procede]</td></tr>
+<tr><th>Titular</th><td><span data-legal="nombre">[NOMBRE O RAZÓN SOCIAL]</span></td></tr>
+<tr><th>NIF/CIF</th><td><span data-legal="nif">[NIF/CIF]</span></td></tr>
+<tr><th>Domicilio</th><td><span data-legal="domicilio">[DOMICILIO FISCAL]</span></td></tr>
+<tr><th>Correo electrónico</th><td><span data-legal="email">[EMAIL DE CONTACTO]</span></td></tr>
+<tr data-legal-si="telefono" hidden><th>Teléfono</th><td><span data-legal="telefono"></span></td></tr>
+<tr data-legal-si="web" hidden><th>Sitio web</th><td><span data-legal="web"></span></td></tr>
+<tr data-legal-si="registro" hidden><th>Inscripción registral</th><td><span data-legal="registro"></span></td></tr>
 </table>
 <h2>2. Objeto</h2>
-<p>Gestión Pro Total es un programa de gestión para empresas de servicios técnicos (mantenimiento, electricidad, climatización, energía solar). Este aviso regula el acceso y uso del programa y de las páginas web asociadas.</p>
+<p>Este aviso regula el acceso y uso de este servicio de gestión de trabajos técnicos (presupuestos, partes, planos, documentos y portal del cliente), que funciona con el programa Gestión Pro Total.</p>
 <h2>3. Condiciones de uso</h2>
-<p>El usuario se compromete a hacer un uso lícito del programa, sin vulnerar derechos de terceros, sin intentar acceder a datos ajenos y sin introducir contenidos ilegales. El acceso puede requerir una licencia válida, cuyas condiciones están en la <a href="eula.html">Licencia (EULA)</a> y los <a href="terminos.html">Términos</a>.</p>
+<p>El usuario se compromete a hacer un uso lícito del servicio, sin vulnerar derechos de terceros, sin intentar acceder a datos ajenos y sin introducir contenidos ilegales.</p>
 <h2>4. Propiedad intelectual e industrial</h2>
-<p>El código, el diseño, los textos, los iconos, los símbolos y los documentos modelo pertenecen al titular o se usan con licencia. Queda prohibida su reproducción, distribución o transformación sin autorización por escrito, salvo lo permitido por la ley y por la licencia. Las marcas de terceros que puedan aparecer pertenecen a sus propietarios.</p>
+<p>El programa Gestión Pro Total pertenece a su desarrollador y se usa con licencia (<a href="eula.html">EULA</a>). El nombre, el logotipo y los contenidos propios de la empresa titular le pertenecen. Las marcas de terceros pertenecen a sus propietarios.</p>
 <h2>5. Responsabilidad</h2>
-<p>Los cálculos, simuladores, planos y modelos de documento son una ayuda. Las decisiones técnicas, los dimensionamientos y el cumplimiento de la normativa aplicable (RITE, REBT, F-Gas, CTE y otras) son responsabilidad del profesional que los emplea. El titular no responde de daños derivados de un uso indebido ni de interrupciones del servicio ajenas a su control. Los enlaces a sitios de terceros se ofrecen como referencia y el titular no controla su contenido.</p>
+<p>Los cálculos, simuladores, planos y modelos de documento son una ayuda. Las decisiones técnicas, los dimensionamientos y el cumplimiento de la normativa aplicable (RITE, REBT, F-Gas, CTE y otras) son responsabilidad del profesional que los emplea. No se responde de daños derivados de un uso indebido ni de interrupciones ajenas al control del titular.</p>
 <h2>6. Protección de datos y cookies</h2>
 <p>El tratamiento de datos personales se explica en la <a href="privacidad.html">Política de Privacidad</a> y el uso de cookies en la <a href="cookies.html">Política de Cookies</a>.</p>
 <h2>7. Legislación y jurisdicción</h2>
-<p>Este aviso se rige por la legislación española. Para cualquier controversia, y si el usuario es consumidor, serán competentes los juzgados de su domicilio; en los demás casos, los de [CIUDAD DE LOS TRIBUNALES].</p>
-<p>Plataforma europea de resolución de litigios en línea para consumidores: https://ec.europa.eu/consumers/odr</p>
+<p>Este aviso se rige por la legislación española. Para cualquier controversia, y si el usuario es consumidor, serán competentes los juzgados de su domicilio; en los demás casos, los de <span data-legal="tribunales">[CIUDAD DE LOS TRIBUNALES]</span>.</p>
 
+<script src="datos.js"></script>
 </body></html>

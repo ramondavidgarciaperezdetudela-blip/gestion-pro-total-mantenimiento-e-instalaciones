@@ -1,3 +1,5 @@
+import { publicarDatosLegales } from '@/lib/datosLegales';
+import EnlaceLegal from '@/components/EnlaceLegal';
 import ImportacionEnSegundoPlano from '@/components/ImportacionEnSegundoPlano';
 import BannerCookies from '@/components/BannerCookies';
 import FotosEnSegundoPlano from '@/components/FotosEnSegundoPlano';
@@ -114,7 +116,7 @@ export default function Layout({ children, currentPageName }) {
     // Si el servidor no responde (404 transitorio, sin conexión), no se puede
     // sacar el logo/nombre de empresa: no es motivo para tumbar toda la app.
     base44.entities.CompanySettings.list()
-      .then((data) => { const arr = Array.isArray(data) ? data : (data?.items ?? []); if (arr.length > 0) setCompany(arr[0]); })
+      .then((data) => { const arr = Array.isArray(data) ? data : (data?.items ?? []); if (arr.length > 0) { setCompany(arr[0]); publicarDatosLegales(arr[0]); } })
       .catch(() => { /* sin empresa cargada: el tema usa los valores por defecto */ });
     base44.auth.me?.()
       .then((u) => setUsuario(u))
@@ -262,13 +264,13 @@ export default function Layout({ children, currentPageName }) {
             <div className="mt-1">
               <a href="legal/eula.html" target="_blank" rel="noopener" className="hover:underline">Licencia (EULA)</a>
               {' · '}
-              <a href="legal/privacidad.html" target="_blank" rel="noopener" className="hover:underline">Privacidad</a>
+              <EnlaceLegal pagina="privacidad">Privacidad</EnlaceLegal>
               {' · '}
-              <a href="legal/terminos.html" target="_blank" rel="noopener" className="hover:underline">Términos</a>
+              <EnlaceLegal pagina="terminos">Términos</EnlaceLegal>
               {' · '}
-              <a href="legal/aviso-legal.html" target="_blank" rel="noopener" className="hover:underline">Aviso legal</a>
+              <EnlaceLegal pagina="aviso-legal">Aviso legal</EnlaceLegal>
               {' · '}
-              <a href="legal/cookies.html" target="_blank" rel="noopener" className="hover:underline">Cookies</a>
+              <EnlaceLegal pagina="cookies">Cookies</EnlaceLegal>
               {' · '}
               <button type="button" className="hover:underline" onClick={() => window.dispatchEvent(new Event('gpt-abrir-cookies'))} data-prueba="abrir-cookies">Configurar cookies</button>
             </div>
