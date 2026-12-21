@@ -3,7 +3,7 @@
   Colores de la carta RAL, tipografía Archivo con eje de anchura.
   Importar una sola vez en main.jsx:  import './estilos/gpt-tema.css';
 */
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap');
+@import '@fontsource-variable/archivo/wdth.css';
 
 :root {
   --gpt-gris-armario: #CBD0CC;   /* RAL 7035, fondo de la aplicación */
@@ -28,7 +28,7 @@
   --gpt-cromo-activo-fondo: var(--gpt-blanco);
   --gpt-cromo-activo-texto: var(--gpt-tinta);
 
-  --gpt-fuente: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --gpt-fuente: 'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --gpt-ancho-estrecho: 75%;
   --gpt-ancho-normal: 100%;
   --gpt-ancho-ancho: 125%;

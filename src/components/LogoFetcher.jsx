@@ -1,3 +1,4 @@
+import { hayConsentimiento } from '@/lib/consentimientoCookies';
 import { base44 } from '@/api/base44Client';
 
 // Utility para descargar logos automáticamente usando IA
@@ -6,7 +7,7 @@ export const fetchCompanyLogo = async (website, companyName) => {
     if (!website && !companyName) return null;
 
     // Primero intentar con Clearbit si hay dominio
-    if (website) {
+    if (website && hayConsentimiento('preferencias')) {
       try {
         const domain = new URL(website).hostname.replace('www.', '');
         const clearbitUrl = `https://logo.clearbit.com/${domain}?size=400`;

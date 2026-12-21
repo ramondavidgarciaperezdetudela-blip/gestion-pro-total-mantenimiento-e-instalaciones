@@ -11,15 +11,9 @@ import { MapPin, Plus, Trash2, Navigation, Clock, Euro, Edit2, Check, Loader, Za
 import { format } from 'date-fns';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import L from 'leaflet';
+import '@/lib/leafletIconos';
 import { toast } from 'sonner';
 
-// Fix para los íconos de leaflet
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
-  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
-  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-});
 
 export default function TecniciansRoutes() {
   const [routes, setRoutes] = useState([]);

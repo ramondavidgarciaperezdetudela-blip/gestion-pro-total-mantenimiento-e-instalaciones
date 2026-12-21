@@ -1,4 +1,5 @@
 import ImportacionEnSegundoPlano from '@/components/ImportacionEnSegundoPlano';
+import BannerCookies from '@/components/BannerCookies';
 import FotosEnSegundoPlano from '@/components/FotosEnSegundoPlano';
 import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -264,8 +265,15 @@ export default function Layout({ children, currentPageName }) {
               <a href="legal/privacidad.html" target="_blank" rel="noopener" className="hover:underline">Privacidad</a>
               {' · '}
               <a href="legal/terminos.html" target="_blank" rel="noopener" className="hover:underline">Términos</a>
+              {' · '}
+              <a href="legal/aviso-legal.html" target="_blank" rel="noopener" className="hover:underline">Aviso legal</a>
+              {' · '}
+              <a href="legal/cookies.html" target="_blank" rel="noopener" className="hover:underline">Cookies</a>
+              {' · '}
+              <button type="button" className="hover:underline" onClick={() => window.dispatchEvent(new Event('gpt-abrir-cookies'))} data-prueba="abrir-cookies">Configurar cookies</button>
             </div>
           </footer>
+          <BannerCookies />
         </div>
 
         {/* Barra inferior del móvil */}
