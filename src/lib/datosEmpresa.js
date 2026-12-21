@@ -16,6 +16,7 @@
  * más daño que no tenerlo.
  */
 
+import { hayConsentimiento } from '@/lib/consentimientoCookies';
 import { PROVINCIAS } from './codigosPostales';
 
 // ─── NIF, NIE y CIF ──────────────────────────────────────────────────────────
@@ -160,7 +161,8 @@ export function webNormalizada(web) {
 
 /** Sitios de donde puede salir el logotipo de un dominio, por orden. */
 export function candidatosDeLogo(dominio) {
-  if (!dominio) return [];
+  // Pedir un logotipo envía el dominio del cliente y la IP a un tercero: solo con permiso (categoría preferencias).
+  if (!dominio || !hayConsentimiento('preferencias')) return [];
   return [
     `https://logo.clearbit.com/${dominio}?size=400`,
     `https://icons.duckduckgo.com/ip3/${dominio}.ico`,

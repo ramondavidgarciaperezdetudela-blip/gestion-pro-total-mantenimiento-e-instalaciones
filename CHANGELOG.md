@@ -15,6 +15,16 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.198.1]
+
+### Seguridad y legal (auditoría RGPD / LOPDGDD / LSSI-CE)
+- **Banner de cookies** con "Aceptar todas", "Rechazar todas" y "Configurar" del mismo tamaño. Categorías técnicas, preferencias, analítica y marketing; la elección caduca a los 12 meses y se cambia desde el pie de página.
+- **Páginas legales nuevas:** Aviso Legal (art. 10 LSSI-CE) y Política de Cookies; Política de Privacidad reescrita con los arts. 13 y 14 del RGPD (responsable, finalidades, base jurídica, plazos, destinatarios, derechos, AEPD). Enlaces en el pie y en la pantalla de licencia. Hay que rellenar los datos entre corchetes.
+- **Sin terceros antes del permiso:** las fuentes (Inter, JetBrains Mono, Archivo) y los iconos de los mapas salen del propio programa, ya no se piden a Google, unpkg ni cdnjs. Los logotipos de empresas (Clearbit, DuckDuckGo, Google) solo se piden si se aceptan las cookies de preferencias.
+- **Servidor:** se quita el CORS abierto (`*`) del proxy de la API, se añaden HSTS, Content-Security-Policy, Permissions-Policy, cifrados más seguros y se oculta la versión de nginx.
+
+---
+
 ## [1.198.0]
 
 ### Añadido
