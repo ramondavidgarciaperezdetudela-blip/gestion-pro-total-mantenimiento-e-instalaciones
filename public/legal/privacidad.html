@@ -13,34 +13,34 @@ pre code { background:transparent; color:inherit; }
 blockquote { border-left:4px solid #0ea5e9; margin:10px 0; padding:4px 12px; background:#f0f9ff; }
 </style></head><body>
 <h1>Política de Privacidad</h1>
-<p><em>Última actualización: [FECHA]</em></p>
+<p><em>Última actualización: <span data-legal="fecha">[FECHA]</span></em></p>
 <p>Esta política cumple los artículos 13 y 14 del Reglamento (UE) 2016/679 (RGPD) y la Ley Orgánica 3/2018 (LOPDGDD).</p>
 <h2>1. Responsable del tratamiento</h2>
 <table>
-<tr><th>Responsable</th><td>[NOMBRE O RAZÓN SOCIAL]</td></tr>
-<tr><th>NIF/CIF</th><td>[NIF/CIF]</td></tr>
-<tr><th>Domicilio</th><td>[DOMICILIO FISCAL]</td></tr>
-<tr><th>Contacto de privacidad</th><td>[EMAIL DE CONTACTO]</td></tr>
-<tr><th>Delegado de protección de datos</th><td>[No designado / DATOS DEL DPD]</td></tr>
+<tr><th>Responsable</th><td><span data-legal="nombre">[NOMBRE O RAZÓN SOCIAL]</span></td></tr>
+<tr><th>NIF/CIF</th><td><span data-legal="nif">[NIF/CIF]</span></td></tr>
+<tr><th>Domicilio</th><td><span data-legal="domicilio">[DOMICILIO FISCAL]</span></td></tr>
+<tr><th>Contacto de privacidad</th><td><span data-legal="email_privacidad">[EMAIL DE CONTACTO]</span></td></tr>
+<tr data-legal-si="telefono" hidden><th>Teléfono</th><td><span data-legal="telefono"></span></td></tr>
+<tr><th>Delegado de protección de datos</th><td><span data-legal="dpd"></span><span data-legal-no="dpd">No designado</span></td></tr>
 </table>
-<h2>2. Dos papeles distintos</h2>
-<p><strong>Como responsable:</strong> tratamos los datos de quien compra o usa una licencia (nombre, email, empresa, identificador del equipo, datos de facturación y soporte).</p>
-<p><strong>Como encargado:</strong> los datos de sus propios clientes, presupuestos, equipos y partes de trabajo que el usuario introduce en el programa son responsabilidad del usuario (responsable del tratamiento). El titular solo ofrece la herramienta y, si el usuario usa una nube o servidor propio, no accede a esos datos. Si el usuario es empresa, debe informar a sus clientes y firmar con nosotros un contrato de encargo cuando proceda ([ENLACE O ANEXO DE ENCARGADO DE TRATAMIENTO]).</p>
+<h2>2. Qué datos tratamos</h2>
+<p>Datos identificativos y de contacto (nombre, NIF, dirección, teléfono, correo) de clientes, proveedores, usuarios y personal técnico; datos de presupuestos, facturas, equipos instalados, partes de trabajo, fotografías de las instalaciones y firmas de conformidad.</p>
 <h2>3. Finalidades, base jurídica y conservación</h2>
 <table>
 <tr><th>Finalidad</th><th>Base jurídica</th><th>Conservación</th></tr>
-<tr><td>Gestionar la licencia, el pago y la factura</td><td>Ejecución del contrato (art. 6.1.b RGPD) y obligación legal (art. 6.1.c)</td><td>Mientras dure la relación y 6 años para la documentación mercantil y fiscal</td></tr>
-<tr><td>Atender consultas y soporte técnico</td><td>Ejecución del contrato / interés legítimo (art. 6.1.f)</td><td>Hasta resolver la consulta y 1 año más para posibles reclamaciones</td></tr>
-<tr><td>Avisos de actualizaciones y seguridad del programa</td><td>Interés legítimo</td><td>Mientras exista la licencia</td></tr>
-<tr><td>Comunicaciones comerciales (solo si se marca la casilla)</td><td>Consentimiento (art. 6.1.a), revocable en cualquier momento</td><td>Hasta que se retire el consentimiento</td></tr>
-<tr><td>Servicios de terceros opcionales (logotipos de empresas)</td><td>Consentimiento mediante el banner de cookies</td><td>No se guardan en nuestros sistemas</td></tr>
+<tr><td>Presupuestos, trabajos, partes, mantenimientos y garantías</td><td>Ejecución del contrato (art. 6.1.b RGPD)</td><td>Mientras dure la relación y los plazos de garantía</td></tr>
+<tr><td>Facturación, contabilidad y registros obligatorios (p. ej. gases fluorados)</td><td>Obligación legal (art. 6.1.c)</td><td>Los plazos legales; como mínimo 6 años la documentación mercantil</td></tr>
+<tr><td>Atender consultas y avisos</td><td>Medidas precontractuales e interés legítimo (art. 6.1.f)</td><td>Hasta resolverlos y 1 año más</td></tr>
+<tr><td>Comunicaciones comerciales (solo si se aceptan)</td><td>Consentimiento (art. 6.1.a), revocable en cualquier momento</td><td>Hasta que se retire el consentimiento</td></tr>
 </table>
 <h2>4. Destinatarios y transferencias</h2>
-<p>No se venden ni ceden datos. Pueden acceder, como encargados, proveedores de pago ([PASARELA DE PAGO, p. ej. Stripe]), alojamiento ([PROVEEDOR]), correo y la nube que el usuario elija (Base44, Supabase, Firebase u otra). Si alguno está fuera del Espacio Económico Europeo, la transferencia se ampara en decisión de adecuación o cláusulas contractuales tipo. Los datos solo se comunican a terceros por obligación legal (Hacienda, jueces y tribunales).</p>
+<p>No se venden datos. Pueden acceder, como encargados del tratamiento, los proveedores de la nube, correo y soporte que se utilicen (Base44, Supabase, Firebase u otro)<span data-legal-si="alojamiento" hidden>, el alojamiento en <span data-legal="alojamiento"></span></span><span data-legal-si="pasarela" hidden> y la pasarela de pago <span data-legal="pasarela"></span></span>. Si alguno está fuera del Espacio Económico Europeo, la transferencia se ampara en una decisión de adecuación o en cláusulas contractuales tipo. Los datos solo se comunican a otros terceros por obligación legal (Hacienda, jueces y tribunales).</p>
+<p data-legal-si="encargo" hidden>Contrato de encargado del tratamiento: <span data-legal="encargo"></span></p>
 <h2>5. Origen de los datos</h2>
-<p>Los facilita directamente la persona interesada. La función de rellenar datos de empresa por NIF o nombre consulta fuentes públicas y los resultados quedan en la cuenta del usuario.</p>
+<p>Los facilita la persona interesada o la empresa que encarga el trabajo. El relleno de datos de empresa por NIF o nombre consulta fuentes públicas.</p>
 <h2>6. Derechos</h2>
-<p>Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento, portabilidad y a no ser objeto de decisiones automatizadas escribiendo a [EMAIL DE CONTACTO] e indicando "Protección de datos" y el derecho que ejerces; podemos pedirte que acredites tu identidad. Respondemos en un mes como máximo. Si consideras que no se han respetado tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</p>
+<p>Puedes ejercer los derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento, portabilidad y a no ser objeto de decisiones automatizadas escribiendo a <span data-legal="email_privacidad">[EMAIL DE CONTACTO]</span> e indicando "Protección de datos" y el derecho que ejerces; podemos pedirte que acredites tu identidad. Respondemos en un mes como máximo. Si consideras que no se han respetado tus derechos, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).</p>
 <h2>7. Menores</h2>
 <p>El programa está dirigido a profesionales y empresas. No se tratan conscientemente datos de menores de 14 años.</p>
 <h2>8. Seguridad</h2>
@@ -50,4 +50,5 @@ blockquote { border-left:4px solid #0ea5e9; margin:10px 0; padding:4px 12px; bac
 <h2>10. Cambios</h2>
 <p>Si esta política cambia de forma relevante, se avisará dentro del programa.</p>
 
+<script src="datos.js"></script>
 </body></html>

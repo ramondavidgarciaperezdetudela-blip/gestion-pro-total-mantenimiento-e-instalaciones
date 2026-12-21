@@ -1,3 +1,4 @@
+import EnlaceLegal from '@/components/EnlaceLegal';
 /**
  * LicenseGate — control de licencia con pantalla de inicio (activar + suscribir).
  * Las rutas públicas y el modo sin configurar pasan siempre.
@@ -208,13 +209,13 @@ function StartScreen({ reason, onActivated }) {
           <p className="text-[11px] text-slate-400 mt-1 text-center">
             <a href="legal/eula.html" target="_blank" rel="noopener" className="hover:underline">Licencia (EULA)</a>
             {' · '}
-            <a href="legal/privacidad.html" target="_blank" rel="noopener" className="hover:underline">Privacidad</a>
+            <EnlaceLegal pagina="privacidad">Privacidad</EnlaceLegal>
             {' · '}
-            <a href="legal/terminos.html" target="_blank" rel="noopener" className="hover:underline">Términos</a>
+            <EnlaceLegal pagina="terminos">Términos</EnlaceLegal>
             {' · '}
-            <a href="legal/aviso-legal.html" target="_blank" rel="noopener" className="hover:underline">Aviso legal</a>
+            <EnlaceLegal pagina="aviso-legal">Aviso legal</EnlaceLegal>
             {' · '}
-            <a href="legal/cookies.html" target="_blank" rel="noopener" className="hover:underline">Cookies</a>
+            <EnlaceLegal pagina="cookies">Cookies</EnlaceLegal>
           </p>
         </div>
       </div>

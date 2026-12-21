@@ -1,3 +1,5 @@
+import { publicarDatosLegales, leerDatosLegales, fechaLegal } from '@/lib/datosLegales';
+import DatosTextosLegales from '@/components/DatosTextosLegales';
 import InterruptorMejoraFotos from '@/components/InterruptorMejoraFotos';
 import FormularioTecnico, { TECNICO_VACIO } from '@/components/taller/FormularioTecnico';
 import { toast } from 'sonner';
@@ -213,6 +215,7 @@ export default function CompanyConfig() {
     desplazamiento_config: configDesplazamiento(null),
     availability_config: { dias_laborables: [1,2,3,4,5], hora_inicio: '09:00', hora_fin: '18:00', descanso_inicio: '14:00', descanso_fin: '15:00', duracion_cita: 60, dias_vista: 14 },
     technicians: [],
+    legal_config: {},
     payment_terms: 'Forma de pago: Máximo 3 pagos.\n1º Pago: 100% material + 50% mano de obra (al aceptar presupuesto)\n2º Pago: 25% mano de obra (al iniciar trabajos)\n3º Pago: 25% mano de obra restante (al finalizar)',
     observations_climate: 'Instalación realizada según el RITE (RD 1027/2007) y el RD 115/2017. Gases fluorados según el Reglamento (UE) 2024/573.',
     observations_electric: 'Instalación realizada según REBT (RD 842/2002) y normas UNE de aplicación.',
@@ -256,6 +259,7 @@ export default function CompanyConfig() {
           desplazamiento_config: configDesplazamiento(d.desplazamiento_config),
           availability_config: d.availability_config || { dias_laborables: [1,2,3,4,5], hora_inicio: '09:00', hora_fin: '18:00', descanso_inicio: '14:00', descanso_fin: '15:00', duracion_cita: 60, dias_vista: 14 },
           technicians: d.technicians || [],
+          legal_config: d.legal_config || {},
           payment_terms: d.payment_terms || form.payment_terms,
           observations_climate: d.observations_climate || form.observations_climate,
           observations_electric: d.observations_electric || form.observations_electric,
@@ -269,6 +273,9 @@ export default function CompanyConfig() {
 
   const handleSave = async () => {
     const datos = { ...form, ...camposDeEntidad({ ...temaVals, logoUrl: form.logo_url }) };
+    // Los textos legales se rellenan con esta ficha; la fecha solo cambia si cambia algún dato.
+    datos.legal_config = { ...(form.legal_config || {}), ...fechaLegal(datos, leerDatosLegales()) };
+    setForm((f) => ({ ...f, legal_config: datos.legal_config }));
     if (recordId) {
       await base44.entities.CompanySettings.update(recordId, datos);
     } else {
@@ -278,6 +285,7 @@ export default function CompanyConfig() {
     // El almacén externo cachea su configuración: sin esto habría que cerrar y
     // abrir la app para que los cambios surtieran efecto.
     resetStorageConfig();
+    publicarDatosLegales(datos);
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };
@@ -484,6 +492,7 @@ export default function CompanyConfig() {
               </Button>
             </CardContent>
           </Card>
+          <DatosTextosLegales empresa={form} onCambio={(campo, valor) => setForm((f) => ({ ...f, legal_config: { ...(f.legal_config || {}), [campo]: valor } }))} onGuardar={handleSave} guardado={saved} />
         </TabsContent>
 
         <TabsContent value="tecnicos">
