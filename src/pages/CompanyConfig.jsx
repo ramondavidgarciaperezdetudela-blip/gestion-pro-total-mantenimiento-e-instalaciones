@@ -377,6 +377,7 @@ export default function CompanyConfig() {
           <TabsTrigger value="logotema" className="flex-1 text-xs">Logotipo y fondos</TabsTrigger>
           <TabsTrigger value="impresion" className="flex-1 text-xs">Impresión</TabsTrigger>
           <TabsTrigger value="documentos" className="flex-1 text-xs">Documentos</TabsTrigger>
+          <TabsTrigger value="textos-legales" className="flex-1 text-xs" data-prueba="tab-textos-legales">Textos legales</TabsTrigger>
           <TabsTrigger value="escaner" className="flex-1 text-xs">Escáner</TabsTrigger>
           <TabsTrigger value="usuarios" className="flex-1 text-xs">Usuarios</TabsTrigger>
           <TabsTrigger value="red" className="flex-1 text-xs">Red / Acceso</TabsTrigger>
@@ -492,6 +493,9 @@ export default function CompanyConfig() {
               </Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="textos-legales">
           <DatosTextosLegales empresa={form} onCambio={(campo, valor) => setForm((f) => ({ ...f, legal_config: { ...(f.legal_config || {}), [campo]: valor } }))} onGuardar={handleSave} guardado={saved} />
         </TabsContent>
 

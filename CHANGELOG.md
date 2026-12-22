@@ -15,6 +15,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.200.0] - 2026-12-22
+
+### Añadido
+- Pestaña "Textos legales" en Configuración: datos complementarios (registro mercantil, DPD, pasarela de pago y otros) y los cinco documentos con Abrir, Imprimir y PDF.
+- Titular del programa para rellenar Términos y EULA.
+
+### Corregido
+- Imprimir y descargar los textos legales usa la impresión y el PDF del programa (también en Android).
+
 ## [1.199.0] - 2026-12-22
 
 ### Añadido

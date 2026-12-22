@@ -25,6 +25,10 @@ export function construirDatosLegales(empresa) {
     pasarela: limpio(x.pasarela_pago),
     alojamiento: limpio(x.proveedor_alojamiento),
     encargo: limpio(x.encargo_url),
+    // Términos y EULA: el titular es el autor del programa, no la empresa que lo usa; solo salen si se escriben.
+    titular_nombre: limpio(x.titular_nombre),
+    titular_nif: limpio(x.titular_nif).toUpperCase(),
+    titular_domicilio: limpio(x.titular_domicilio),
   };
 }
 

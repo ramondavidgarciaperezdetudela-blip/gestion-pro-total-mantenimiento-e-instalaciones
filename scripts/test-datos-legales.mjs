@@ -17,9 +17,10 @@ assert.equal(fechaLegal({ ...emp, company_name: 'Otro nombre' }, a, '2 de enero 
 assert.deepEqual(faltanDatos({}), ['Nombre de la empresa', 'NIF / CIF', 'Dirección', 'Email', 'Ciudad / Población']);
 // Todos los huecos de las páginas tienen un dato que los rellena
 const claves = new Set([...Object.keys(d), 'fecha']);
-for (const p of ['aviso-legal', 'privacidad', 'cookies']) {
+for (const p of ['aviso-legal', 'privacidad', 'cookies', 'terminos', 'eula']) {
   const html = fs.readFileSync(new URL(`../public/legal/${p}.html`, import.meta.url), 'utf8');
   assert.ok(html.includes('src="datos.js"'), `${p} carga datos.js`);
   for (const m of html.matchAll(/data-legal(?:-si|-no)?="([a-z_]+)"/g)) assert.ok(claves.has(m[1]), `${p}: hueco sin dato ${m[1]}`);
 }
+assert.equal(construirDatosLegales(emp).titular_nombre, '', 'la empresa que usa el programa no se pone como titular del programa');
 console.log('Datos legales OK');
