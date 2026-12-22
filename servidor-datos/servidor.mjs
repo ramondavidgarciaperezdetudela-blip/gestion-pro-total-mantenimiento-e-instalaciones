@@ -71,7 +71,7 @@ function verificar(token) {
 // ADMIN_EMAIL y ADMIN_PASSWORD; si no hay clave, se inventa una larga y se
 // guarda en ADMIN-CLAVE.txt dentro de la carpeta de datos (cámbiala al entrar).
 if (usuarios.length === 0) {
-  const correo = String(process.env.ADMIN_EMAIL || 'kairigardia.gestionprototal@gmail.com').trim().toLowerCase();
+  const correo = String(process.env.ADMIN_EMAIL || 'kairigarcia.gestionprototal@gmail.com').trim().toLowerCase();
   const clave = process.env.ADMIN_PASSWORD || crypto.randomBytes(9).toString('base64url');
   usuarios.push({ id: crypto.randomUUID(), email: correo, nombre: 'Administrador', role: 'admin', clave: hash(clave) });
   guardarUsuarios();
