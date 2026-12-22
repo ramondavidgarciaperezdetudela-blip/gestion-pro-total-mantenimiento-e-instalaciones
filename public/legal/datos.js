@@ -14,15 +14,9 @@
   }
   rellenar(leer());
   window.addEventListener('storage', function (e) { if (e.key === CLAVE) rellenar(leer()); });
-  // Órdenes del visor del programa (imprimir y descargar la página ya rellena).
+  // El visor del programa manda aquí los datos más recientes.
   window.addEventListener('message', function (e) {
     if (e.source !== window.parent || !e.data) return;
     if (e.data.gpt === 'datos-legales') rellenar(e.data.datos || leer());
-    if (e.data.gpt === 'imprimir-legal') window.print();
-    if (e.data.gpt === 'pedir-html-legal') {
-      var copia = document.documentElement.cloneNode(true);
-      copia.querySelectorAll('script, [hidden]').forEach(function (n) { n.remove(); });
-      e.source.postMessage({ gpt: 'html-legal', html: '<!doctype html>\n' + copia.outerHTML }, '*');
-    }
   });
 })();
