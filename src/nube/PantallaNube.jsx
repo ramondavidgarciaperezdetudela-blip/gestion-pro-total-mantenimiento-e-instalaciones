@@ -150,7 +150,7 @@ function Entrar() {
     } catch (e) { setError(e.message); } finally { setCargando(false); }
   };
   return (
-    <Caja titulo={nuevo ? 'Crear cuenta' : 'Entrar'} sub={nuevo ? 'El servidor ya trae su cuenta de administrador; las demás las crea ella.' : 'Administrador de serie: kairigardia.gestionprototal@gmail.com (la clave inicial está en ADMIN-CLAVE.txt, en la carpeta de datos del servidor).'}>
+    <Caja titulo={nuevo ? 'Crear cuenta' : 'Entrar'} sub={nuevo ? 'El servidor ya trae su cuenta de administrador; las demás las crea ella.' : 'Administrador de serie: kairigarcia.gestionprototal@gmail.com (la clave inicial está en ADMIN-CLAVE.txt, en la carpeta de datos del servidor).'}>
       <form onSubmit={enviar} className="space-y-3">
         {nuevo && <Campo etiqueta="Nombre" value={nombre} onChange={(e) => setNombre(e.target.value)} />}
         <Campo etiqueta="Correo" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" data-prueba="email" />

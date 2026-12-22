@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.200.1] - 2026-12-22
+
+### Corregido
+- La cuenta administradora de las reglas de acceso y del servidor propio pasa a ser kairigarcia.gestionprototal@gmail.com (antes, con la errata "kairigardia"). En Base44 hay que publicar los cambios de entidades.
+
 ## [1.200.0] - 2026-12-22
 
 ### Añadido
