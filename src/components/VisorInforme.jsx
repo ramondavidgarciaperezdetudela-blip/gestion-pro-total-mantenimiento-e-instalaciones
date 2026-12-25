@@ -1,3 +1,4 @@
+import { limpiarDocumento } from '@/lib/sanitizeHtml';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, FileDown, Printer, X } from 'lucide-react';
@@ -164,7 +165,7 @@ export default function VisorInformeGlobal() {
           </button>
         </div>
       </div>
-      <iframe ref={marcoRef} key={inf.html.length + nombre} title="Informe" srcDoc={inf.html} onLoad={alCargar}
+      <iframe ref={marcoRef} key={inf.html.length + nombre} title="Informe" srcDoc={limpiarDocumento(inf.html)} onLoad={alCargar}
         className="m-0 w-full flex-1 border-0 bg-slate-200" data-prueba="visor-marco" />
     </div>
   );

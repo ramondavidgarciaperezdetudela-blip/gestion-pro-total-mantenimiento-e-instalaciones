@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export default function MaterialsExportButton({ items = [], title = 'Lista de ma
     </body></html>`;
 
     const w = window.open('', '_blank');
-    w.document.write(html);
+    escribirSeguro(w, html);
     w.document.close();
     setTimeout(() => { w.focus(); w.print(); }, 400);
   };

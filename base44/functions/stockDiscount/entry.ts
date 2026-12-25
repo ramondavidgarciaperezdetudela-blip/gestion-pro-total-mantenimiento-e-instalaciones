@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { esc } from '../../shared/seguridadPublica.ts';
 
 /**
  * Descuenta materiales del stock al completar un parte SAT o factura.
@@ -72,11 +73,11 @@ Deno.serve(async (req) => {
       if (email) {
         const alertLines = low_stock_alerts.map(a =>
           `<tr>
-            <td style="padding:6px 10px;border:1px solid #fcd34d">${a.name}</td>
+            <td style="padding:6px 10px;border:1px solid #fcd34d">${esc(a.name)}</td>
             <td style="padding:6px 10px;border:1px solid #fcd34d;text-align:center;color:#dc2626;font-weight:bold">${a.quantity} uds</td>
             <td style="padding:6px 10px;border:1px solid #fcd34d;text-align:center">${a.min_stock} uds</td>
-            <td style="padding:6px 10px;border:1px solid #fcd34d">${a.supplier || '—'}</td>
-            <td style="padding:6px 10px;border:1px solid #fcd34d;font-family:monospace">${a.reference || '—'}</td>
+            <td style="padding:6px 10px;border:1px solid #fcd34d">${esc(a.supplier || '—')}</td>
+            <td style="padding:6px 10px;border:1px solid #fcd34d;font-family:monospace">${esc(a.reference || '—')}</td>
           </tr>`
         ).join('');
 

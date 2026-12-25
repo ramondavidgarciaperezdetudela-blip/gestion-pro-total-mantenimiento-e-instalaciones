@@ -71,3 +71,31 @@ export function sanitizeHtml(html) {
   Array.from(doc.body.childNodes).forEach(cleanNode);
   return doc.body.innerHTML;
 }
+
+/**
+ * Para DOCUMENTOS enteros (impresión, PDF, vista previa): conserva estilos, tablas, dibujos SVG e
+ * imágenes, pero quita todo lo que puede ejecutar código. Los textos que vienen de clientes, notas o
+ * proveedores acaban dentro de estas plantillas, y una ventana de impresión tiene la misma sesión
+ * que el programa.
+ */
+export function limpiarDocumento(html) {
+  if (!html || typeof DOMParser === 'undefined') return String(html || '');
+  const doc = new DOMParser().parseFromString(String(html), 'text/html');
+  doc.querySelectorAll('script, iframe, frame, object, embed, base, meta[http-equiv], link[rel="import"], foreignObject iframe, animate[attributeName$="href"], set[attributeName$="href"]')
+    .forEach((n) => n.remove());
+  doc.querySelectorAll('*').forEach((el) => {
+    for (const a of Array.from(el.attributes)) {
+      const n = a.name.toLowerCase();
+      // eslint-disable-next-line no-control-regex
+      const v = a.value.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+      const esDireccion = ['href', 'src', 'action', 'formaction', 'xlink:href', 'data', 'poster'].includes(n);
+      if (n.startsWith('on') || n === 'srcdoc' || (esDireccion && /^(javascript:|vbscript:|data:text\/html)/.test(v))) el.removeAttribute(a.name);
+    }
+  });
+  return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
+}
+
+/** Sustituye a ventana.document.write(html). */
+export function escribirSeguro(ventana, html) {
+  ventana.document.write(limpiarDocumento(html));
+}

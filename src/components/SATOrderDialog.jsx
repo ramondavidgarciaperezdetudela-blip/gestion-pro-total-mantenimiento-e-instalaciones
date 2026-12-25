@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useRef } from 'react';
 import { useAvisoQueSeVa } from '@/lib/avisoTemporal';
 import { Link } from 'react-router-dom';
@@ -118,7 +119,7 @@ function SATPreview({ order, onEdit, onClose, contact, onUpdate }) {
     <div style="margin-top:16px;border-top:1px solid #e5e7eb;padding-top:6px;font-size:8px;color:#aaa;text-align:center">${cs.company_name||''} · ${cs.phone||''} · ${cs.email||''}</div>
     </body></html>`;
     const w = window.open('', '_blank');
-    w.document.write(html);
+    escribirSeguro(w, html);
     w.document.close();
     setTimeout(() => { w.focus(); w.print(); }, 500);
   };
@@ -170,7 +171,7 @@ function SATPreview({ order, onEdit, onClose, contact, onUpdate }) {
     <div style="margin-top:16px;border-top:1px solid #e5e7eb;padding-top:6px;font-size:8px;color:#aaa;text-align:center">${cs.company_name || ''} · ${cs.phone || ''} · ${cs.email || ''}</div>
     </body></html>`;
     const w = window.open('', '_blank');
-    w.document.write(html);
+    escribirSeguro(w, html);
     w.document.close();
     setTimeout(() => { w.focus(); w.print(); }, 500);
   };

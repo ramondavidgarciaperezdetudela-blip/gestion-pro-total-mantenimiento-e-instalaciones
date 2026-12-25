@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
+import { esc } from '../../shared/seguridadPublica.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -56,11 +57,11 @@ Deno.serve(async (req) => {
       if (company?.email) {
         const facturasHtml = diasSinFirma.map(f => `
           <tr style="border-bottom:1px solid #e5e7eb">
-            <td style="padding:12px;color:#555">Factura Nº${f.doc_number}</td>
-            <td style="padding:12px;color:#555">${f.contact_name}</td>
+            <td style="padding:12px;color:#555">Factura Nº${esc(f.doc_number)}</td>
+            <td style="padding:12px;color:#555">${esc(f.contact_name)}</td>
             <td style="padding:12px;text-align:right">${(f.total || 0).toFixed(2)} €</td>
-            <td style="padding:12px;color:#d97706"><strong>${f.diasSinFirma} día(s) sin firmar</strong></td>
-            <td style="padding:12px;font-size:12px;color:#999">${f.enviadaEn}</td>
+            <td style="padding:12px;color:#d97706"><strong>${esc(f.diasSinFirma)} día(s) sin firmar</strong></td>
+            <td style="padding:12px;font-size:12px;color:#999">${esc(f.enviadaEn)}</td>
           </tr>
         `).join('');
 

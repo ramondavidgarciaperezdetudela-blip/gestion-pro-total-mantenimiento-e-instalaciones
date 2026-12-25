@@ -304,7 +304,7 @@ function direccionDeDocumentoValida(url) {
   // Direcciones de la red interna, en cualquiera de sus formas.
   if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host)) return false;
   if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) return false;
-  if (host === '::1' || host === '[::1]') return false;
+  if (host.startsWith('[') || host.includes(':')) return false; // direcciones IPv6 sueltas: ninguna
   return true;
 }
 
@@ -314,6 +314,8 @@ ipcMain.handle('gpt-doc-descargar', async (_evt, url) => {
       return { ok: false, error: 'Esa dirección no vale. Tiene que empezar por https:// y ser de internet, no de tu red.' };
     }
     const resp = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(120000) });
+    // Una redirección tampoco puede acabar en la red de casa.
+    if (!direccionDeDocumentoValida(resp.url)) return { ok: false, error: 'La dirección redirige a un sitio no permitido.' };
     if (!resp.ok) return { ok: false, status: resp.status, error: `El fabricante ha respondido ${resp.status}.` };
 
     const tipo = (resp.headers.get('content-type') || '').toLowerCase();
@@ -402,6 +404,7 @@ ipcMain.handle('gpt-img-imagen', async (_evt, url) => {
   try {
     if (!direccionDeDocumentoValida(url)) return { ok: false, error: 'Dirección no válida.' };
     const resp = await fetch(url, { redirect: 'follow', headers: { 'User-Agent': UA_BUSCADOR }, signal: AbortSignal.timeout(20000) });
+    if (!direccionDeDocumentoValida(resp.url)) return { ok: false, error: 'Dirección no válida.' };
     if (!resp.ok) return { ok: false, status: resp.status, error: `Respondió ${resp.status}.` };
     const tipo = (resp.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
     if (!/^image\/(jpeg|png|webp|gif)$/.test(tipo)) return { ok: false, error: 'No es una imagen.' };

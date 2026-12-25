@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import { totalesDocumento, MODOS_IVA, modoDeLinea, etiquetaIva } from '@/lib/ivaLineas';
 import React, { useRef, useState, useCallback, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
@@ -199,7 +200,7 @@ export default function InvoicePreviewDialog({ doc, open, onClose, onSaved, cont
   const exportPDF = () => {
     const html = buildPrintHtml(mode === 'edit' ? form : doc, companySettings);
     const w = window.open('', '_blank');
-    w.document.write(html);
+    escribirSeguro(w, html);
     w.document.close();
     setTimeout(() => { w.focus(); w.print(); }, 400);
   };

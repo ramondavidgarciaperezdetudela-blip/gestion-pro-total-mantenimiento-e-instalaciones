@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent } from "@/components/ui/card";
@@ -94,7 +95,7 @@ export default function Notes() {
 
   const handlePrint = (note) => {
     const w = window.open('', '_blank');
-    w.document.write(`<html><head><title>${note.title}</title><style>body{font-family:Arial,sans-serif;padding:20px;max-width:800px;margin:0 auto} h1{font-size:22px} .photos{display:flex;flex-wrap:wrap;gap:8px} img{max-width:200px;max-height:150px;border-radius:6px} .meta{color:#666;font-size:12px;margin-bottom:12px}</style></head><body>
+    escribirSeguro(w, `<html><head><title>${note.title}</title><style>body{font-family:Arial,sans-serif;padding:20px;max-width:800px;margin:0 auto} h1{font-size:22px} .photos{display:flex;flex-wrap:wrap;gap:8px} img{max-width:200px;max-height:150px;border-radius:6px} .meta{color:#666;font-size:12px;margin-bottom:12px}</style></head><body>
       <h1>${note.title}</h1>
       <div class="meta">${note.date || ''} ${note.contact_name ? '· ' + note.contact_name : ''} ${note.tags ? '· ' + note.tags : ''}</div>
       <p style="white-space:pre-wrap">${note.content || ''}</p>
