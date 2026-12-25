@@ -15,6 +15,15 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.200.2] - 2026-12-25
+
+### Seguridad
+- Los textos de clientes, notas y proveedores ya no pueden ejecutar código en las ventanas de impresión y vistas previas.
+- Los correos que envía el programa muestran esos textos como texto, nunca como HTML.
+- El recordatorio de citas solo puede lanzarse una vez al día.
+- Servidor propio y escritorio: cerradas dos formas de llegar a la red interna.
+- Librerías actualizadas y retiradas tres que no se usaban (una tenía un fallo de inyección).
+
 ## [1.200.1] - 2026-12-22
 
 ### Corregido

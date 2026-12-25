@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
+import { esc } from '../../shared/seguridadPublica.ts';
 
 Deno.serve(async (req) => {
   try {
@@ -39,11 +40,11 @@ Deno.serve(async (req) => {
           <p style="font-weight: bold; color: ${item.action === 'aceptar' ? '#16a34a' : '#dc2626'};margin: 0;">
             ${icon} ${actionText}
           </p>
-          <p style="font-size: 12px; color: #666; margin: 4px 0;">📅 ${item.datetime}</p>
+          <p style="font-size: 12px; color: #666; margin: 4px 0;">📅 ${esc(item.datetime)}</p>
           <p style="font-size: 12px; color: #999; margin: 4px 0;">
             ${item.method === 'email' ? '📧 Email' : item.method === 'whatsapp' ? '📱 WhatsApp' : '🌐 Web'}
           </p>
-          ${item.signature_url ? `<img src="${item.signature_url}" style="max-width: 150px; margin-top: 8px; border: 1px solid #ddd; border-radius: 4px;" />` : ''}
+          ${item.signature_url ? `<img src="${esc(item.signature_url)}" style="max-width: 150px; margin-top: 8px; border: 1px solid #ddd; border-radius: 4px;" />` : ''}
         </div>
       `;
     }).join('') || '';
@@ -72,19 +73,19 @@ Deno.serve(async (req) => {
         <body>
           <div class="container">
             <div class="header">
-              <h1>${company?.company_name || 'Copia de Orden SAT'}</h1>
-              <p>Orden SAT Nº ${order.order_number || '-'}</p>
+              <h1>${esc(company?.company_name || 'Copia de Orden SAT')}</h1>
+              <p>Orden SAT Nº ${esc(order.order_number || '-')}</p>
             </div>
 
             <div class="section">
               <h3>CLIENTE</h3>
-              <p style="margin: 0;"><strong>${order.contact_name}</strong></p>
+              <p style="margin: 0;"><strong>${esc(order.contact_name)}</strong></p>
               ${order.contact_id ? '<p style="margin: 4px 0; font-size: 12px; color: #666;">Fecha: ' + order.date + '</p>' : ''}
             </div>
 
             <div class="section">
               <h3>RESUMEN DEL TRABAJO</h3>
-              ${order.description ? `<p style="margin: 0; font-size: 13px;">${order.description.replace(/\n/g, '<br>')}</p>` : '<p style="margin: 0; font-size: 13px;">Sin descripción</p>'}
+              ${order.description ? `<p style="margin: 0; font-size: 13px;">${esc(order.description).replace(/\n/g, '<br>')}</p>` : '<p style="margin: 0; font-size: 13px;">Sin descripción</p>'}
             </div>
 
             ${order.materials_used?.length > 0 ? `
@@ -102,7 +103,7 @@ Deno.serve(async (req) => {
                   <tbody>
                     ${order.materials_used.map(m => `
                       <tr>
-                        <td>${m.material}</td>
+                        <td>${esc(m.material)}</td>
                         <td style="text-align: center;">${m.quantity}</td>
                         <td style="text-align: right;">${(m.unit_price || 0).toFixed(2)}</td>
                         <td style="text-align: right;">${((m.quantity || 0) * (m.unit_price || 0)).toFixed(2)}</td>
@@ -132,7 +133,7 @@ Deno.serve(async (req) => {
 
             <div class="footer">
               <p>Documento seguro · Copia de Orden SAT</p>
-              <p>${company?.company_name || 'Mi Empresa'} ${company?.nif ? '· NIF ' + company.nif : ''}</p>
+              <p>${esc(company?.company_name || 'Mi Empresa')} ${company?.nif ? '· NIF ' + company.nif : ''}</p>
               ${company?.email ? '<p>' + company.email + '</p>' : ''}
             </div>
           </div>

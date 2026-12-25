@@ -1,3 +1,4 @@
+import { limpiarDocumento } from '@/lib/sanitizeHtml';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, Printer, Download, Pencil } from 'lucide-react';
@@ -138,7 +139,7 @@ export default function VistaPreviaDocumento({ titulo, html, nombreFichero, onVo
       <iframe
         ref={marco}
         title={titulo}
-        srcDoc={html}
+        srcDoc={limpiarDocumento(html)}
         className="min-h-0 flex-1 w-full bg-white"
         data-prueba="vista-previa-marco"
         onLoad={alCargar}

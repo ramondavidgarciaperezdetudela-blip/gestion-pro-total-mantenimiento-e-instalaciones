@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useEffect, useRef } from 'react';
 import { base44 } from '@/api/base44Client';
 import {
@@ -792,7 +793,7 @@ export default function DocumentTemplates() {
           <div className="flex justify-end pt-2">
             <Button variant="outline" onClick={() => {
               const w = window.open('', '_blank');
-              if (w) { w.document.write(`<html><body style="margin:0">${printRef.current?.innerHTML || ''}</body></html>`); w.print(); }
+              if (w) { escribirSeguro(w, `<html><body style="margin:0">${printRef.current?.innerHTML || ''}</body></html>`); w.print(); }
             }}>Imprimir vista previa</Button>
           </div>
         </DialogContent>

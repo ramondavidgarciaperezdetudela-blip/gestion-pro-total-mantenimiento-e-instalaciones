@@ -24,8 +24,8 @@ function generateSignatureHistoryHTML(order, company, signatureHistory) {
       historyHTML += `
         <div style="margin-bottom:16px;padding-bottom:12px;${idx < signatureHistory.length - 1 ? 'border-bottom:1px solid #e5e7eb' : ''}">
           <p style="color:${color};font-weight:bold;margin:0 0 4px 0">${icon} ${actionText}</p>
-          <p style="color:#666;font-size:13px;margin:0 0 8px 0">📅 <strong>${item.datetime}</strong></p>
-          ${item.signature_url ? `<div style="margin-top:8px"><img src="${item.signature_url}" alt="Firma" style="max-width:200px;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:2px"/></div>` : ''}
+          <p style="color:#666;font-size:13px;margin:0 0 8px 0">📅 <strong>${esc(item.datetime)}</strong></p>
+          ${item.signature_url ? `<div style="margin-top:8px"><img src="${esc(item.signature_url)}" alt="Firma" style="max-width:200px;border:1px solid #d1d5db;border-radius:4px;background:#fff;padding:2px"/></div>` : ''}
         </div>
       `;
     });
@@ -164,7 +164,7 @@ Deno.serve(async (req) => {
       <div style="border:1px solid #fca5a5;border-top:none;padding:20px;border-radius:0 0 8px 8px;background:#fff">
       <table style="width:100%;border-collapse:collapse;font-size:14px">
       <tr><td style="padding:8px 0;color:#666;width:40%"><strong>Cliente:</strong></td><td style="padding:8px 0">${nombreCliente}</td></tr>
-      <tr style="background:#fef2f2"><td style="padding:8px 0;color:#666"><strong>Orden SAT:</strong></td><td style="padding:8px 0">Nº${order.order_number || ''}</td></tr>
+      <tr style="background:#fef2f2"><td style="padding:8px 0;color:#666"><strong>Orden SAT:</strong></td><td style="padding:8px 0">Nº${esc(order.order_number || '')}</td></tr>
       <tr><td style="padding:8px 0;color:#666"><strong>Tipo:</strong></td><td style="padding:8px 0">${order.type?.replace(/_/g, ' ')}</td></tr>
       <tr style="background:#fef2f2"><td style="padding:8px 0;color:#666"><strong>Importe:</strong></td><td style="padding:8px 0;font-weight:bold;color:#1e3a5f">${(order.total || 0).toFixed(2)} €</td></tr>
       <tr><td style="padding:8px 0;color:#666"><strong>🕐 Fecha y hora firma:</strong></td><td style="padding:8px 0;font-weight:bold;color:#dc2626">${signDatetime}</td></tr>
@@ -173,21 +173,21 @@ Deno.serve(async (req) => {
       ${firma ? `<div style="margin-top:16px"><p style="font-size:13px;color:#666;margin-bottom:6px"><strong>Firma digital del cliente:</strong></p><img src="${firma}" alt="Firma" style="max-width:280px;border:1px solid #fca5a5;border-radius:6px;background:#fff;padding:4px"/></div>` : ''}
       ${historyHTML}
       <hr style="margin:20px 0;border:none;border-top:1px solid #e5e7eb"/>
-      <p style="font-size:12px;color:#999">${company?.company_name || ''} · ${company?.email || ''} · ${company?.phone || ''}</p>
+      <p style="font-size:12px;color:#999">${esc(company?.company_name || '')} · ${esc(company?.email || '')} · ${esc(company?.phone || '')}</p>
       </div>
       </div>`.trim();
 
         const emailBodyRechazoCliente = `
       <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
       <div style="background:#1e3a5f;color:white;padding:16px 20px;border-radius:8px 8px 0 0">
-      <h2 style="margin:0;font-size:18px">${company?.company_name || ''}</h2>
+      <h2 style="margin:0;font-size:18px">${esc(company?.company_name || '')}</h2>
       </div>
       <div style="border:1px solid #e5e7eb;border-top:none;padding:20px;border-radius:0 0 8px 8px;background:#fff">
       <h3 style="color:#dc2626">❌ Confirmación de rechazo de la orden SAT</h3>
       <p style="color:#555;font-size:14px">Estimado/a <strong>${nombreCliente}</strong>,</p>
       <p style="color:#555;font-size:14px">Le confirmamos que hemos registrado su <strong>rechazo firmado</strong> de la siguiente orden SAT:</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0">
-      <tr style="background:#f9fafb"><td style="padding:8px;color:#666"><strong>Orden:</strong></td><td style="padding:8px">Nº${order.order_number || ''}</td></tr>
+      <tr style="background:#f9fafb"><td style="padding:8px;color:#666"><strong>Orden:</strong></td><td style="padding:8px">Nº${esc(order.order_number || '')}</td></tr>
       <tr><td style="padding:8px;color:#666"><strong>Tipo:</strong></td><td style="padding:8px">${order.type?.replace(/_/g, ' ')}</td></tr>
       <tr style="background:#f9fafb"><td style="padding:8px;color:#666"><strong>Importe:</strong></td><td style="padding:8px;font-weight:bold">${(order.total || 0).toFixed(2)} €</td></tr>
       <tr><td style="padding:8px;color:#666"><strong>🕐 Firmado el:</strong></td><td style="padding:8px;font-weight:bold;color:#dc2626">${signDatetime}</td></tr>
@@ -196,7 +196,7 @@ Deno.serve(async (req) => {
       ${historyHTML}
       <p style="color:#555;font-size:13px;margin-top:16px">Si desea más información o tiene alguna duda, no dude en contactarnos.</p>
       <hr style="margin:20px 0;border:none;border-top:1px solid #e5e7eb"/>
-      <p style="font-size:12px;color:#999">${company?.company_name || ''} · ${company?.phone || ''} · ${company?.email || ''}</p>
+      <p style="font-size:12px;color:#999">${esc(company?.company_name || '')} · ${esc(company?.phone || '')} · ${esc(company?.email || '')}</p>
       </div>
       </div>`.trim();
 
@@ -297,7 +297,7 @@ Deno.serve(async (req) => {
         <div style="border:1px solid #86efac;border-top:none;padding:20px;border-radius:0 0 8px 8px;background:#fff">
         <table style="width:100%;border-collapse:collapse;font-size:14px">
         <tr><td style="padding:8px 0;color:#666;width:40%"><strong>Cliente:</strong></td><td style="padding:8px 0">${nombreCliente}</td></tr>
-        <tr style="background:#f0fdf4"><td style="padding:8px 0;color:#666"><strong>Orden SAT:</strong></td><td style="padding:8px 0">Nº${order.order_number || ''}</td></tr>
+        <tr style="background:#f0fdf4"><td style="padding:8px 0;color:#666"><strong>Orden SAT:</strong></td><td style="padding:8px 0">Nº${esc(order.order_number || '')}</td></tr>
         <tr><td style="padding:8px 0;color:#666"><strong>Tipo:</strong></td><td style="padding:8px 0">${order.type?.replace(/_/g, ' ')}</td></tr>
         <tr style="background:#f0fdf4"><td style="padding:8px 0;color:#666"><strong>Importe:</strong></td><td style="padding:8px 0;font-weight:bold;color:#1e3a5f">${(order.total || 0).toFixed(2)} €</td></tr>
         <tr><td style="padding:8px 0;color:#666"><strong>🕐 Fecha y hora firma:</strong></td><td style="padding:8px 0;font-weight:bold;color:#16a34a">${signDatetime}</td></tr>
@@ -306,21 +306,21 @@ Deno.serve(async (req) => {
         <div style="margin-top:16px"><p style="font-size:13px;color:#666;margin-bottom:6px"><strong>Firma digital del cliente:</strong></p><img src="${firma}" alt="Firma" style="max-width:280px;border:1px solid #86efac;border-radius:6px;background:#fff;padding:4px"/></div>
         ${historyHTML}
         <hr style="margin:20px 0;border:none;border-top:1px solid #e5e7eb"/>
-        <p style="font-size:12px;color:#999">${company?.company_name || ''} · ${company?.email || ''} · ${company?.phone || ''}</p>
+        <p style="font-size:12px;color:#999">${esc(company?.company_name || '')} · ${esc(company?.email || '')} · ${esc(company?.phone || '')}</p>
         </div>
         </div>`.trim();
 
          const emailBodyAceptadoCliente = `
         <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px">
         <div style="background:#1e3a5f;color:white;padding:16px 20px;border-radius:8px 8px 0 0">
-        <h2 style="margin:0;font-size:18px">${company?.company_name || ''}</h2>
+        <h2 style="margin:0;font-size:18px">${esc(company?.company_name || '')}</h2>
         </div>
         <div style="border:1px solid #e5e7eb;border-top:none;padding:20px;border-radius:0 0 8px 8px;background:#fff">
         <h3 style="color:#16a34a">✅ Confirmación de aceptación de la orden SAT</h3>
         <p style="color:#555;font-size:14px">Estimado/a <strong>${nombreCliente}</strong>,</p>
         <p style="color:#555;font-size:14px">Le confirmamos que hemos registrado su <strong>aceptación firmada</strong> de la siguiente orden SAT:</p>
         <table style="width:100%;border-collapse:collapse;font-size:14px;margin:16px 0">
-        <tr style="background:#f9fafb"><td style="padding:8px;color:#666"><strong>Orden:</strong></td><td style="padding:8px">Nº${order.order_number || ''}</td></tr>
+        <tr style="background:#f9fafb"><td style="padding:8px;color:#666"><strong>Orden:</strong></td><td style="padding:8px">Nº${esc(order.order_number || '')}</td></tr>
         <tr><td style="padding:8px;color:#666"><strong>Tipo:</strong></td><td style="padding:8px">${order.type?.replace(/_/g, ' ')}</td></tr>
         <tr style="background:#f9fafb"><td style="padding:8px;color:#666"><strong>Importe:</strong></td><td style="padding:8px;font-weight:bold">${(order.total || 0).toFixed(2)} €</td></tr>
         <tr><td style="padding:8px;color:#666"><strong>🕐 Firmado el:</strong></td><td style="padding:8px;font-weight:bold;color:#16a34a">${signDatetime}</td></tr>
@@ -329,7 +329,7 @@ Deno.serve(async (req) => {
         ${historyHTML}
         <p style="color:#555;font-size:13px;margin-top:16px">Nos pondremos en contacto con usted en breve para coordinar los trabajos. ¡Gracias por confiar en nosotros!</p>
         <hr style="margin:20px 0;border:none;border-top:1px solid #e5e7eb"/>
-        <p style="font-size:12px;color:#999">${company?.company_name || ''} · ${company?.phone || ''} · ${company?.email || ''}</p>
+        <p style="font-size:12px;color:#999">${esc(company?.company_name || '')} · ${esc(company?.phone || '')} · ${esc(company?.email || '')}</p>
         </div>
         </div>`.trim();
 

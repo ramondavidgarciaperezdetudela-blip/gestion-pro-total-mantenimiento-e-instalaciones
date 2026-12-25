@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -148,7 +149,7 @@ export default function SATTechReport({ order, open, onClose }) {
     </body></html>`;
 
     const w = window.open('', '_blank');
-    w.document.write(html);
+    escribirSeguro(w, html);
     w.document.close();
     setTimeout(() => { w.focus(); w.print(); }, 600);
   };

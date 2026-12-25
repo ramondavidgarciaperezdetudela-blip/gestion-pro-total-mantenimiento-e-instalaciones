@@ -1,3 +1,5 @@
+import { limpiarDocumento } from '@/lib/sanitizeHtml';
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 /**
  * printHelper.js — Helper universal de impresión
  *
@@ -103,7 +105,7 @@ function imprimirEnMarco(html) {
       document.body.appendChild(marco);
       const doc = marco.contentDocument;
       doc.open();
-      doc.write(html);
+      doc.write(limpiarDocumento(html));
       doc.close();
     } catch (err) {
       console.error('printHelper: no se pudo preparar el marco:', err);
@@ -141,7 +143,7 @@ function imprimirEnVentana(html) {
   const win = window.open('', '_blank');
   if (!win) return false;
   win.document.open();
-  win.document.write(html);
+  escribirSeguro(win, html);
   win.document.close();
   win.focus();
   setTimeout(() => { try { win.print(); } catch { /* el usuario puede imprimir a mano */ } }, 800);

@@ -1,3 +1,4 @@
+import { limpiarDocumento } from '@/lib/sanitizeHtml';
 /**
  * compartirDocumentoWhatsApp.js — enviar un presupuesto o una factura a un
  * cliente por WhatsApp con el PDF adjunto cuando se pueda.
@@ -78,7 +79,7 @@ export async function generarPdfBlobDesdeHtml(html) {
     const win = iframe.contentWindow;
     const doc = win.document;
     doc.open();
-    doc.write(html);
+    doc.write(limpiarDocumento(html));
     doc.close();
 
     // Esperar a que carguen las imágenes (logo, QR, firma).
