@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { base44 } from '@/api/base44Client';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
@@ -458,7 +459,7 @@ Redacta un informe conciso con: resumen del cliente, valoración de la relación
 
   const printDoc = (doc) => {
     const w = window.open('', '_blank');
-    w.document.write(`<html><head><title>${doc.doc_number || doc.title || 'Documento'}</title></head><body style="font-family:sans-serif;padding:20px"><h2>${doc.doc_number || doc.title || 'Documento'}</h2><p>Cliente: ${contact.name} ${contact.surname || ''}</p><p>Fecha: ${fmtDate(doc.date)}</p>${doc.total != null ? `<p>Total: ${doc.total?.toFixed(2)} €</p>` : ''}${doc.file_url ? `<p><a href="${doc.file_url}">Ver archivo adjunto</a></p>` : ''}</body></html>`);
+    escribirSeguro(w, `<html><head><title>${doc.doc_number || doc.title || 'Documento'}</title></head><body style="font-family:sans-serif;padding:20px"><h2>${doc.doc_number || doc.title || 'Documento'}</h2><p>Cliente: ${contact.name} ${contact.surname || ''}</p><p>Fecha: ${fmtDate(doc.date)}</p>${doc.total != null ? `<p>Total: ${doc.total?.toFixed(2)} €</p>` : ''}${doc.file_url ? `<p><a href="${doc.file_url}">Ver archivo adjunto</a></p>` : ''}</body></html>`);
     w.document.close();
     w.print();
   };
@@ -1029,7 +1030,7 @@ Redacta un informe conciso con: resumen del cliente, valoración de la relación
               const openDocPreview = () => {
                 const w = window.open('', '_blank');
                 if (isHtmlDoc) {
-                  w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${d.title}</title><style>
+                  escribirSeguro(w, `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>${d.title}</title><style>
                     body{font-family:Arial,sans-serif;padding:20px;max-width:900px;margin:0 auto;font-size:10px;line-height:1.6}
                     h2{font-size:14px;font-weight:700;color:#1e3a5f;border-bottom:2px solid #0ea5e9;padding-bottom:6px}
                     h3{font-size:12px;font-weight:600;color:#374151}
@@ -1045,7 +1046,7 @@ Redacta un informe conciso con: resumen del cliente, valoración de la relación
                   <div class="footer">Documento generado — Requiere revisión y firma de técnico cualificado</div>
                   </body></html>`);
                 } else {
-                  w.document.write(`<!DOCTYPE html><html><head><title>${d.title}</title><style>body{font-family:Arial,sans-serif;padding:20px;font-size:11px}</style></head><body>
+                  escribirSeguro(w, `<!DOCTYPE html><html><head><title>${d.title}</title><style>body{font-family:Arial,sans-serif;padding:20px;font-size:11px}</style></head><body>
                   <h2>${d.title}</h2>
                   <p>Cliente: ${contact.name} ${contact.surname || ''}</p>
                   <p>Fecha: ${d.date || ''} | Tipo: ${d.doc_type?.replace(/_/g, ' ')}</p>

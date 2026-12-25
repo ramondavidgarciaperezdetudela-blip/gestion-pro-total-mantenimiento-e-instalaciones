@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent } from "@/components/ui/card";
@@ -139,7 +140,7 @@ export default function ThermalCalcViewer({ calc, onDelete }) {
     </body></html>`;
 
     const w = window.open('', '_blank');
-    w.document.write(html);
+    escribirSeguro(w, html);
     w.document.close();
     setTimeout(() => w.print(), 600);
   };

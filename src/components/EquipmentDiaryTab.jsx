@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
@@ -175,7 +176,7 @@ export default function EquipmentDiaryTab({ contactId, contactName, contactPhone
          ${entry.sign_datetime_client ? `<p style="font-size:9px;color:#6b7280;text-align:center;margin:2px 0">🕐 ${entry.sign_datetime_client}</p>` : ''}`
       : `<div style="height:60px;border:1px solid #9ca3af;border-radius:4px;margin:4px 0"></div>`;
 
-    w.document.write(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+    escribirSeguro(w, `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
       <title>Ficha Reparación - ${diary.machine_name}</title>
       <style>
         body{font-family:Arial,sans-serif;padding:24px;max-width:800px;margin:0 auto;font-size:11px;color:#1f2937}

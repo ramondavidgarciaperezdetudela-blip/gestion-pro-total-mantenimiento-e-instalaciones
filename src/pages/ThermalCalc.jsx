@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useEffect, useRef } from 'react';
 import BuscadorCliente from '@/components/BuscadorCliente';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from 'recharts';
@@ -331,7 +332,7 @@ export default function ThermalCalc() {
     </body></html>`;
 
     const w = window.open('', '_blank');
-    w.document.write(html);
+    escribirSeguro(w, html);
     w.document.close();
     setTimeout(() => w.print(), 600);
   };

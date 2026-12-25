@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -99,7 +100,7 @@ export default function ComparatorToBudgetDialog({ open, onClose, selectedItems 
         </tr>`;
     }).join('');
 
-    win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presupuesto</title>
+    escribirSeguro(win, `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Presupuesto</title>
       <style>body{font-family:Arial,sans-serif;padding:30px;color:#222}
       table{width:100%;border-collapse:collapse}th{background:#f5f5f5;padding:8px 10px;text-align:left;font-size:12px;text-transform:uppercase;color:#555}</style>
       </head><body>

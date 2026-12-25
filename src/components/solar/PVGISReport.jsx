@@ -1,3 +1,4 @@
+import { escribirSeguro } from '@/lib/sanitizeHtml';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import BuscadorCliente from '@/components/BuscadorCliente';
 import { base44 } from '@/api/base44Client';
@@ -534,7 +535,7 @@ export default function PVGISReport({ totalKwp = 3.2, numPanels = 8, panelW = 40
     const el = printRef.current;
     if (!el) return;
     const win = window.open('', '_blank');
-    win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Informe PVGIS — ${projectName}</title>
+    escribirSeguro(win, `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Informe PVGIS — ${projectName}</title>
     <style>
       @page{size:A4 portrait;margin:${cfg.margin_top||15}mm ${cfg.margin_right||15}mm ${cfg.margin_bottom||15}mm ${cfg.margin_left||15}mm}
       *{box-sizing:border-box} body{font-family:'Segoe UI',Arial,sans-serif;font-size:9px;color:#1a1a2e;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}

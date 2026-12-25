@@ -1,3 +1,4 @@
+import { limpiarDocumento } from '@/lib/sanitizeHtml';
 /**
  * pdfInforme.js — Del HTML de un informe a un FICHERO PDF de verdad.
  *
@@ -63,7 +64,7 @@ export async function htmlAPdfBlob(html, { horizontal = false, zoom = 100 } = {}
   document.body.appendChild(marco);
   try {
     const doc = marco.contentDocument;
-    doc.open(); doc.write(html); doc.close();
+    doc.open(); doc.write(limpiarDocumento(html)); doc.close();
     await Promise.all(Array.from(doc.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));
     const est = doc.createElement('style'); est.textContent = cssBase() + 'html{zoom:1 !important}body{max-width:none !important;margin:0 !important;box-shadow:none !important}'; doc.head.appendChild(est);
     await new Promise((r) => setTimeout(r, 300));

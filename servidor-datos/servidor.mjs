@@ -160,7 +160,7 @@ const CLAVE_FALSA = hash('clave-que-no-existe'); // para tardar lo mismo si el c
 const PUERTOS_CORREO = new Set([25, 465, 587, 2525]);
 const esPrivada = (ip) => {
   if (net.isIPv4(ip)) { const [a, b] = ip.split('.').map(Number); return a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127); }
-  if (net.isIPv6(ip)) { const l = ip.toLowerCase(); return l === '::1' || l === '::' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe80') || l.startsWith('::ffff:127.') || l.startsWith('::ffff:10.') || l.startsWith('::ffff:192.168.'); }
+  if (net.isIPv6(ip)) { const l = ip.toLowerCase(); return l === '::1' || l === '::' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe80') || l.startsWith('::ffff:') || l.startsWith('64:ff9b:'); } // IPv4 camuflada en IPv6 (::ffff:): nunca es un destino valido
   return true;
 };
 async function comprobarDestinoCorreo(host, port) {
