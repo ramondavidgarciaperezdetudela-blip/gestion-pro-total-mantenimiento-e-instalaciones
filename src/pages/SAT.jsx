@@ -35,6 +35,7 @@ import { useParametrosUrl } from '@/lib/parametrosUrl';
 import { direccionPublica, AVISO_SIN_DIRECCION } from '@/lib/copiaFirmada';
 import { toast } from 'sonner';
 import { abrirEnlaceAvisando } from '@/lib/abrirEnlace';
+import { parametroClave } from '@/lib/clavePublica';
 const TYPES = ['reparacion', 'mantenimiento', 'instalacion', 'revision', 'urgencia'];
 const EQUIPMENT = ['aire_acondicionado', 'bomba_calor', 'camara_frigorifica', 'electrico', 'solar', 'otro'];
 const STATUSES = ['pendiente', 'en_curso', 'completada', 'cancelada'];
@@ -1002,7 +1003,7 @@ export default function SAT() {
                     // al cliente le llega un enlace a «localhost».
                     const baseSat = direccionPublica(company);
                     if (!baseSat) { toast.error(AVISO_SIN_DIRECCION); return; }
-                    const satPublicoUrl = `${baseSat}/sat-publico?id=${previewOrder.id}`;
+                    const satPublicoUrl = `${baseSat}/sat-publico?id=${previewOrder.id}${parametroClave(previewOrder, 'SATOrder')}`;
                     const msg = encodeURIComponent(`Hola ${previewOrder.contact_name},\n\nLE PRESENTAMOS LA ORDEN SAT Nº${previewOrder.order_number}:\n\n🔧 Tipo: ${previewOrder.type?.replace(/_/g, ' ')}\n💶 Importe: ${previewOrder.total?.toFixed(2)} €\n\n➡️ Enlace para aceptar o rechazar:\n${satPublicoUrl}\n\nGracias por confiar en nosotros.`);
                     abrirEnlaceAvisando(`https://wa.me/${previewOrder.contact_id}?text=${msg}`, (m) => toast.error(m, { duration: 12000 }));
                   }}

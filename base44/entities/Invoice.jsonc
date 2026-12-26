@@ -2,6 +2,10 @@
   "name": "Invoice",
   "type": "object",
   "properties": {
+    "public_token": {
+      "type": "string",
+      "description": "Claves secretas de los enlaces enviados al cliente"
+    },
     "doc_type": {
       "type": "string",
       "enum": [

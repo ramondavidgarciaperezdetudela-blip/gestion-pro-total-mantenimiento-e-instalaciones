@@ -47,6 +47,7 @@ import { compartirDocumentoWhatsApp } from '@/lib/compartirDocumentoWhatsApp';
 import { borrarCopias } from '@/lib/copiasDocumentos';
 import DialogoDesplazamiento from '@/components/DialogoDesplazamiento';
 import { configDesplazamiento, estimarHorasTrabajo, aplicarLineasAuto } from '@/lib/desplazamiento';
+import { parametroClave } from '@/lib/clavePublica';
 
 const DOC_TYPES = ['factura', 'presupuesto', 'recibo'];
 const STATUSES = ['borrador', 'enviado', 'pagado', 'vencido', 'cancelado'];
@@ -666,7 +667,7 @@ export default function Documents() {
 
   const getSignLink = (doc, method = 'web') => {
     const base = direccionPublica(company);
-    return base ? `${base}/presupuesto-publico?id=${doc.id}&method=${method}` : '';
+    return base ? `${base}/presupuesto-publico?id=${doc.id}&method=${method}${parametroClave(doc, 'Invoice')}` : '';
   };
 
   const sendWhatsApp = (doc) => {

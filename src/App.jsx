@@ -1,3 +1,4 @@
+import '@/lib/guardarClavePublica';
 import { Toaster as SonnerToaster } from "@/components/ui/sonner"
 import { DURACION_POR_DEFECTO as DURACION_AVISO } from "@/components/ui/use-toast"
 import { Component, useState } from 'react';
