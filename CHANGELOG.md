@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.201.5] - 2026-12-27
+
+### Añadido
+- **Aviso de cuántos envíos no tienen correo válido.** Para empresas con clientes mixtos (unos con correo guardado, otros solo con teléfono), el aviso junto al botón de correo masivo dice cuántos de los que faltan por enviar no tienen correo y por eso solo se pueden mandar por WhatsApp, uno a uno.
+
 ## [1.201.4] - 2026-12-26
 
 ### Añadido

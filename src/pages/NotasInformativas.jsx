@@ -256,6 +256,9 @@ export default function NotasInformativas() {
 
   const visibles = clientes.filter((c) => nombreCliente(c).toLowerCase().includes(filtro.toLowerCase()));
   const res = resumenEnvios(enviosNota);
+  // De los que faltan por enviar, cuántos no tienen un correo válido guardado: esos no los coge el botón de
+  // correo masivo y solo se pueden mandar por WhatsApp, uno a uno.
+  const sinCorreoValido = enviosNota.filter((e) => estaSinEnviar(e) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.contact_email || '')).length;
 
   if (cargando) return <div className="flex justify-center p-10"><Loader2 className="h-6 w-6 animate-spin" /></div>;
 
@@ -326,6 +329,7 @@ export default function NotasInformativas() {
                 {res.sinEnviar > 3 && (
                   <p className="border-b bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
                     Para mandar a varios de golpe, mejor el botón de correo de arriba: se manda solo. El de WhatsApp de cada fila es para mandar alguno suelto; si se manda a muchos seguidos, WhatsApp puede llegar a bloquear el número de la empresa.
+                    {sinCorreoValido > 0 && ` De los ${res.sinEnviar} que faltan, ${sinCorreoValido} no tienen correo guardado y el botón de arriba no los manda: esos solo se pueden mandar por WhatsApp, uno a uno.`}
                   </p>
                 )}
                 {enviosNota.map((e) => <FilaEnvio key={e.id} envio={e} onWhatsApp={porWhatsApp} onCorreo={porCorreo} enviandoCorreo={enviandoId === e.id} onCopiar={copiar} onFirmar={setFirmando} onImprimir={imprimir} onEditar={(x) => setEditEnvio({ ...x })} onReenviar={reenviar} onBorrar={borrarEnvio} />)}
