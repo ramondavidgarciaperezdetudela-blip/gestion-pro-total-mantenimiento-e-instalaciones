@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.201.3] - 2026-12-26
+
+### Corregido
+- **Respaldo si el envío automático de correo no está disponible.** En la versión sin Base44 (la de los instaladores) no hay servidor de correo propio, así que el correo automático de 1.201.2 fallaba sin alternativa. Ahora, si el envío automático no se puede hacer (por el motivo que sea), se abre el correo ya escrito para mandarlo a mano, como siempre se hizo.
+
 ## [1.201.2] - 2026-12-26
 
 ### Cambiado

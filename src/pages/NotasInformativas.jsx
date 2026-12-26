@@ -176,11 +176,16 @@ export default function NotasInformativas() {
         envios: [{ id: e.id, to: e.contact_email, subject: d.asunto, texto: d.texto, enlace: d.enlace }],
       });
       const res = r?.data?.resultados?.[0];
-      if (!res?.ok) { toast.error(`No se ha podido mandar el correo a ${e.contact_name}${res?.motivo ? `: ${res.motivo}` : ''}.`, { duration: 10000 }); return; }
+      if (!res?.ok) throw new Error(res?.motivo || 'no se pudo enviar');
       toast.success(`Correo enviado a ${e.contact_name}.`);
       await marcarEnviado(e, 'correo');
-    } catch (err) { toast.error(`No se ha podido mandar el correo: ${err?.message || err}`, { duration: 10000 }); }
-    finally { setEnviandoId(null); }
+    } catch (err) {
+      // El envío automático necesita un servidor (Base44); si no está disponible (p.ej. la versión sin
+      // Base44, o un fallo puntual) se cae a lo de siempre: abrir el correo ya escrito para mandarlo a mano.
+      abrirEnlaceAvisando(`mailto:${e.contact_email || ''}?subject=${encodeURIComponent(d.asunto)}&body=${encodeURIComponent(d.cuerpo)}`, (m) => toast.error(m, { duration: 12000 }));
+      toast.info(`El envío automático no está disponible ahora mismo (${err?.message || err}): se ha abierto el correo para que lo mandes tú.`, { duration: 10000 });
+      marcarEnviado(e, 'correo');
+    } finally { setEnviandoId(null); }
   };
   const copiar = async (e) => { const d = datosEnvio(e); if (!d) return; try { await navigator.clipboard.writeText(d.enlace); toast.success('Enlace copiado.'); } catch { toast.info(d.enlace, { duration: 15000 }); } };
   const imprimir = (e) => printDocument(htmlNotaFirmada({ envio: e, empresa }), `Nota informativa - ${e.contact_name}`);
