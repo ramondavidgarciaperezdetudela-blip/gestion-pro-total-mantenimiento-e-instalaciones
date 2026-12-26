@@ -39,6 +39,8 @@ import NotasInformativasCliente from '@/components/clientes/NotasInformativasCli
 import { construirArbol } from '@/lib/arbolDocumentos';
 import { borrarCopias, copiasHuerfanas } from '@/lib/copiasDocumentos';
 import { clienteAFormulario, prepararCliente, nombreDeCliente } from '@/lib/cliente';
+import { parametroClave } from '@/lib/clavePublica';
+import { direccionPublica, AVISO_SIN_DIRECCION } from '@/lib/copiaFirmada';
 
 function ChangeHistoryTab({ contactId }) {
   const [logs, setLogs] = React.useState([]);
@@ -91,6 +93,9 @@ export default function ContactDetail() {
   const urlParams = useParametrosUrl();
   const contactId = urlParams.get('id');
   const [contact, setContact] = useState(null);
+  // Se carga de antemano: pedirla al pulsar haría que el móvil bloquease la ventana de WhatsApp.
+  const [empresa, setEmpresa] = useState(null);
+  useEffect(() => { base44.entities.CompanySettings.list().then((l) => setEmpresa(l?.[0] || null)).catch(() => {}); }, []);
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState('');
   const [avisoHistorial, setAvisoHistorial] = useState(false);
@@ -465,7 +470,9 @@ Redacta un informe conciso con: resumen del cliente, valoración de la relación
   };
 
   const handleResendChangeOpinionLink = async (doc) => {
-    const presupuestoUrl = `https://app.base44.io/presupuesto-publico?id=${doc.id}`;
+    const base = direccionPublica(empresa);
+    if (!base) { alert(AVISO_SIN_DIRECCION); return; }
+    const presupuestoUrl = `${base}/presupuesto-publico?id=${doc.id}${parametroClave(doc, 'Invoice')}`;
     const msg = `📄 *PRESUPUESTO - Opción de cambio de opinión*\n\nHola ${doc.contact_name},\n\nTienes la opción de cambiar tu decisión anterior sobre el presupuesto Nº${doc.doc_number} por ${(doc.total || 0).toFixed(2)} €.\n\nAccede aquí para revisar y actualizar tu respuesta:\n${presupuestoUrl}\n\nGracias`;
 
     const phone = contact.phone?.replace(/\D/g, '');

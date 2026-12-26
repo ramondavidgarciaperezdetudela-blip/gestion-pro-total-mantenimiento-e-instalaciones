@@ -124,3 +124,11 @@ const CAMPOS_NOTA = ['id', 'nota_title', 'nota_body', 'contact_name', 'status', 
 export function notaPublica(envio: any) {
   return soloCampos(envio, CAMPOS_NOTA);
 }
+
+/** ¿La clave del enlace es una de las guardadas para ESTE documento? */
+export function claveCorrecta(doc: any, clave: unknown): boolean {
+  const dada = String(clave ?? '');
+  if (!doc?.id || !/^[a-f0-9]{32}$/.test(dada)) return false;
+  return String(doc.public_token || '').split(',')
+    .reduce((ok: boolean, e: string) => mismaClave(e, `${doc.id}.${dada}`) || ok, false);
+}

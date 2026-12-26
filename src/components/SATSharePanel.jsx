@@ -5,6 +5,7 @@ import { MessageCircle, Mail, Copy, Loader2 } from 'lucide-react';
 import { direccionPublica, AVISO_SIN_DIRECCION } from '@/lib/copiaFirmada';
 import { toast } from 'sonner';
 import { abrirEnlaceAvisando } from '@/lib/abrirEnlace';
+import { parametroClave } from '@/lib/clavePublica';
 
 export default function SATSharePanel({ sat, company }) {
   const [sending, setSending] = useState(false);
@@ -15,10 +16,11 @@ export default function SATSharePanel({ sat, company }) {
   // La dirección pública configurada. Con la del aparato el cliente recibiría
   // un enlace a «localhost» que no abre en ningún sitio.
   const baseUrl = direccionPublica(company);
-  const satPublicoUrl = baseUrl ? `${baseUrl}/sat-publico?id=${sat.id}&method=web` : '';
+  const enlaceSat = () => (baseUrl ? `${baseUrl}/sat-publico?id=${sat.id}&method=web${parametroClave(sat, 'SATOrder')}` : '');
 
   const handleSendWhatsApp = () => {
     if (!sat.contact_name || !sat.contact_id) return;
+    const satPublicoUrl = enlaceSat();
     if (!satPublicoUrl) { toast.error(AVISO_SIN_DIRECCION); return; }
     const contact = sat.contact_name.split(' ')[0];
     const msg = encodeURIComponent(
@@ -42,6 +44,7 @@ export default function SATSharePanel({ sat, company }) {
   };
 
   const handleCopyLink = () => {
+    const satPublicoUrl = enlaceSat();
     if (!satPublicoUrl) { toast.error(AVISO_SIN_DIRECCION); return; }
     navigator.clipboard.writeText(satPublicoUrl);
     setCopied(true);

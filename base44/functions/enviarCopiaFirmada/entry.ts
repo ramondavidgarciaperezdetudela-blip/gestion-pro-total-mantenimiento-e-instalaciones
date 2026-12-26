@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
-import { esc, firmaValida } from '../../shared/seguridadPublica.ts';
+import { esc, firmaValida, claveCorrecta } from '../../shared/seguridadPublica.ts';
 
 /**
  * enviarCopiaFirmada
@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json().catch(() => ({}));
-    const { doc_id } = body;
+    const { doc_id, clave } = body;
 
     const companies = await base44.asServiceRole.entities.CompanySettings.list();
     const company = companies?.[0] || {};
@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
       // ── Datos tomados del documento, nunca del cuerpo de la petición ──
       const docs = await base44.asServiceRole.entities.Invoice.filter({ id: doc_id });
       const doc = docs?.[0];
-      if (!doc) {
+      if (!doc || !claveCorrecta(doc, clave)) {
         return Response.json({ error: 'Documento no encontrado' }, { status: 404 });
       }
 

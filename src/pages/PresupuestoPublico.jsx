@@ -33,6 +33,7 @@ const DocumentSkeleton = () => (
 function PresupuestoPublico() {
   const params = parametrosDeUrl();
   const docId = params.get('id');
+  const clave = params.get('k') || ''; // clave secreta del enlace
   const method = params.get('method') || 'web'; // Detecta si vino por email, whatsapp o web
   const changeOpinionToken = params.get('token'); // Token único del cambio de opinión
   const isChangeOpinion = !!changeOpinionToken; // Es cambio de opinión si hay token
@@ -48,7 +49,7 @@ function PresupuestoPublico() {
 
   useEffect(() => {
     if (!docId) { setError('Enlace inválido'); setLoading(false); return; }
-    base44.functions.invoke('getPresupuestoPublico', { doc_id: docId })
+    base44.functions.invoke('getPresupuestoPublico', { doc_id: docId, clave })
       .then((res) => {
         if (res?.data?.doc) setDoc(res.data.doc);
         if (res?.data?.company) setCompany(res.data.company);
@@ -56,13 +57,14 @@ function PresupuestoPublico() {
       })
       .catch(() => setError('No se pudo cargar el presupuesto'))
       .finally(() => setLoading(false));
-  }, [docId]);
+  }, [docId, clave]);
 
   const handleSign = async (signatureDataUrl) => {
     setSaving(true);
     try {
       const res = await base44.functions.invoke('aceptarPresupuesto', {
         doc_id: docId,
+        clave,
         signature: signatureDataUrl,
         action: 'aceptar',
         method: method,
@@ -77,6 +79,7 @@ function PresupuestoPublico() {
         try {
           await base44.functions.invoke('enviarCopiaFirmada', {
             doc_id: docId,
+            clave,
             action: 'aceptar',
             is_change_opinion: true
           }, { sinAviso: true });
@@ -88,7 +91,7 @@ function PresupuestoPublico() {
       // Si es cambio de opinión, recargar documento para obtener historial actualizado
       if (isChangeOpinion) {
         try {
-          const reloadRes = await base44.functions.invoke('getPresupuestoPublico', { doc_id: docId });
+          const reloadRes = await base44.functions.invoke('getPresupuestoPublico', { doc_id: docId, clave });
           if (reloadRes?.data?.doc) setDoc(reloadRes.data.doc);
         } catch (e) {
           console.error('Error recargando documento:', e);
@@ -112,6 +115,7 @@ function PresupuestoPublico() {
     try {
       const res = await base44.functions.invoke('aceptarPresupuesto', {
         doc_id: docId,
+        clave,
         signature: signatureDataUrl,
         action: 'rechazar',
         method: method,
@@ -126,6 +130,7 @@ function PresupuestoPublico() {
         try {
           await base44.functions.invoke('enviarCopiaFirmada', {
             doc_id: docId,
+            clave,
             action: 'rechazar',
             is_change_opinion: true
           }, { sinAviso: true });
@@ -137,7 +142,7 @@ function PresupuestoPublico() {
       // Si es cambio de opinión, recargar documento para obtener historial actualizado
       if (isChangeOpinion) {
         try {
-          const reloadRes = await base44.functions.invoke('getPresupuestoPublico', { doc_id: docId });
+          const reloadRes = await base44.functions.invoke('getPresupuestoPublico', { doc_id: docId, clave });
           if (reloadRes?.data?.doc) setDoc(reloadRes.data.doc);
         } catch (e) {
           console.error('Error recargando documento:', e);

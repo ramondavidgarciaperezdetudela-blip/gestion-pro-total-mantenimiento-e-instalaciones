@@ -12,6 +12,7 @@ import { Edit, Phone, Mail, Copy, Save, Plus, ChevronDown, ChevronUp, FileDown }
 import CompanyHeader from './CompanyHeader';
 import SignatureCanvas from './SignaturePad';
 import { direccionPublica } from '@/lib/copiaFirmada';
+import { parametroClave } from '@/lib/clavePublica';
 
 const DOC_TYPES = ['factura', 'presupuesto', 'recibo'];
 const STATUSES = ['borrador', 'enviado', 'pagado', 'vencido', 'cancelado'];
@@ -207,7 +208,7 @@ export default function InvoicePreviewDialog({ doc, open, onClose, onSaved, cont
 
   const getSignLink = () => {
     const base = direccionPublica(companySettings);
-    return `${base}/presupuesto-publico?id=${doc.id}`;
+    return `${base}/presupuesto-publico?id=${doc.id}${parametroClave(doc, 'Invoice')}`;
   };
 
   const sendWhatsApp = () => {

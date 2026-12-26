@@ -31,6 +31,7 @@ const DocumentSkeleton = () => (
 function SATPublico() {
   const params = parametrosDeUrl();
   const orderId = params.get('id');
+  const clave = params.get('k') || ''; // clave secreta del enlace
   const method = params.get('method') || 'web';
   const changeOpinionToken = params.get('token');
   const isChangeOpinion = !!changeOpinionToken;
@@ -48,7 +49,7 @@ function SATPublico() {
 
   useEffect(() => {
     if (!orderId) { setError('Enlace inválido'); setLoading(false); return; }
-    base44.functions.invoke('getSATPublico', { order_id: orderId })
+    base44.functions.invoke('getSATPublico', { order_id: orderId, clave })
       .then((res) => {
         if (res?.data?.order) setOrder(res.data.order);
         if (res?.data?.company) setCompany(res.data.company);
@@ -56,7 +57,7 @@ function SATPublico() {
       })
       .catch(() => setError('No se pudo cargar la orden'))
       .finally(() => setLoading(false));
-  }, [orderId]);
+  }, [orderId, clave]);
 
   const handleSign = (signatureDataUrl) => {
     setTempSignature(signatureDataUrl);
@@ -77,6 +78,7 @@ function SATPublico() {
     try {
       const res = await base44.functions.invoke('aceptarSAT', {
         order_id: orderId,
+        clave,
         signature: tempSignature,
         action: signAction,
         method: method,
@@ -89,7 +91,7 @@ function SATPublico() {
       
       if (isChangeOpinion || isChangingOpinion) {
         try {
-          const reloadRes = await base44.functions.invoke('getSATPublico', { order_id: orderId });
+          const reloadRes = await base44.functions.invoke('getSATPublico', { order_id: orderId, clave });
           if (reloadRes?.data?.order) setOrder(reloadRes.data.order);
         } catch (e) {
           console.error('Error recargando orden:', e);

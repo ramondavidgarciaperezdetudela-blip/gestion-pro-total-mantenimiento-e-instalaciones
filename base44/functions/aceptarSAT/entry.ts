@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
-import { esc, firmaValida, validarTokenCambio, marcarTokenUsado } from '../../shared/seguridadPublica.ts';
+import { esc, firmaValida, validarTokenCambio, marcarTokenUsado, claveCorrecta } from '../../shared/seguridadPublica.ts';
 
 async function sendWhatsApp(phone, message) {
   if (!phone) return;
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
-    const { order_id, action, signature, method = 'web', change_opinion_token } = body;
+    const { order_id, action, signature, method = 'web', change_opinion_token, clave } = body;
 
     if (!order_id || !action) {
       return Response.json({ error: 'Parámetros requeridos: order_id, action' }, { status: 400 });
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     const orders = await base44.asServiceRole.entities.SATOrder.filter({ id: order_id });
     const order = orders?.[0];
 
-    if (!order) {
+    if (!order || !claveCorrecta(order, clave)) {
       return Response.json({ error: 'Orden SAT no encontrada' }, { status: 404 });
     }
 

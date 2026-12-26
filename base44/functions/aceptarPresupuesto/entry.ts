@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
-import { esc, firmaValida, validarTokenCambio, marcarTokenUsado } from '../../shared/seguridadPublica.ts';
+import { esc, firmaValida, validarTokenCambio, marcarTokenUsado, claveCorrecta } from '../../shared/seguridadPublica.ts';
 
 async function sendWhatsApp(phone, message) {
   if (!phone) return;
@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
-    const { doc_id, action, signature, method = 'web', change_opinion_token } = body;
+    const { doc_id, action, signature, method = 'web', change_opinion_token, clave } = body;
 
     if (!doc_id || !action) {
       return Response.json({ error: 'Parámetros requeridos: doc_id, action' }, { status: 400 });
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     const docs = await base44.asServiceRole.entities.Invoice.filter({ id: doc_id });
     const doc = docs?.[0];
 
-    if (!doc) {
+    if (!doc || !claveCorrecta(doc, clave)) {
       return Response.json({ error: 'Documento no encontrado' }, { status: 404 });
     }
 
@@ -222,7 +222,7 @@ Deno.serve(async (req) => {
       ${baseCliente ? `<div style="margin-top:16px;padding:12px;background:#f0fdf4;border:1px solid #86efac;border-radius:6px">
       <p style="margin:0;color:#16a34a;font-size:12px;font-weight:bold">💡 ¿Cambió de opinión?</p>
       <p style="margin:4px 0 0 0;color:#555;font-size:12px">Puede acceder de nuevo al presupuesto con el siguiente enlace para cambiar su decisión si lo desea.</p>
-      <a href="${baseCliente}/presupuesto-publico?id=${doc_id}" style="display:inline-block;margin-top:8px;padding:8px 16px;background:#16a34a;color:white;text-decoration:none;border-radius:6px;font-size:12px;font-weight:bold">Acceder al presupuesto</a>
+      <a href="${baseCliente}/presupuesto-publico?id=${encodeURIComponent(doc_id)}&k=${clave}" style="display:inline-block;margin-top:8px;padding:8px 16px;background:#16a34a;color:white;text-decoration:none;border-radius:6px;font-size:12px;font-weight:bold">Acceder al presupuesto</a>
       </div>` : ''}
       <hr style="margin:20px 0;border:none;border-top:1px solid #e5e7eb"/>
       <p style="font-size:12px;color:#999">${esc(company?.company_name || '')} · ${esc(company?.phone || '')} · ${esc(company?.email || '')}</p>
