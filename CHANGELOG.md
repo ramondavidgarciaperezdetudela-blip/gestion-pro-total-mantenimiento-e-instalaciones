@@ -15,6 +15,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.201.4] - 2026-12-26
+
+### Añadido
+- **Aviso al mandar WhatsApp a varios clientes seguidos.** WhatsApp sigue igual (se abre con el texto listo y hay que pulsar enviar), pensado para envíos sueltos. Si en la misma nota se manda WhatsApp varias veces seguidas, sale un aviso recomendando el botón de correo para lo que quede: el correo ya se manda solo y no tiene riesgo, mientras que WhatsApp puede llegar a bloquear el número de la empresa si detecta un patrón de envío masivo. También aparece una nota junto al botón de correo masivo explicando cuándo usar cada canal.
+
 ## [1.201.3] - 2026-12-26
 
 ### Corregido
