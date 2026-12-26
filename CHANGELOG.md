@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.201.3] - 2026-12-26
+
+### Cambiado
+- **El correo de la nota informativa intenta mandarse solo, sin abrir Gmail/Outlook.** Esta versión sin Base44 no tiene servidor de correo propio, así que de momento siempre cae al respaldo: se abre el correo ya escrito para mandarlo a mano, exactamente como antes. En la versión que sí usa Base44, el correo se manda directo.
+- WhatsApp se queda como estaba: abre la conversación con el mensaje ya escrito y hay que pulsar enviar. Automatizarlo del todo exigiría contratar la API oficial de WhatsApp Business (de Meta), con verificación de empresa, número aparte y coste por conversación.
+
 ## [1.201.1] - 2026-12-26
 
 ### Corregido
