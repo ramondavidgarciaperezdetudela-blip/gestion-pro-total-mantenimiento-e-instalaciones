@@ -42,6 +42,7 @@ export default function NotasInformativas() {
   const refTexto = React.useRef(null);
   const [enviandoCorreos, setEnviandoCorreos] = useState(false);
   const [enviandoId, setEnviandoId] = useState(null); // id del envío cuyo correo se está mandando ahora mismo
+  const whatsappSeguidos = React.useRef(0); // cuántos WhatsApp se han mandado seguidos en esta nota, para avisar si son muchos
 
   const cargar = useCallback(async () => {
     try {
@@ -61,6 +62,7 @@ export default function NotasInformativas() {
     finally { setCargando(false); }
   }, []);
   useEffect(() => { cargar(); }, [cargar]);
+  useEffect(() => { whatsappSeguidos.current = 0; }, [sel]); // nota distinta: se vuelve a avisar desde cero
 
   const nota = notas.find((n) => n.id === sel) || null;
   const enviosNota = useMemo(() => envios.filter((e) => e.nota_id === sel), [envios, sel]);
@@ -161,7 +163,21 @@ export default function NotasInformativas() {
     if (!enlace) { toast.error(AVISO_SIN_DIRECCION); return null; }
     return { enlace, ...mensajeNota({ envio: e, empresa, enlace }) };
   };
-  const porWhatsApp = (e) => { const d = datosEnvio(e); if (!d) return; abrirEnlaceAvisando(enlaceWhatsApp(e.contact_phone, d.cuerpo), (m) => toast.error(m, { duration: 12000 })); marcarEnviado(e, 'whatsapp'); };
+  const porWhatsApp = (e) => {
+    const d = datosEnvio(e);
+    if (!d) return;
+    abrirEnlaceAvisando(enlaceWhatsApp(e.contact_phone, d.cuerpo), (m) => toast.error(m, { duration: 12000 }));
+    marcarEnviado(e, 'whatsapp');
+    // Si se manda WhatsApp a varios clientes seguidos, se avisa: WhatsApp puede bloquear el número de la
+    // empresa si detecta un patrón de envío masivo. Para muchos de golpe, mejor el correo (automático y sin ese riesgo).
+    whatsappSeguidos.current += 1;
+    if (whatsappSeguidos.current === 4 || (whatsappSeguidos.current > 4 && whatsappSeguidos.current % 5 === 0)) {
+      toast.warning('Llevas varios WhatsApp seguidos en esta nota.', {
+        description: 'Si quedan muchos por mandar, usa «Enviar por correo las que faltan» (arriba): se manda solo y no arriesga el WhatsApp de la empresa. Mandar WhatsApp a mucha gente seguida puede hacer que WhatsApp bloquee el número.',
+        duration: 14000,
+      });
+    }
+  };
 
   /** Manda el correo él solo, desde el servidor: no abre Gmail/Outlook ni nada parecido, no hace
    * falta tocar nada más. Usa la misma vía que el envío masivo (base44.integrations.Core.SendEmail),
@@ -307,6 +323,11 @@ export default function NotasInformativas() {
                     {enviandoCorreos ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Enviar por correo las que faltan por enviar
                   </Button>
                 </div>
+                {res.sinEnviar > 3 && (
+                  <p className="border-b bg-amber-50 px-3 py-1.5 text-xs text-amber-800">
+                    Para mandar a varios de golpe, mejor el botón de correo de arriba: se manda solo. El de WhatsApp de cada fila es para mandar alguno suelto; si se manda a muchos seguidos, WhatsApp puede llegar a bloquear el número de la empresa.
+                  </p>
+                )}
                 {enviosNota.map((e) => <FilaEnvio key={e.id} envio={e} onWhatsApp={porWhatsApp} onCorreo={porCorreo} enviandoCorreo={enviandoId === e.id} onCopiar={copiar} onFirmar={setFirmando} onImprimir={imprimir} onEditar={(x) => setEditEnvio({ ...x })} onReenviar={reenviar} onBorrar={borrarEnvio} />)}
               </div>
             )}
