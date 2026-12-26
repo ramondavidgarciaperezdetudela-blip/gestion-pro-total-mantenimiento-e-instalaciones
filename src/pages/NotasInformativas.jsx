@@ -41,6 +41,7 @@ export default function NotasInformativas() {
   const [remitente, setRemitente] = useState('');
   const refTexto = React.useRef(null);
   const [enviandoCorreos, setEnviandoCorreos] = useState(false);
+  const [enviandoId, setEnviandoId] = useState(null); // id del envío cuyo correo se está mandando ahora mismo
 
   const cargar = useCallback(async () => {
     try {
@@ -161,7 +162,26 @@ export default function NotasInformativas() {
     return { enlace, ...mensajeNota({ envio: e, empresa, enlace }) };
   };
   const porWhatsApp = (e) => { const d = datosEnvio(e); if (!d) return; abrirEnlaceAvisando(enlaceWhatsApp(e.contact_phone, d.cuerpo), (m) => toast.error(m, { duration: 12000 })); marcarEnviado(e, 'whatsapp'); };
-  const porCorreo = (e) => { const d = datosEnvio(e); if (!d) return; abrirEnlaceAvisando(`mailto:${e.contact_email || ''}?subject=${encodeURIComponent(d.asunto)}&body=${encodeURIComponent(d.cuerpo)}`, (m) => toast.error(m, { duration: 12000 })); marcarEnviado(e, 'correo'); };
+
+  /** Manda el correo él solo, desde el servidor: no abre Gmail/Outlook ni nada parecido, no hace
+   * falta tocar nada más. Usa la misma vía que el envío masivo (base44.integrations.Core.SendEmail),
+   * así que funciona igual desde el móvil, la tablet o el ordenador. */
+  const porCorreo = async (e) => {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e.contact_email || '')) { toast.error(`${e.contact_name} no tiene un correo válido guardado.`); return; }
+    const d = datosEnvio(e);
+    if (!d) return;
+    setEnviandoId(e.id);
+    try {
+      const r = await base44.functions.invoke('enviarNotaInformativa', {
+        envios: [{ id: e.id, to: e.contact_email, subject: d.asunto, texto: d.texto, enlace: d.enlace }],
+      });
+      const res = r?.data?.resultados?.[0];
+      if (!res?.ok) { toast.error(`No se ha podido mandar el correo a ${e.contact_name}${res?.motivo ? `: ${res.motivo}` : ''}.`, { duration: 10000 }); return; }
+      toast.success(`Correo enviado a ${e.contact_name}.`);
+      await marcarEnviado(e, 'correo');
+    } catch (err) { toast.error(`No se ha podido mandar el correo: ${err?.message || err}`, { duration: 10000 }); }
+    finally { setEnviandoId(null); }
+  };
   const copiar = async (e) => { const d = datosEnvio(e); if (!d) return; try { await navigator.clipboard.writeText(d.enlace); toast.success('Enlace copiado.'); } catch { toast.info(d.enlace, { duration: 15000 }); } };
   const imprimir = (e) => printDocument(htmlNotaFirmada({ envio: e, empresa }), `Nota informativa - ${e.contact_name}`);
 
@@ -282,7 +302,7 @@ export default function NotasInformativas() {
                     {enviandoCorreos ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Enviar por correo las que faltan por enviar
                   </Button>
                 </div>
-                {enviosNota.map((e) => <FilaEnvio key={e.id} envio={e} onWhatsApp={porWhatsApp} onCorreo={porCorreo} onCopiar={copiar} onFirmar={setFirmando} onImprimir={imprimir} onEditar={(x) => setEditEnvio({ ...x })} onReenviar={reenviar} onBorrar={borrarEnvio} />)}
+                {enviosNota.map((e) => <FilaEnvio key={e.id} envio={e} onWhatsApp={porWhatsApp} onCorreo={porCorreo} enviandoCorreo={enviandoId === e.id} onCopiar={copiar} onFirmar={setFirmando} onImprimir={imprimir} onEditar={(x) => setEditEnvio({ ...x })} onReenviar={reenviar} onBorrar={borrarEnvio} />)}
               </div>
             )}
           </div>

@@ -15,6 +15,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.201.2] - 2026-12-26
+
+### Cambiado
+- **El correo de la nota informativa se manda solo, sin abrir Gmail/Outlook ni nada parecido.** Antes dejaba el mensaje escrito en el gestor de correo y había que pulsar enviar; ahora se manda directamente desde el servidor al pulsar el botón, igual que ya hacía el envío masivo. Funciona igual desde el móvil, la tablet o el ordenador.
+- WhatsApp se queda como estaba: abre la conversación con el mensaje ya escrito y el enlace listo, y hay que pulsar enviar. WhatsApp no deja que ningún programa mande mensajes por tu cuenta sin que tú lo pulses; la única forma de que se mande solo es contratando la API oficial de WhatsApp Business (de Meta), con verificación de empresa, un número aparte y coste por conversación.
+
 ## [1.201.1] - 2026-12-26
 
 ### Corregido
