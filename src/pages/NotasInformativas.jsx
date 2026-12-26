@@ -165,6 +165,36 @@ export default function NotasInformativas() {
   const copiar = async (e) => { const d = datosEnvio(e); if (!d) return; try { await navigator.clipboard.writeText(d.enlace); toast.success('Enlace copiado.'); } catch { toast.info(d.enlace, { duration: 15000 }); } };
   const imprimir = (e) => printDocument(htmlNotaFirmada({ envio: e, empresa }), `Nota informativa - ${e.contact_name}`);
 
+  /** Prepara un envío nuevo (enlace nuevo) para el mismo cliente: si no le llegó, no se acuerda, o para
+   * repetir una prueba sin tocar la ya firmada. El texto se toma de la nota tal y como está AHORA. */
+  const reenviar = async (e) => {
+    const n = notas.find((x) => x.id === e.nota_id);
+    if (!n) { toast.error('No se encuentra la nota original.'); return; }
+    const cliente = clientes.find((c) => c.id === e.contact_id) || { id: e.contact_id, __nombre: e.contact_name };
+    const [nuevo] = crearEnvios(n, [cliente], [], contexto);
+    if (!nuevo) { toast.error('No se ha podido preparar el envío.'); return; }
+    try {
+      await base44.entities.NotaEnvio.create(nuevo);
+      toast.success(`Enlace nuevo preparado para ${e.contact_name}. Envíalo desde su fila (WhatsApp o correo).`, { duration: 8000 });
+      await cargar();
+    } catch (err) { toast.error(`No se ha podido preparar el envío: ${err?.message || err}`); }
+  };
+
+  /** Borra un envío (y su documento en la ficha del cliente, si lo había). Pensado para quitar
+   * pruebas: si se firmó para probar, no queda constancia. */
+  const borrarEnvio = async (e) => {
+    const firmada = e.status === 'firmada';
+    if (!confirm(firmada
+      ? `Esta firma de «${e.contact_name}» se borrará, también de su ficha. ¿Seguro?`
+      : `¿Borrar este envío (${e.contact_name})? Si ya se le mandó el enlace, dejará de funcionar.`)) return;
+    try {
+      if (e.client_doc_id && e.client_doc_id !== 'ok') await base44.entities.ClientDocument.delete(e.client_doc_id).catch(() => {});
+      await base44.entities.NotaEnvio.delete(e.id);
+      toast.success('Envío borrado.');
+      await cargar();
+    } catch (err) { toast.error(`No se ha podido borrar: ${err?.message || err}`); }
+  };
+
   const correosMasivos = async () => {
     const lista = enviosNota.filter((e) => estaSinEnviar(e) && /@/.test(e.contact_email || ''));
     if (!lista.length) { toast.info('No hay notas sin enviar con correo.'); return; }
@@ -252,7 +282,7 @@ export default function NotasInformativas() {
                     {enviandoCorreos ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}Enviar por correo las que faltan por enviar
                   </Button>
                 </div>
-                {enviosNota.map((e) => <FilaEnvio key={e.id} envio={e} onWhatsApp={porWhatsApp} onCorreo={porCorreo} onCopiar={copiar} onFirmar={setFirmando} onImprimir={imprimir} onEditar={(x) => setEditEnvio({ ...x })} />)}
+                {enviosNota.map((e) => <FilaEnvio key={e.id} envio={e} onWhatsApp={porWhatsApp} onCorreo={porCorreo} onCopiar={copiar} onFirmar={setFirmando} onImprimir={imprimir} onEditar={(x) => setEditEnvio({ ...x })} onReenviar={reenviar} onBorrar={borrarEnvio} />)}
               </div>
             )}
           </div>
