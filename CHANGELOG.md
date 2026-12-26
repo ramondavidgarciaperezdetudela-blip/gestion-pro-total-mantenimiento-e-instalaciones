@@ -15,6 +15,18 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.201.1] - 2026-12-26
+
+### Corregido
+- **El enlace de las notas informativas (WhatsApp y correo) daba error al abrirlo.** Al no tener cuenta, el cliente se encontraba con la pantalla de acceso en vez de con la nota: faltaba añadir `/nota-publica` a la lista de enlaces públicos (como ya tenían presupuesto, SAT y verificación de documento).
+
+### Añadido
+- **Borrar un envío de una nota informativa.** Útil para quitar una prueba (aunque esté firmada) sin que quede constancia en la ficha del cliente.
+- **Botón «Reenviar» / «Enviar de nuevo».** Prepara un enlace nuevo para el mismo cliente, por si no le llegó o no se acuerda; funciona igual esté la nota firmada o no.
+
+### Fiabilidad
+- Nueva comprobación automática (`test:rutas-publicas`) que avisa si alguna página que abre un cliente sin cuenta se queda fuera de la lista de rutas públicas, para que este fallo no se repita con otra página futura.
+
 ## [1.201.0] - 2026-12-26
 
 ### Seguridad

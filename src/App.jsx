@@ -134,7 +134,7 @@ function AnimatedRoutes({ children }) {
  *
  * Estas rutas se atienden sin pasar por la sesión.
  */
-const RUTAS_PUBLICAS = ['/presupuesto-publico', '/sat-publico', '/verificar-documento'];
+const RUTAS_PUBLICAS = ['/presupuesto-publico', '/sat-publico', '/verificar-documento', '/nota-publica'];
 
 function esRutaPublica() {
   try {
