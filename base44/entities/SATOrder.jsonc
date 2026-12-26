@@ -2,6 +2,10 @@
   "name": "SATOrder",
   "type": "object",
   "properties": {
+    "public_token": {
+      "type": "string",
+      "description": "Claves secretas de los enlaces enviados al cliente"
+    },
     "equipment_brand": {
       "type": "string",
       "description": "Marca del equipo"

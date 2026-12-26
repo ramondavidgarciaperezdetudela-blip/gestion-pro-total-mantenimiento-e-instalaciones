@@ -50,7 +50,16 @@ Deno.serve(async (req) => {
     }
 
     // Token único de este cambio de opinión (queda guardado en la solicitud).
-    const changeOpinionToken = `co_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+    const changeOpinionToken = `co_${crypto.randomUUID().replace(/-/g, '')}`;
+
+    // Clave del enlace: se usa la que tenga el documento o se crea ahora.
+    const marca = `${doc.id}.`;
+    let clave = String(doc.public_token || '').split(',').find((e) => e.startsWith(marca))?.slice(marca.length);
+    if (!clave) {
+      clave = crypto.randomUUID().replace(/-/g, '');
+      const lista = [doc.public_token, marca + clave].filter(Boolean).join(',');
+      await base44.asServiceRole.entities.Invoice.update(doc.id, { public_token: lista });
+    }
 
     try {
       await base44.asServiceRole.entities.ChangeOpinionRequest.create({
@@ -117,8 +126,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const presupuestoUrlEmail = `${base}/presupuesto-publico?id=${doc_id}&method=email&token=${changeOpinionToken}`;
-    const presupuestoUrlWhatsapp = `${base}/presupuesto-publico?id=${doc_id}&method=whatsapp&token=${changeOpinionToken}`;
+    const presupuestoUrlEmail = `${base}/presupuesto-publico?id=${doc_id}&method=email&token=${changeOpinionToken}&k=${clave}`;
+    const presupuestoUrlWhatsapp = `${base}/presupuesto-publico?id=${doc_id}&method=whatsapp&token=${changeOpinionToken}&k=${clave}`;
 
     const nombreSeguro = esc(contact_name);
     const numeroSeguro = esc(doc_number);

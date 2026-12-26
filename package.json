@@ -1,7 +1,7 @@
 {
   "name": "base44-app",
   "private": true,
-  "version": "1.200.2",
+  "version": "1.201.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -25,7 +25,8 @@
     "test:precarga": "node scripts/test-precarga.mjs",
     "test:tarifa": "node scripts/test-tarifa-manual.mjs",
     "test:endurecimiento": "node scripts/test-endurecimiento.mjs",
-    "test": "npm run test:endurecimiento && npm run test:camara && npm run test:ia && npm run test:imagenes && npm run test:web-proveedor && npm run test:ficha-proveedor && npm run test:margen && npm run test:imprimir && npm run test:copias && npm run test:espejo && npm run test:notas && npm run test:plantillas && npm run test:diarios && npm run test:precarga && npm run test:descripcion && npm run test:tarifa && npm run test:iva && npm run test:buscar && npm run test:catalogo && npm run test:avisos && npm run test:revista && npm run test:lateral && npm run test:escribirseccion && npm run test:pantalla && npm run test:copia-paginas && npm run test:copia-danada && npm run test:copia-reanudable && npm run test:seguridad && npm run test:numeros && npm run test:drive && npm run test:capilar && npm run test:clima && npm run test:carga && npm run test:config && npm run test:copia && npm run test:copia-archivos && npm run test:cad && npm run test:boceto && npm run test:imagenesimpresion && npm run test:mejorarfoto && npm run test:cuadro && npm run test:solar && npm run test:instalaciones && npm run test:equipos && npm run test:formato && npm run test:bloques-cad && npm run test:precio-plano && npm run test:paredes-lineas && npm run test:tuberias-3d && npm run test:ficha-puerta && npm run test:catalogo-completo && npm run test:cuadro-plano && npm run test:simulador && npm run test:plano-energia && npm run test:datos-legales && npm run test:copia-flujo && npm run test:diagnostico-sim && npm run test:recomendar && npm run test:desplazamiento && npm run test:estilos",
+    "test:enlaces": "node scripts/test-enlaces.mjs",
+    "test": "npm run test:enlaces && npm run test:endurecimiento && npm run test:camara && npm run test:ia && npm run test:imagenes && npm run test:web-proveedor && npm run test:ficha-proveedor && npm run test:margen && npm run test:imprimir && npm run test:copias && npm run test:espejo && npm run test:notas && npm run test:plantillas && npm run test:diarios && npm run test:precarga && npm run test:descripcion && npm run test:tarifa && npm run test:iva && npm run test:buscar && npm run test:catalogo && npm run test:avisos && npm run test:revista && npm run test:lateral && npm run test:escribirseccion && npm run test:pantalla && npm run test:copia-paginas && npm run test:copia-danada && npm run test:copia-reanudable && npm run test:seguridad && npm run test:numeros && npm run test:drive && npm run test:capilar && npm run test:clima && npm run test:carga && npm run test:config && npm run test:copia && npm run test:copia-archivos && npm run test:cad && npm run test:boceto && npm run test:imagenesimpresion && npm run test:mejorarfoto && npm run test:cuadro && npm run test:solar && npm run test:instalaciones && npm run test:equipos && npm run test:formato && npm run test:bloques-cad && npm run test:precio-plano && npm run test:paredes-lineas && npm run test:tuberias-3d && npm run test:ficha-puerta && npm run test:catalogo-completo && npm run test:cuadro-plano && npm run test:simulador && npm run test:plano-energia && npm run test:datos-legales && npm run test:copia-flujo && npm run test:diagnostico-sim && npm run test:recomendar && npm run test:desplazamiento && npm run test:estilos",
     "test:capilar": "node scripts/test-capilar.mjs",
     "test:estilos": "node scripts/test-estilos-visuales.mjs",
     "test:gases": "node scripts/test-saturacion.mjs",

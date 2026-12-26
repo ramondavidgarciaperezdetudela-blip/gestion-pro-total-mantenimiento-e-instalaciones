@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { direccionPublica, AVISO_SIN_DIRECCION } from '@/lib/copiaFirmada';
 import { toast } from 'sonner';
 import { abrirEnlaceAvisando } from '@/lib/abrirEnlace';
+import { parametroClave } from '@/lib/clavePublica';
 import {
   Users, FileText, Wrench, CheckCircle, Clock, AlertCircle, Send, Eye, Search, Phone, Mail, MessageCircle,
   Euro, FileCheck, Link
@@ -81,12 +82,12 @@ export default function ClientPortal() {
   // al cliente le llegaría «localhost», que no abre en ninguna parte.
   const getPresupuestoLink = (doc) => {
     const base = direccionPublica(company);
-    return base ? `${base}/presupuesto-publico?id=${doc.id}` : '';
+    return base ? `${base}/presupuesto-publico?id=${doc.id}${parametroClave(doc, 'Invoice')}` : '';
   };
 
   const getSATLink = (sat) => {
     const base = direccionPublica(company);
-    return base ? `${base}/sat-publico?id=${sat.id}` : '';
+    return base ? `${base}/sat-publico?id=${sat.id}${parametroClave(sat, 'SATOrder')}` : '';
   };
 
   const handleSendDocLink = async (doc) => {

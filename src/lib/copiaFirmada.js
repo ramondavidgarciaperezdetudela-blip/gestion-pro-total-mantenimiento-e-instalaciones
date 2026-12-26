@@ -1,3 +1,4 @@
+import { parametroClave } from './clavePublica.js';
 /**
  * copiaFirmada.js — Mandarle al cliente su copia firmada SIN gastar créditos.
  *
@@ -94,7 +95,7 @@ export function enlaceDelDocumento(doc, empresa, tipo = 'documento') {
   const base = direccionPublica(empresa);
   if (!base || !doc?.id) return '';
   const pagina = tipo === 'sat' ? 'sat-publico' : 'presupuesto-publico';
-  return `${base}/${pagina}?id=${doc.id}`;
+  return `${base}/${pagina}?id=${doc.id}${parametroClave(doc, tipo === 'sat' ? 'SATOrder' : 'Invoice')}`;
 }
 
 const NOMBRES = {

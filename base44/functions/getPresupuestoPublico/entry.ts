@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.23';
-import { presupuestoPublico, empresaPublica } from '../../shared/seguridadPublica.ts';
+import { presupuestoPublico, empresaPublica, claveCorrecta } from '../../shared/seguridadPublica.ts';
 
 // Abre un presupuesto desde el enlace que el cliente recibe por email o
 // WhatsApp. Es público (el cliente no tiene cuenta), así que la respuesta se
@@ -9,7 +9,7 @@ Deno.serve(async (req) => {
   try {
     const base44 = createClientFromRequest(req);
     const body = await req.json();
-    const { doc_id } = body;
+    const { doc_id, clave } = body;
 
     if (!doc_id) {
       return Response.json({ error: 'doc_id requerido' }, { status: 400 });
@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
     const docs = await base44.asServiceRole.entities.Invoice.filter({ id: doc_id });
     const doc = docs?.[0];
 
-    if (!doc) {
+    if (!doc || !claveCorrecta(doc, clave)) {
       return Response.json({ error: 'Documento no encontrado' }, { status: 404 });
     }
 

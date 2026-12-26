@@ -98,6 +98,7 @@ const FilterCalc = lazy(() => import('./pages/FilterCalc'));
 const InformesTecnicos = lazy(() => import('./pages/InformesTecnicos'));
 const PlanoFrigorifico = lazy(() => import('./pages/PlanoFrigorifico'));
 import PlanoErrorBoundaryWrap from '@/components/plano_frigorifico/PlanoErrorBoundary';
+import '@/lib/guardarClavePublica';
 
 const PageLoader = () => (
   <div className="flex items-center justify-center h-32">

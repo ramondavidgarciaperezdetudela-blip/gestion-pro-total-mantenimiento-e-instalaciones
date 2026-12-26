@@ -15,6 +15,13 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [1.201.0] - 2026-12-26
+
+### Seguridad
+- Los enlaces de presupuesto y parte de SAT llevan una clave secreta. Sin ella no se puede ver, aceptar ni rechazar nada.
+- Los enlaces enviados antes de esta versión dejan de abrir: hay que volver a enviarlos.
+- Hay que publicar en Base44 las entidades Invoice y SATOrder, las funciones y la aplicación a la vez.
+
 ## [1.200.2] - 2026-12-25
 
 ### Seguridad
