@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import * as XLSX from 'xlsx';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { iaActivada } from '@/lib/modoSinIA';
 import { leerTarifaPdf } from '@/lib/tarifaPdf';
 import { tieneDescripcion, separarSinDescripcion } from '@/lib/descripcionArticulo';
 import { numeroTarifa } from '@/lib/numeroTarifa';
+import { leerDescuento, planificarTarifa, mayoresCambios } from '@/lib/planTarifa';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function norm(str) {
@@ -170,6 +171,8 @@ function parseExcel(file) {
         const items = [];
         let skipped = 0;
         let sinDesc = 0;
+        const descartadas = []; // filas con algo escrito que no se importan, para enseñarlas
+        const descartar = (r, row, motivo) => descartadas.push({ fila: r + 1, codigo: iCode >= 0 ? String(row[iCode] ?? '') : '', nombre: String(row[iName] ?? ''), motivo });
 
         for (let r = dataStart; r < raw.length; r++) {
           const row = raw[r];
@@ -179,8 +182,8 @@ function parseExcel(file) {
           if (row.every(c => c === null || c === undefined || c === '')) { skipped++; continue; }
 
           const name = String(row[iName] ?? '').trim();
-          if (!name || name.length < 2) { skipped++; continue; }
-          if (!tieneDescripcion(name, iCode >= 0 ? row[iCode] : '')) { skipped++; sinDesc++; continue; } // solo números / solo la referencia
+          if (!name && !(toNumber(row[iPrice]) > 0)) { skipped++; continue; } // títulos de sección y similares
+          if (!tieneDescripcion(name, iCode >= 0 ? row[iCode] : '')) { skipped++; sinDesc++; descartar(r, row, 'sin descripción'); continue; } // solo números / solo la referencia
 
           // Ignorar filas que son subcabeceras repetidas
           const n = norm(name);
@@ -190,7 +193,7 @@ function parseExcel(file) {
           }
 
           const price = toNumber(row[iPrice]);
-          if (price === null || price <= 0) { skipped++; continue; }
+          if (price === null || price <= 0) { skipped++; descartar(r, row, 'sin precio'); continue; }
 
           items.push({
             product_code: iCode >= 0 ? String(row[iCode] ?? '').trim() : '',
@@ -210,6 +213,7 @@ function parseExcel(file) {
         console.log(`[Parser] ✅ Extraídos: ${items.length} | Ignorados: ${skipped}`);
         console.log('[Parser] Muestra:', JSON.stringify(items.slice(0, 3)));
         items.sinDescripcion = sinDesc;
+        items.descartadas = descartadas;
         resolve(items);
 
       } catch (err) {
@@ -318,23 +322,61 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
   const ponGuardado = (k, patch) => setGuardado((g) => ({ ...g, [k]: { ...g[k], ...patch } }));
   const [estimatedSecs, setEstimatedSecs] = useState(0);
   const [failedToRetry, setFailedToRetry] = useState([]);
+  // Descuento de compra: general y por familia (comienzo de la referencia). Se recuerda en la ficha del proveedor.
+  const [descuento, setDescuento]     = useState('');
+  const [familias, setFamilias]       = useState([]);
+  const [conservar, setConservar]     = useState(true);
+  const [descartadas, setDescartadas] = useState([]);
 
   const fileRef    = useRef(null);
   const abortRef   = useRef(false);
   // Datos completos viven en ref — no en estado — para no congelar el navegador con 64K ítems
   const parsedRef  = useRef([]);
+  const existentesRef = useRef([]);
 
   useEffect(() => { if (open && supplierIdInicial) setSupplierId(supplierIdInicial); }, [open, supplierIdInicial]);
 
   const reset = () => {
     abortRef.current = true;
     parsedRef.current = [];
+    existentesRef.current = [];
+    setConservar(true); setDescartadas([]);
     setFile(null); setStep('idle'); setParsedCount(0);
     setError(null); setProgress(''); setSupplierId(supplierIdInicial || ''); setImportSummary(null); setProgressPct(0); setFastMode(true); setEstimatedSecs(0); setFailedToRetry([]);
     setTimeout(() => { abortRef.current = false; }, 200);
   };
 
   const selectedSupplier = suppliers.find(s => s.id === supplierId);
+
+  useEffect(() => {
+    const p = suppliers.find(s => s.id === supplierId);
+    setDescuento(p?.tariff_discount ? String(p.tariff_discount).replace('.', ',') : '');
+    setFamilias((p?.tariff_discount_families || []).map(f => ({ prefijo: f.prefix, descuento: String(f.discount).replace('.', ',') })));
+    // Solo al cambiar de proveedor: la lista puede refrescarse mientras se escribe.
+  }, [supplierId, open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const reglas = useMemo(() => {
+    const general = leerDescuento(descuento);
+    const fam = familias.filter(f => f.prefijo.trim()).map(f => ({ prefijo: f.prefijo.trim().toUpperCase(), descuento: leerDescuento(f.descuento) }));
+    return { general, familias: fam, valido: general !== null && fam.every(f => f.descuento !== null) };
+  }, [descuento, familias]);
+
+  const planDe = (items, existentes) => planificarTarifa(items, existentes, { general: reglas.general, familias: reglas.familias, margen: Number(margin) || 0, conservar });
+  const plan = useMemo(
+    () => (step === 'preview' && reglas.valido ? planDe(parsedRef.current, existentesRef.current) : null),
+    [step, reglas, margin, conservar] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const destacados = useMemo(() => (plan ? mayoresCambios(plan.cambios) : []), [plan]);
+
+  // Si esta lectura falla se para todo: seguir a ciegas duplicaría la tarifa entera.
+  const leerExistentes = async () => {
+    const lista = [];
+    for (let skip = 0; ; skip += 500) {
+      const lote = await base44.entities.SupplierPrice.filter({ supplier_id: supplierId }, null, 500, skip);
+      lista.push(...lote);
+      if (lote.length < 500) return lista;
+    }
+  };
   // Hojas de cálculo y tablas de cualquier programa: Excel (.xlsx, .xlsm, .xlsb, .xls), LibreOffice (.ods), CSV/TSV, texto, tablas web (.html) y XML de Excel.
   const isExcel = (f) => /\.(xlsx|xlsm|xlsb|xls|ods|fods|csv|tsv|txt|html?|xml)$/i.test(f?.name || '');
   const isPdf   = (f) => /\.pdf$/i.test(f?.name || '');
@@ -342,6 +384,7 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
   const handleExtract = async () => {
     if (!file || !supplierId) return;
     setError(null);
+    setDescartadas([]);
     abortRef.current = false;
     setProgressPct(0);
 
@@ -368,6 +411,7 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
         setProgress('Leyendo archivo Excel...');
         setProgressPct(10);
         extracted = await parseExcel(file);
+        setDescartadas(extracted.descartadas || []);
         if (extracted.sinDescripcion) toast.info(`${extracted.sinDescripcion.toLocaleString('es-ES')} filas sin descripción (solo números) no se importan: no sabemos qué son ni se puede buscar su foto.`, { duration: 9000 });
         setProgressPct(80);
 
@@ -540,6 +584,14 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
         return;
       }
       parsedRef.current = extracted;
+      setProgress('Comparando con la tarifa guardada...');
+      try {
+        existentesRef.current = await leerExistentes();
+      } catch {
+        setError('No se ha podido leer la tarifa que ya tienes guardada, así que no se ha importado nada. Comprueba la conexión e inténtalo de nuevo.');
+        setStep('idle');
+        return;
+      }
       setParsedCount(extracted.length);
       setStep('preview');
       setProgress('');
@@ -553,10 +605,10 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
 
   // Guardar la tarifa: sigue trabajando en segundo plano aunque se cierre la ventana, con su avance
   // abajo a la derecha y un aviso al terminar (éxito, o los errores para revisarlos).
-  const handleSave = async () => {
+  const handleSave = async (soloFilas = null) => {
     const idFondo = iniciarImportacion(`Importando tarifa${selectedSupplier?.name ? ` · ${selectedSupplier.name}` : ''}`);
     try {
-      await guardarTarifa(idFondo);
+      await guardarTarifa(idFondo, soloFilas);
     } catch (e) {
       toast.error('La importación se ha interrumpido', { description: String(e?.message || e), duration: Infinity });
       setError(String(e?.message || e)); setStep('idle');
@@ -565,288 +617,134 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
     }
   };
 
-  const guardarTarifa = async (idFondo) => {
+  /** Guarda el plan. `soloFilas` (índices) limita el guardado a las que fallaron la vez anterior. */
+  const guardarTarifa = async (idFondo, soloFilas = null) => {
     setStep('saving');
     setProgressPct(0);
     setGuardado({ existentes: { fase: 'activo' }, nuevos: { fase: 'espera' }, actualizados: { fase: 'espera' } });
-    const toSave = parsedRef.current;
-    if (!toSave.length) return;
-
-    // Cargar existentes de este proveedor para hacer upsert por código de producto
     setProgress('Cargando productos existentes...');
-    let existing = [];
-    try {
-      let skip = 0;
-      while (true) {
-        const batch = await base44.entities.SupplierPrice.filter({ supplier_id: supplierId }, null, 500, skip);
-        existing = existing.concat(batch);
-        if (batch.length < 500) break;
-        skip += 500;
-      }
-    } catch (_) { existing = []; }
+    const existentes = await leerExistentes();
+    ponGuardado('existentes', { fase: 'hecho', hechos: existentes.length, total: existentes.length });
 
-    ponGuardado('existentes', { fase: 'hecho', hechos: existing.length, total: existing.length });
-    // Índice: product_code → registro existente
-    const existingByCode = {};
-    const existingByName = {}; // los artículos sin referencia se reconocen por su nombre (así una versión nueva no los duplica)
-    existing.forEach(e => {
-      if (e.product_code) existingByCode[e.product_code.trim().toLowerCase()] = e;
-      else if (e.product_name) existingByName[norm(e.product_name)] = e;
-    });
-
-    let saved = 0;
-    let updated = 0;
-    const failedItems = [];
-
-    // Separar nuevos de actualizaciones
-    const toCreate = [];
-    const toUpdate = [];
-
-    for (let i = 0; i < toSave.length; i++) {
-      const item = toSave[i];
-      const costPrice = item.cost_price || 0;
-      const salePrice = costPrice > 0 ? Math.round(costPrice * (1 + margin / 100) * 100) / 100 : 0;
-      const codeKey = (item.product_code || '').trim().toLowerCase();
-
-      const previo = codeKey ? existingByCode[codeKey] : existingByName[norm(item.product_name)];
-      if (previo) {
-        toUpdate.push({ ex: previo, item, costPrice, salePrice, idx: i });
-      } else {
-        toCreate.push({
-          supplier_id:   supplierId,
-          supplier_name: selectedSupplier?.name || '',
-          product_name:  item.product_name || 'Sin nombre',
-          product_code:  item.product_code || '',
-          cost_price:    costPrice,
-          sale_price:    salePrice,
-          margin:        costPrice > 0 ? margin : 0,
-          unit:          item.unit || 'ud',
-          category:      item.category || 'material',
-          notes:         item.notes || '',
-          image_url:     item.image_url || '',
-          brand:         item.brand || '',
-          is_active:     true,
-        });
-      }
+    let { nuevos, cambios, iguales } = planDe(parsedRef.current, existentes);
+    if (soloFilas) {
+      nuevos = nuevos.filter(n => soloFilas.has(n.idx));
+      cambios = cambios.filter(c => soloFilas.has(c.idx));
+      iguales = 0;
     }
-
-    ponGuardado('nuevos', { fase: toCreate.length ? 'activo' : 'hecho', hechos: 0, total: toCreate.length });
-    ponGuardado('actualizados', { fase: 'espera', hechos: 0, total: toUpdate.length });
-    // ── Guardar nuevos en lotes — con fallback a lotes más pequeños si falla ─
-    const CREATE_BATCH = 200;
-    for (let i = 0; i < toCreate.length; i += CREATE_BATCH) {
-      if (abortRef.current) break;
-      const batch = toCreate.slice(i, i + CREATE_BATCH);
-      try {
-        await base44.entities.SupplierPrice.bulkCreate(batch);
-        saved += batch.length;
-      } catch (err) {
-        // Reintentar en lotes más pequeños (50) antes de ir uno a uno
-        const SMALL_BATCH = 50;
-        let batchSaved = false;
-        for (let si = 0; si < batch.length; si += SMALL_BATCH) {
-          const smallBatch = batch.slice(si, si + SMALL_BATCH);
-          try {
-            await base44.entities.SupplierPrice.bulkCreate(smallBatch);
-            saved += smallBatch.length;
-            batchSaved = true;
-          } catch (e2) {
-            // Último recurso: uno a uno
-            for (const rec of smallBatch) {
-              try {
-                await base44.entities.SupplierPrice.bulkCreate([rec]);
-                saved++;
-              } catch (e3) {
-                failedItems.push({ index: saved + updated + failedItems.length + 1, product_name: rec.product_name, product_code: rec.product_code, reason: e3?.message || 'Error' });
-              }
-            }
-          }
+    const total = nuevos.length + cambios.length;
+    let saved = 0; let updated = 0;
+    const fallidos = [];
+    const anotarFallo = (x, e) => fallidos.push({ index: x.idx + 1, product_name: x.item.product_name || '—', product_code: x.item.product_code || '—', reason: e?.message || 'Error' });
+    const avanzar = (texto) => {
+      const pct = total ? (saved + updated + fallidos.length) / total * 100 : 100;
+      setProgressPct(Math.round(pct));
+      setProgress(texto);
+      avanzarImportacion(idFondo, { pct, detalle: texto });
+      onImported && onImported(saved + updated, true);
+    };
+    const E = base44.entities.SupplierPrice;
+    // Por lotes; si uno falla, en grupos más pequeños y al final uno a uno para saber cuál es.
+    const enLotes = async (lista, enviar, contar, tam = 200) => {
+      for (let i = 0; i < lista.length; i += tam) {
+        if (abortRef.current) return;
+        const lote = lista.slice(i, i + tam);
+        try {
+          await enviar(lote);
+          contar(lote.length);
+        } catch (e) {
+          if (lote.length === 1) { anotarFallo(lote[0], e); contar(0); }
+          else await enLotes(lote, enviar, contar, lote.length > 20 ? 20 : 1);
         }
       }
-      const done = saved + updated;
-      setProgressPct(Math.round(done / toSave.length * 100));
-      avanzarImportacion(idFondo, { pct: done / toSave.length * 100, detalle: `Guardando nuevos ${saved.toLocaleString()}/${toCreate.length.toLocaleString()}` });
-      setProgress(`Guardando nuevos: ${saved.toLocaleString()} / ${toCreate.length.toLocaleString()}...`);
-      ponGuardado('nuevos', { hechos: saved + failedItems.length, fase: 'activo' });
-      onImported && onImported(saved + updated, true);
-    }
-    ponGuardado('nuevos', { fase: 'hecho', hechos: toCreate.length });
-    if (toUpdate.length) ponGuardado('actualizados', { fase: 'activo' });
+    };
 
-    // ── Actualizar existentes en paralelo (lotes de 20 peticiones simultáneas) ──
-    const UPDATE_CONCURRENCY = 20;
-    for (let i = 0; i < toUpdate.length; i += UPDATE_CONCURRENCY) {
-      if (abortRef.current) break;
-      const batch = toUpdate.slice(i, i + UPDATE_CONCURRENCY);
-      const results = await Promise.allSettled(batch.map(({ ex, item, costPrice, salePrice }) =>
-        base44.entities.SupplierPrice.update(ex.id, {
-          cost_price: costPrice,
-          sale_price: salePrice,
-          margin: costPrice > 0 ? margin : ex.margin,
-          product_name: item.product_name || ex.product_name,
-          // una versión nueva del catálogo también actualiza foto, descripción, marca y unidad (sin borrar lo que ya hay si la nueva no lo trae)
-          ...(item.image_url ? { image_url: item.image_url } : {}),
-          ...(item.notes ? { notes: item.notes } : {}),
-          ...(item.brand ? { brand: item.brand } : {}),
-          ...(item.unit && item.unit !== 'ud' ? { unit: item.unit } : {}),
-        })
-      ));
-      results.forEach((r, ri) => {
-        if (r.status === 'fulfilled') updated++;
-        else failedItems.push({ index: batch[ri].idx + 1, product_name: batch[ri].item.product_name || '—', product_code: batch[ri].item.product_code || '—', reason: r.reason?.message || 'Error' });
+    ponGuardado('nuevos', { fase: nuevos.length ? 'activo' : 'hecho', hechos: 0, total: nuevos.length });
+    ponGuardado('actualizados', { fase: 'espera', hechos: 0, total: cambios.length });
+    await enLotes(nuevos, (lote) => E.bulkCreate(lote.map(({ item, datos }) => ({
+      supplier_id: supplierId,
+      supplier_name: selectedSupplier?.name || '',
+      product_name: item.product_name || 'Sin nombre',
+      product_code: item.product_code || '',
+      unit: item.unit || 'ud',
+      category: item.category || 'material',
+      notes: item.notes || '',
+      image_url: item.image_url || '',
+      brand: item.brand || '',
+      is_active: true,
+      ...datos,
+    }))), (n) => {
+      saved += n;
+      ponGuardado('nuevos', { hechos: saved + fallidos.length });
+      avanzar(`Guardando nuevos: ${saved.toLocaleString('es-ES')} / ${nuevos.length.toLocaleString('es-ES')}`);
+    });
+    const fallosNuevos = fallidos.length;
+    ponGuardado('nuevos', { fase: 'hecho', hechos: nuevos.length });
+    ponGuardado('actualizados', { fase: cambios.length ? 'activo' : 'hecho' });
+    await enLotes(cambios, (lote) => E.bulkUpdate(lote.map(({ id, datos }) => ({ id, ...datos }))), (n) => {
+      updated += n;
+      ponGuardado('actualizados', { hechos: updated + fallidos.length - fallosNuevos });
+      avanzar(`Actualizando precios: ${updated.toLocaleString('es-ES')} / ${cambios.length.toLocaleString('es-ES')}`);
+    });
+    ponGuardado('actualizados', { fase: 'hecho', hechos: cambios.length });
+
+    // Recordar los descuentos para la próxima tarifa de este proveedor (si falla, la tarifa ya está guardada).
+    try {
+      await base44.entities.Supplier.update(supplierId, {
+        tariff_discount: reglas.general,
+        tariff_discount_families: reglas.familias.map(f => ({ prefix: f.prefijo, discount: f.descuento })),
       });
-      const done = saved + updated;
-      setProgressPct(Math.round(done / toSave.length * 100));
-      avanzarImportacion(idFondo, { pct: done / toSave.length * 100, detalle: `Actualizando precios ${updated.toLocaleString()}/${toUpdate.length.toLocaleString()}` });
-      setProgress(`Actualizando precios: ${updated.toLocaleString()} / ${toUpdate.length.toLocaleString()}...`);
-      ponGuardado('actualizados', { hechos: Math.min(toUpdate.length, i + batch.length) });
-      onImported && onImported(saved + updated, true);
-    }
-    ponGuardado('actualizados', { fase: 'hecho', hechos: toUpdate.length });
+      if (selectedSupplier) {
+        selectedSupplier.tariff_discount = reglas.general;
+        selectedSupplier.tariff_discount_families = reglas.familias.map(f => ({ prefix: f.prefijo, discount: f.descuento }));
+      }
+    } catch { toast.info('La tarifa está guardada, pero no se han podido recordar los descuentos del proveedor.'); }
 
-    setImportSummary({ saved, updated, failed: failedItems, total: toSave.length });
-    setFailedToRetry(failedItems); // Guardar para reintento
+    setImportSummary(prev => (soloFilas && prev
+      ? { ...prev, saved: prev.saved + saved, updated: prev.updated + updated, failed: fallidos }
+      : { saved, updated, iguales, failed: fallidos, total: total + iguales }));
+    setFailedToRetry(fallidos); // Guardar para reintento
     setStep('done');
     onImported && onImported(saved + updated, false);
-    const aviso = avisoFinal({ proveedor: selectedSupplier?.name || '', guardados: saved, actualizados: updated, fallidos: failedItems, total: toSave.length });
+    const aviso = !total && !soloFilas
+      ? { tipo: 'ok', titulo: 'La tarifa ya estaba al día', detalle: `${iguales.toLocaleString('es-ES')} artículos sin cambios.` }
+      : avisoFinal({ proveedor: selectedSupplier?.name || '', guardados: saved, actualizados: updated, fallidos, total });
     if (aviso.tipo === 'ok') toast.success(aviso.titulo, { description: aviso.detalle, duration: 10000 });
     else if (aviso.tipo === 'aviso') toast.warning(aviso.titulo, { description: aviso.detalle, duration: Infinity });
     else toast.error(aviso.titulo, { description: aviso.detalle, duration: Infinity });
   };
 
-  const handleRetryFailed = async () => {
-    if (!failedToRetry.length) return;
-    setStep('saving');
-    setProgressPct(0);
-    setError(null);
-
-    // Cargar nuevamente existentes para upsert
-    setProgress('Cargando productos existentes...');
-    let existing = [];
-    try {
-      let skip = 0;
-      while (true) {
-        const batch = await base44.entities.SupplierPrice.filter({ supplier_id: supplierId }, null, 500, skip);
-        existing = existing.concat(batch);
-        if (batch.length < 500) break;
-        skip += 500;
-      }
-    } catch (_) { existing = []; }
-
-    const existingByCode = {};
-    const existingByName = {}; // los artículos sin referencia se reconocen por su nombre (así una versión nueva no los duplica)
-    existing.forEach(e => {
-      if (e.product_code) existingByCode[e.product_code.trim().toLowerCase()] = e;
-      else if (e.product_name) existingByName[norm(e.product_name)] = e;
-    });
-
-    let saved = 0;
-    let updated = 0;
-    let retryFailed = [];
-
-    // Reconstruir items fallidos desde parsedRef usando índices
-    const toRetry = [];
-    failedToRetry.forEach(f => {
-      const idx = f.index - 1; // Los índices son 1-based en el resumen
-      if (idx >= 0 && idx < parsedRef.current.length) {
-        const item = parsedRef.current[idx];
-        const costPrice = item.cost_price || 0;
-        const salePrice = costPrice > 0 ? Math.round(costPrice * (1 + margin / 100) * 100) / 100 : 0;
-        const codeKey = (item.product_code || '').trim().toLowerCase();
-
-        const previo = codeKey ? existingByCode[codeKey] : existingByName[norm(item.product_name)];
-        if (previo) {
-          toRetry.push({ ex: previo, item, costPrice, salePrice, idx, isUpdate: true });
-        } else {
-          toRetry.push({
-            supplier_id: supplierId,
-            supplier_name: selectedSupplier?.name || '',
-            product_name: item.product_name || 'Sin nombre',
-            product_code: item.product_code || '',
-            cost_price: costPrice,
-            sale_price: salePrice,
-            margin: costPrice > 0 ? margin : 0,
-            unit: item.unit || 'ud',
-            category: item.category || 'material',
-            notes: item.notes || '',
-            image_url: item.image_url || '',
-            brand: item.brand || '',
-            is_active: true,
-            idx,
-            isUpdate: false,
-          });
-        }
-      }
-    });
-
-    // Separar nuevos de actualizaciones
-    const toCreate = toRetry.filter(t => !t.isUpdate);
-    const toUpdate = toRetry.filter(t => t.isUpdate);
-
-    // Guardar nuevos — con lotes pequeños para mayor robustez
-    const CREATE_BATCH = 50;
-    for (let i = 0; i < toCreate.length; i += CREATE_BATCH) {
-      if (abortRef.current) break;
-      const batch = toCreate.slice(i, i + CREATE_BATCH);
-      try {
-        await base44.entities.SupplierPrice.bulkCreate(batch);
-        saved += batch.length;
-      } catch (err) {
-        for (const rec of batch) {
-          try {
-            await base44.entities.SupplierPrice.bulkCreate([rec]);
-            saved++;
-          } catch (e2) {
-            retryFailed.push({ index: rec.idx + 1, product_name: rec.product_name, product_code: rec.product_code, reason: e2?.message || 'Error' });
-          }
-        }
-      }
-      const done = saved + updated;
-      setProgressPct(Math.round(done / toRetry.length * 100));
-      setProgress(`Reintentando nuevos: ${saved.toLocaleString()} / ${toCreate.length.toLocaleString()}...`);
-    }
-
-    // Actualizar existentes
-    const UPDATE_CONCURRENCY = 20;
-    for (let i = 0; i < toUpdate.length; i += UPDATE_CONCURRENCY) {
-      if (abortRef.current) break;
-      const batch = toUpdate.slice(i, i + UPDATE_CONCURRENCY);
-      const results = await Promise.allSettled(batch.map(({ ex, item, costPrice, salePrice }) =>
-        base44.entities.SupplierPrice.update(ex.id, {
-          cost_price: costPrice,
-          sale_price: salePrice,
-          margin: costPrice > 0 ? margin : ex.margin,
-          product_name: item.product_name || ex.product_name,
-          // una versión nueva del catálogo también actualiza foto, descripción, marca y unidad (sin borrar lo que ya hay si la nueva no lo trae)
-          ...(item.image_url ? { image_url: item.image_url } : {}),
-          ...(item.notes ? { notes: item.notes } : {}),
-          ...(item.brand ? { brand: item.brand } : {}),
-          ...(item.unit && item.unit !== 'ud' ? { unit: item.unit } : {}),
-        })
-      ));
-      results.forEach((r, ri) => {
-        if (r.status === 'fulfilled') updated++;
-        else retryFailed.push({ index: batch[ri].idx + 1, product_name: batch[ri].item.product_name || '—', product_code: batch[ri].item.product_code || '—', reason: r.reason?.message || 'Error' });
-      });
-      const done = saved + updated;
-      setProgressPct(Math.round(done / toRetry.length * 100));
-      setProgress(`Reintentando actualizaciones: ${updated.toLocaleString()} / ${toUpdate.length.toLocaleString()}...`);
-    }
-
-    // Actualizar resumen
-    setImportSummary(prev => ({
-      ...prev,
-      saved: (prev.saved || 0) + saved,
-      updated: (prev.updated || 0) + updated,
-      failed: retryFailed,
-    }));
-    setFailedToRetry(retryFailed);
-    setProgressPct(0);
-    setProgress('');
-  };
-
   const isLoadingStep = ['extracting', 'saving'].includes(step);
   const timer = useTimer(isLoadingStep, estimatedSecs);
+
+  const n = (x) => x.toLocaleString('es-ES');
+  const eur = (x) => `${Number(x).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+  const cambiarFamilia = (i, k, v) => setFamilias(fs => fs.map((f, j) => (j === i ? { ...f, [k]: v } : f)));
+  const claseCampo = (mal) => `h-9 w-24 rounded-md border bg-white px-2 text-sm ${mal ? 'border-red-500' : 'border-gray-300'}`;
+  const bloqueDescuentos = (
+    <div className="space-y-2 rounded-lg border border-gray-200 p-3" data-prueba="descuentos">
+      <label className="block text-sm font-medium text-gray-700">
+        {step === 'idle' ? '5. ' : ''}Tu descuento de compra (%)
+        <input type="text" inputMode="decimal" value={descuento} placeholder="0" data-prueba="descuento-general"
+          onChange={e => setDescuento(e.target.value)} className={`mt-1 block ${claseCampo(leerDescuento(descuento) === null)}`} />
+      </label>
+      <p className="text-xs text-gray-500">Si el archivo trae precios de venta al público (PVP), pon aquí el descuento que te hace el proveedor. Coste = PVP menos descuento. Déjalo a 0 si ya son tus precios.</p>
+      {familias.map((f, i) => (
+        <div key={i} className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+          <span>Referencias que empiezan por</span>
+          <input type="text" aria-label="Comienzo de la referencia" value={f.prefijo} placeholder="AA" data-prueba={`familia-prefijo-${i}`}
+            onChange={e => cambiarFamilia(i, 'prefijo', e.target.value)} className={claseCampo(false)} />
+          <input type="text" inputMode="decimal" aria-label="Descuento de esas referencias" value={f.descuento} placeholder="0" data-prueba={`familia-descuento-${i}`}
+            onChange={e => cambiarFamilia(i, 'descuento', e.target.value)} className={claseCampo(leerDescuento(f.descuento) === null)} />
+          <span>%</span>
+          <button type="button" onClick={() => setFamilias(fs => fs.filter((_, j) => j !== i))} className="px-2 py-1 text-xs text-red-600 underline">Quitar</button>
+        </div>
+      ))}
+      <button type="button" onClick={() => setFamilias(fs => [...fs, { prefijo: '', descuento: '' }])} data-prueba="anadir-familia"
+        className="py-1 text-sm font-medium text-purple-700 underline">Añadir descuento por familia</button>
+      {!reglas.valido && <p className="text-xs text-red-600">El descuento tiene que ser un número de 0 a menos de 100.</p>}
+    </div>
+  );
 
   return (
     <>
@@ -928,17 +826,18 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
                 </div>
 
                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-2">
-                  <label className="text-sm font-medium text-amber-800 block">3. ¿Los precios incluyen IVA?</label>
+                  <label className="text-sm font-medium text-amber-800 block">3. IVA de los precios</label>
                   <div className="flex gap-3">
                     <button type="button" onClick={() => setApplyIva(false)}
                       className={`flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-colors ${!applyIva ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}>
-                      ✅ Sí, ya incluyen IVA (PVP)
+                      Dejarlos como vienen
                     </button>
                     <button type="button" onClick={() => setApplyIva(true)}
                       className={`flex-1 py-2 px-3 rounded-lg border text-sm font-medium transition-colors ${applyIva ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}`}>
-                      ❌ No, son precios netos (sin IVA)
+                      Sumarles el IVA
                     </button>
                   </div>
+                  <p className="text-xs text-amber-700">Lo normal es dejarlos como vienen, sin IVA: el IVA ya se añade en presupuestos y facturas.</p>
                   {applyIva && (
                     <div className="flex items-center gap-2">
                       <label className="text-xs text-amber-700">Tipo IVA:</label>
@@ -988,6 +887,7 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
                   <NumberField decimals={false} value={margin}
                     onChange={v => setMargin(v)} className="w-32" />
                 </div>
+                {bloqueDescuentos}
               </div>
             )}
 
@@ -1056,7 +956,7 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
             )}
 
             {/* ── Botón extraer ── */}
-            {step === 'idle' && file && supplierId && !error && (
+            {step === 'idle' && file && supplierId && !error && reglas.valido && (
               <Button onClick={handleExtract} className="w-full bg-purple-600 hover:bg-purple-700 gap-2 text-base">
                 <FileSpreadsheet className="w-4 h-4" />
                 {isExcel(file) ? 'Leer archivo e importar productos' : 'Extraer productos con IA'}
@@ -1065,19 +965,70 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
 
             {/* ── Preview (confirmación) ── */}
             {step === 'preview' && parsedCount > 0 && (
-              <div className="space-y-4">
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 text-center">
-                  <CheckCircle className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-emerald-800">{parsedCount.toLocaleString()} productos</p>
-                  <p className="text-sm text-emerald-600 mt-1">listos para guardar en tarifa de <strong>{selectedSupplier?.name}</strong></p>
-                  {applyIva && <p className="text-xs text-amber-600 mt-1">IVA {ivaRate}% aplicado a los precios</p>}
-                  <p className="text-xs text-gray-500 mt-2">Margen de venta: {margin}%</p>
+              <div className="space-y-4" data-prueba="vista-previa">
+                <div>
+                  <p className="text-lg font-bold text-gray-900">{n(parsedCount)} artículos leídos</p>
+                  <p className="text-sm text-gray-600">Tarifa de <strong>{selectedSupplier?.name}</strong>. Todavía no se ha guardado nada.</p>
+                  {applyIva && <p className="text-xs text-amber-700">Con el IVA del {ivaRate}% sumado a los precios.</p>}
                 </div>
+                {bloqueDescuentos}
+                {existentesRef.current.length > 0 && (
+                  <label className="flex items-start gap-2 text-sm text-gray-700">
+                    <input type="checkbox" checked={conservar} onChange={e => setConservar(e.target.checked)} className="mt-1" data-prueba="conservar" />
+                    <span>Mantener el descuento y el margen que ya tiene cada artículo guardado. Si lo quitas, se aplican a todos los de arriba y el margen del {margin}%.</span>
+                  </label>
+                )}
+                {plan && (
+                  <>
+                    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" data-prueba="resumen-plan">
+                      {[['Nuevos', plan.nuevos.length], ['Suben de coste', plan.suben], ['Bajan de coste', plan.bajan], ['Sin cambios', plan.iguales]].map(([t, v]) => (
+                        <div key={t} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                          <dd className="text-xl font-bold text-gray-900">{n(v)}</dd>
+                          <dt className="text-xs text-gray-600">{t}</dt>
+                        </div>
+                      ))}
+                    </dl>
+                    {plan.noVienen > 0 && <p className="text-sm text-gray-600">{n(plan.noVienen)} artículos guardados no vienen en este archivo. Se quedan como están.</p>}
+                    <div className="overflow-x-auto" hidden={!plan.nuevos.length && !plan.cambios.length}>
+                      <table className="w-full text-sm" data-prueba="muestra">
+                        <caption className="pb-1 text-left font-medium text-gray-700">{destacados.length ? 'Mayores cambios de coste' : 'Muestra de artículos'}</caption>
+                        <thead><tr className="border-b text-left text-xs text-gray-500">
+                          <th className="py-1 pr-2">Artículo</th>
+                          <th className="px-2 text-right">{destacados.length ? 'Antes' : 'PVP'}</th>
+                          <th className="px-2 text-right">{destacados.length ? 'Ahora' : 'Coste'}</th>
+                          <th className="pl-2 text-right">{destacados.length ? 'Cambio' : 'Venta'}</th>
+                        </tr></thead>
+                        <tbody>
+                          {(destacados.length
+                            ? destacados.map(d => [d.codigo, d.nombre, eur(d.antes), eur(d.ahora), `${d.pct > 0 ? '+' : ''}${d.pct.toLocaleString('es-ES', { maximumFractionDigits: 1 })}%`])
+                            : [...plan.nuevos, ...plan.cambios].slice(0, 5).map(x => [x.item.product_code, x.item.product_name, eur(x.datos.pvp_price), eur(x.datos.cost_price), eur(x.datos.sale_price)])
+                          ).map((c, i) => (
+                            <tr key={i} className="border-b border-gray-100 align-top">
+                              <td className="py-1.5 pr-2"><span className="font-mono text-xs text-gray-500">{c[0]}</span><br />{c[1]}</td>
+                              <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">{c[2]}</td>
+                              <td className="whitespace-nowrap px-2 py-1.5 text-right font-semibold tabular-nums">{c[3]}</td>
+                              <td className="whitespace-nowrap py-1.5 pl-2 text-right tabular-nums">{c[4]}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {!plan.nuevos.length && !plan.cambios.length && <p className="text-sm font-medium text-emerald-700">La tarifa ya está al día: no hay nada que guardar.</p>}
+                  </>
+                )}
+                {descartadas.length > 0 && (
+                  <details className="text-sm text-gray-700" data-prueba="descartadas">
+                    <summary className="cursor-pointer">{n(descartadas.length)} {descartadas.length === 1 ? 'fila no se importa' : 'filas no se importan'}</summary>
+                    <ul className="mt-1 max-h-40 overflow-y-auto text-xs text-gray-600">
+                      {descartadas.slice(0, 200).map(d => <li key={d.fila}>Fila {d.fila}: {d.codigo} {d.nombre} ({d.motivo})</li>)}
+                    </ul>
+                  </details>
+                )}
 
-                <Button onClick={handleSave}
+                <Button onClick={() => handleSave()} disabled={!plan || !(plan.nuevos.length + plan.cambios.length)} data-prueba="guardar-tarifa"
                   className="w-full bg-emerald-600 hover:bg-emerald-700 gap-2 text-base py-3">
                   <CheckCircle className="w-4 h-4" />
-                  Guardar {parsedCount.toLocaleString()} productos · {selectedSupplier?.name}
+                  Guardar {n(plan ? plan.nuevos.length + plan.cambios.length : 0)} artículos
                 </Button>
 
                 <Button variant="outline" onClick={reset} className="w-full">
@@ -1093,7 +1044,7 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
                 <div className={`rounded-xl p-5 text-center border ${importSummary.failed.length === 0 ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
                   <CheckCircle className={`w-10 h-10 mx-auto mb-2 ${importSummary.failed.length === 0 ? 'text-emerald-500' : 'text-amber-500'}`} />
                   <p className={`text-2xl font-bold ${importSummary.failed.length === 0 ? 'text-emerald-800' : 'text-amber-800'}`}>
-                    {(importSummary.saved + (importSummary.updated || 0)).toLocaleString()} / {importSummary.total.toLocaleString()} procesados
+                    {(importSummary.saved + (importSummary.updated || 0) + (importSummary.iguales || 0)).toLocaleString()} / {importSummary.total.toLocaleString()} procesados
                   </p>
                   <p className="text-sm text-gray-600 mt-1">en tarifa de <strong>{selectedSupplier?.name}</strong></p>
                 </div>
@@ -1114,7 +1065,7 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
                   </div>
                   <div className="bg-purple-50 border border-purple-200 rounded-lg p-3 text-center">
                     <p className="text-xl font-bold text-purple-700">
-                      {importSummary.total > 0 ? Math.round((importSummary.saved + (importSummary.updated || 0)) / importSummary.total * 100) : 0}%
+                      {importSummary.total > 0 ? Math.round((importSummary.saved + (importSummary.updated || 0) + (importSummary.iguales || 0)) / importSummary.total * 100) : 0}%
                     </p>
                     <p className="text-xs text-purple-600 font-medium">Éxito</p>
                   </div>
@@ -1151,7 +1102,7 @@ export default function SupplierCatalogImportWithSupplier({ suppliers = [], onIm
                  )}
 
                 {importSummary.failed.length > 0 && failedToRetry.length > 0 && (
-                  <Button onClick={handleRetryFailed} className="w-full bg-amber-600 hover:bg-amber-700 gap-2">
+                  <Button onClick={() => handleSave(new Set(failedToRetry.map(f => f.index - 1)))} className="w-full bg-amber-600 hover:bg-amber-700 gap-2">
                     <Loader2 className="w-4 h-4" />
                     Reintentar {failedToRetry.length} productos fallidos
                   </Button>

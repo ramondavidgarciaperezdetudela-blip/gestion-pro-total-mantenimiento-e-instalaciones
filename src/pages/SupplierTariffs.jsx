@@ -303,6 +303,8 @@ export default function SupplierTariffs() {
     const datos = { ...editForm, cost_price: cost ?? 0, sale_price: sale ?? undefined, margin: margin ?? undefined };
     if (datos.sale_price === undefined) delete datos.sale_price;
     if (datos.margin === undefined) delete datos.margin;
+    // Un coste cambiado a mano pasa a ser el descuento propio del artículo: la próxima tarifa lo respeta.
+    if (editItem.pvp_price > 0 && cost > 0 && cost !== editItem.cost_price) datos.discount = Math.max(0, Math.round((1 - cost / editItem.pvp_price) * 10000) / 100);
     setSavingEdit(true);
     try {
       await base44.entities.SupplierPrice.update(editItem.id, datos);
@@ -707,6 +709,7 @@ export default function SupplierTariffs() {
                             </td>
                             <td className="p-3 text-right font-semibold text-gray-800 whitespace-nowrap">
                               {item.cost_price != null ? `${Number(item.cost_price).toFixed(2)} €` : '—'}
+                              {item.discount > 0 && <span className="block text-[11px] font-normal text-gray-500">PVP {Number(item.pvp_price).toFixed(2)} € −{item.discount}%</span>}
                             </td>
                             <td className="p-3 text-right font-semibold text-emerald-700 whitespace-nowrap">
                               {item.sale_price != null ? `${Number(item.sale_price).toFixed(2)} €` : '—'}

@@ -26,6 +26,14 @@
       "type": "string",
       "description": "URL de la imagen del producto"
     },
+    "pvp_price": {
+      "type": "number",
+      "description": "Precio de la tarifa del proveedor antes del descuento (\u20ac)"
+    },
+    "discount": {
+      "type": "number",
+      "description": "Descuento de compra sobre el precio de tarifa (%)"
+    },
     "cost_price": {
       "type": "number",
       "description": "Precio de coste (\u20ac)"

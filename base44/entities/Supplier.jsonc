@@ -91,6 +91,25 @@
         }
       }
     },
+    "tariff_discount": {
+      "type": "number",
+      "description": "Descuento general de compra sobre su tarifa (%)"
+    },
+    "tariff_discount_families": {
+      "type": "array",
+      "description": "Descuentos por familia (comienzo de la referencia)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": "string"
+          },
+          "discount": {
+            "type": "number"
+          }
+        }
+      }
+    },
     "logo_url": {
       "type": "string"
     },

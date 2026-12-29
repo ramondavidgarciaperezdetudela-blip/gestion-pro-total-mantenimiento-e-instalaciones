@@ -15,6 +15,19 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
+## [Sin publicar]
+
+### Añadido
+- **Descuento de compra al importar tarifas.** Si el Excel del proveedor trae PVP, se pone el descuento general y, si hace falta, uno por familia (comienzo de la referencia). Coste = PVP menos descuento. Se recuerda para la próxima tarifa de ese proveedor.
+- **Vista previa antes de guardar:** artículos nuevos, cuántos suben o bajan de coste, los mayores cambios y las filas que no se importan, con su motivo.
+
+### Cambiado
+- Al volver a subir una tarifa se mantienen el descuento y el margen propios de cada artículo (se puede desmarcar) y solo se guarda lo que ha cambiado.
+- La pregunta del IVA dice lo que hace: dejar los precios como vienen o sumarles el IVA.
+
+### Corregido
+- Si no se puede leer la tarifa guardada, la importación se detiene. Antes seguía y podía duplicar todos los artículos.
+
 ## [1.201.5] - 2026-12-27
 
 ### Añadido
