@@ -15,7 +15,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es/1.1.0/) y
 
 ---
 
-## [Sin publicar]
+## [1.202.0] - 2026-12-29
 
 ### Añadido
 - **Descuento de compra al importar tarifas.** Si el Excel del proveedor trae PVP, se pone el descuento general y, si hace falta, uno por familia (comienzo de la referencia). Coste = PVP menos descuento. Se recuerda para la próxima tarifa de ese proveedor.
